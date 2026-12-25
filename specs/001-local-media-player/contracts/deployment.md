@@ -21,14 +21,18 @@
 `package.json` は `"type": "module"` とし、`cf` を devDependency に含める。`.cloudflare/` と `dist/` は
 Git に含めない。
 
+パッケージ管理には pnpm を使い、`pnpm-lock.yaml` をコミットする。`package.json` の `packageManager` で版を固定する。
+`pnpm-workspace.yaml` の `allowBuilds` で、`workerd` のビルドスクリプトを不許可(`false`)と明示する。
+
 ## コマンド
 
 | 目的 | コマンド |
 |------|----------|
-| 開発 | `npm run dev`(Vite) |
-| ビルド | `npm run build`(型検査と Vite のビルド) |
-| 配信の確認 | `npm run build && npx cf deploy ./dist --dry-run` |
-| 配信 | `npm run build && npx cf deploy ./dist` |
+| 導入 | `pnpm install --frozen-lockfile` |
+| 開発 | `pnpm dev`(Vite) |
+| ビルド | `pnpm build`(型検査と Vite のビルド) |
+| 配信の確認 | `pnpm build && pnpm exec cf deploy ./dist --dry-run` |
+| 配信 | `pnpm build && pnpm exec cf deploy ./dist` |
 
 Cloudflare に対する操作は `cf` だけで行い、Wrangler は使わない。配信には利用者による `cf auth login` が
 必要である。
@@ -45,4 +49,7 @@ Cloudflare に対する操作は `cf` だけで行い、Wrangler は使わない
 ```
 
 `connect-src 'none'` により、指定されたファイルの内容を外部に送れない(FR-004)。E2E テストは、同じ
-ヘッダーを付けた状態で行う。
+ヘッダーを付けた状態で行い、CSP の違反が1件もないことを確かめる。
+
+`style-src` に `'unsafe-inline'` を加えない。Base UI の `CSPProvider` に `disableStyleElements` を指定し、`<style>` を
+挿入する部品(shadcn の Vite ひな型の `ThemeProvider` など)は使わない。フォントは端末のものを使う。

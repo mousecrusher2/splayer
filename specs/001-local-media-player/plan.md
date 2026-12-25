@@ -11,20 +11,23 @@
 heatmap、チャプター、字幕、サムネイル、ストーリーボードの表示を備える。
 
 再生はブラウザの `<video>` に任せる。解析では、Mediabunny で音声だけを少しずつ取り出し、WebCodecs で
-復号して Worker で計算する。30分のファイルの解析は、試作では Chrome と Edge で約1.4秒、Firefox で
-約5秒だった。補正は音量を下げるだけなので、`video.volume` に掛け合わせて適用する。
+復号して Worker で計算する。計算は ITU-R BS.1770 に従い、近似を加えない。30分のファイルの解析は、試作では
+Chrome と Edge で3〜5秒、Firefox で約10秒だった。補正は音量を下げるだけなので、`video.volume` に
+掛け合わせて適用する。
 
 ## Technical Context
 
 **Language/Version**: TypeScript 7.1、ES モジュール
 
-**Primary Dependencies**: Preact 11 と `@preact/signals`(UI)、Mediabunny 1.66(音声の取り出し)、
-Vite 8(ビルド)、`cf` 1.4(配信)
+**Primary Dependencies**: React 19、Tailwind CSS 4、shadcn/ui(Base UI 版)、Mediabunny 1.66(音声の
+取り出し)、Vite 8(ビルド)、`cf` 1.4(配信)
+
+**Package Manager**: pnpm 12
 
 **Storage**: IndexedDB(解析結果、再生位置)、`localStorage`(設定)
 
-**Testing**: Vitest 5(単体)、Playwright 1.66(Chrome、Edge、Firefox の E2E)、ffmpeg(テスト用
-ファイルの生成と、ラウドネスの基準値)
+**Testing**: Vitest 5(単体)、Playwright 1.66(Chrome、Edge、Firefox の E2E)。ラウドネスは
+EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確かめる。ffmpeg はテスト用メディアの作成にだけ使う
 
 **Target Platform**: 最新版のブラウザ。Windows の Chrome と Edge がファーストクラス、Windows の Firefox が
 テスト対象。Android、Mac、iPhone、iPad は対応、WebKit2GTK は努力目標
@@ -61,11 +64,14 @@ Vite 8(ビルド)、`cf` 1.4(配信)
    途切れない([data-model.md](./data-model.md))。
 2. **解析する音声の特定**: ブラウザが選ぶ音声は、MP4 の有効フラグの扱いなどが Chrome と Firefox で
    異なる。実測した規則で求め、E2E テストで監視する([research.md](./research.md) の R5)。
-3. **2つの復号経路**: 通常は WebCodecs を使う。Android の Firefox など、使えない環境では、30秒ごとに
-   区切って `decodeAudioData` を使う([contracts/loudness-worker.md](./contracts/loudness-worker.md))。
-4. **操作の一本化**: キー、ポインター、ボタン、メディアキーは同じコマンドを呼ぶ
-   ([contracts/ui-operations.md](./contracts/ui-operations.md))。
-5. **切断への備え**: 遅延読み込みをせず、Worker も本体に埋め込む
+3. **連続したラウドネスの計算**: 音声を先頭から順に復号し、フィルターの状態を途切れさせない。速くするための
+   分割やヒストグラムは使わない([research.md](./research.md) の R3)。
+4. **2つの復号経路**: 通常は WebCodecs を使う。Android の Firefox など、使えない環境でだけ、30秒ごとに
+   区切って `decodeAudioData` を使う。この経路は近似になる
+   ([contracts/loudness-worker.md](./contracts/loudness-worker.md))。
+5. **操作の一本化**: キー、ポインター、ボタン、メディアキーは同じコマンドを呼ぶ。キーは shadcn/ui の部品より
+   先に受け取る([contracts/ui-operations.md](./contracts/ui-operations.md))。
+6. **切断への備え**: 遅延読み込みをせず、Worker も本体に埋め込む
    ([contracts/deployment.md](./contracts/deployment.md))。
 
 ## 主なリスク
@@ -73,7 +79,8 @@ Vite 8(ビルド)、`cf` 1.4(配信)
 | リスク | 対応 |
 |--------|------|
 | 音声の選択規則がブラウザの更新で変わる | 2つの音声を入れたファイルの E2E テストで検出する |
-| 解析の速さが、利用者の端末や実際の動画では試作より遅い | 解析ができた時点で、SC-010 の確認を先に行う |
+| 解析の速さが、利用者の端末や実際の動画では試作より遅い | 解析ができた時点で、SC-010 の確認を先に行う。遅い場合も、結果が変わらない改善(コピーの削減など)だけを行う |
+| shadcn/ui の部品が、独自のキー処理やスタイルの挿入で仕様や CSP と衝突する | 試作で両立を確認した組み合わせを使い、E2E テストで CSP の違反がないことも確かめる |
 | `cf` は新しく、仕様が変わりうる | バージョンを固定し、配信の前に `--dry-run` で確かめる |
 | テスト対象外の環境(Mac、iPhone、Android)の不具合に気づけない | 機能の有無で処理を分け、制約を記録する。動作は保証しない |
 
@@ -101,6 +108,9 @@ specs/001-local-media-player/
 ```text
 index.html
 package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+components.json       # shadcn/ui の設定
 tsconfig.json
 vite.config.ts
 playwright.config.ts
@@ -110,6 +120,7 @@ public/
 └── _headers
 src/
 ├── main.tsx
+├── index.css       # Tailwind とテーマの変数
 ├── session/        # セッション、状態の遷移、ファイルを開く手順
 ├── input/          # 種類の判別、指定の検証、FileId
 ├── metadata/       # .info.json、ストーリーボード、サムネイル
@@ -118,7 +129,9 @@ src/
 ├── playback/       # 補正の適用、フレーム送り、全画面、メディアキー
 ├── storage/        # 設定、解析結果、再生位置
 ├── controls/       # コマンド、キー操作、ポインター操作
-└── ui/             # 画面の部品、表示する文
+├── components/     # プレーヤーの画面の部品、表示する文
+│   └── ui/         # shadcn/ui が生成する部品
+└── lib/            # shadcn/ui の補助関数
 tests/
 ├── unit/           # src/ と同じ構成
 ├── e2e/            # ユーザーストーリーごと
@@ -133,7 +146,7 @@ tests/
 
 ユーザーストーリーの優先度に沿って進め、各段階で動くものを確かめる。
 
-1. **土台**: ビルド、テスト、`cf` の設定、応答ヘッダー
+1. **土台**: pnpm、ビルド、Tailwind と shadcn/ui、テスト、`cf` の設定、応答ヘッダー
 2. **US1 再生**: ファイルの指定、セッション、操作部、設定と再生位置の保存
 3. **US2 補正**: 音声の選択、解析、補正。ここで30分のファイルの待ち時間を確かめる
 4. **US3 操作**: キー、マウス、タッチ、メディアキー

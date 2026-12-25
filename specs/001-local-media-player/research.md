@@ -4,13 +4,14 @@
 
 「実測」と書いた項目は、2026-12-25 に Windows 11(24 論理コア)で、Chrome 159、Edge 159、
 Playwright 版 Firefox 162 を使って確かめた。コーデックの対応は、通常版 Firefox でも同じ結果だった。
-素材は ffmpeg で合成したもので、実際の動画での確認は実装時の E2E と手動確認で行う。
+素材は合成したもので、実際の動画での確認は実装時の E2E と手動確認で行う。ffmpeg は素材の作成にだけ使い、
+ラウドネスの正しさの基準にはしない(R3)。
 
 ## R1. 配信と Cloudflare CLI
 
 - **Decision**: Vite の出力 `dist/` を、`cf deploy ./dist` でアセット専用の Worker として配信する。
   `cloudflare.config.ts` には `name` と `compatibilityDate` だけを書き、`entrypoint` は書かない。
-  `cf` 1.4 系を devDependency として固定する。
+  `cf` 1.4 系を devDependency として固定し、pnpm で導入する。
 - **Rationale**: 公式文書が、ディレクトリを渡すとビルドを行わずアセット専用の Worker として配信すると
   定めている。`cf deploy ./dist --dry-run` を Wrangler のない環境で実行し、「assets-only deployment」と
   なることを実測した。憲章の原則 I〜III をそのまま満たす。
@@ -19,6 +20,9 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
   - `cloudflare.config.ts` がない状態で `cf deploy` を実行すると、CI では確認なしに自動構成が走る。
     設定ファイルを必ずコミットする。
   - `.cloudflare/` に出力が作られるため、`.gitignore` に加える。
+  - pnpm 12 は、`cf` が依存する `workerd` のビルドスクリプトを許可も拒否もしないと、導入をエラーにする。
+    `pnpm-workspace.yaml` の `allowBuilds` で `workerd: false` とする。この設定で導入でき、ビルドスクリプトを
+    動かさなくても配信の試行は成功した(実測)。
 - **Alternatives considered**: Wrangler(原則 III に反する)。`@cloudflare/vite-plugin`(静的ファイルを
   渡すだけなので不要)。
 
@@ -29,22 +33,27 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
   `decodeAudioData` に渡す。どちらでも復号できなければ「解析できない形式」とする。
 - **Rationale**: どちらの経路も、ファイル全体をメモリに載せない。30分を超えるファイルでも、メモリの
   使用量は長さに比例しない。
-- **実測(30分、48 kHz、ステレオ、4分割で並列に復号し、ラウドネスの計算を含む)**:
+- **順序**: 先頭から末尾まで、1つの復号器で順に処理する。区間に分けて並列に復号しない(理由は R3)。
+- **実測(30分、48 kHz、ステレオ、ラウドネスの計算を含む)**:
 
   | ブラウザ | AAC(368 MB の MP4) | Opus(WebM) |
   |----------|----------------------|--------------|
-  | Chrome | 1.4 秒 | 1.4 秒 |
-  | Edge | 1.4 秒 | 1.4 秒 |
-  | Firefox | 4.7 秒 | 4.5 秒 |
+  | Chrome | 2.6 秒 | 4.4 秒 |
+  | Edge | 2.7 秒 | 4.5 秒 |
+  | Firefox | 9.7 秒 | 10.5 秒 |
 
-  代替経路は、WebCodecs を無効にした Firefox で、5分ぶんが約1.5秒、展開後の音声は最大 12 MB だった。
+- **代替経路は近似になる**: 30秒ごとに復号器が初期状態に戻るため、連続して復号した結果とは完全には
+  一致しない。1秒手前から復号してつなぎ、フィルターの状態は途切れさせずに引き継ぐ。WebCodecs を無効に
+  した Firefox の2分ぶんで、通常の経路との差は AAC が 0.004 LU、Opus が 0.0003 LU、所要時間は約0.7秒、
+  展開後の音声は最大 12 MB だった。`AudioDecoder` を使える環境では、この経路を使わない。
 - **代替経路が必要な理由**: Android の Firefox に `AudioDecoder` がない(MDN の互換性データ)。
   代替経路がないと、対応ブラウザで補正が一切できず、仕様の「致命的な欠落」に当たる。
 - **Alternatives considered**:
   - ファイル全体を `decodeAudioData` に渡す: 30分で約 690 MB の音声データになり、動画全体の読み込みも
     必要になる。
   - 要素を早送り再生して録る: 時間がかかり、速度変更の処理で音が変わる。
-  - ffmpeg.wasm: 配信サイズが大きく、ブラウザの復号より遅い。
+  - ffmpeg.wasm: 配信サイズが大きい。
+  - 4分割の並列復号: Chrome と Edge で約1.4秒、Firefox で約4.6秒に縮むが、近似になるため採らない(R3)。
 
 ### 音声形式の対応(実測)
 
@@ -61,17 +70,38 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 
 ## R3. ラウドネスの計算
 
-- **Decision**: ITU-R BS.1770 の統合ラウドネスを TypeScript で実装する。100 ms ごとのエネルギーだけを
-  保持し、最後に 400 ms ブロック(75% 重複)へまとめて、-70 LUFS の絶対ゲートと -10 LU の相対ゲートを
-  適用する。計算は Worker で行う。
-- **Rationale**: 復号に比べて計算は軽く、WASM は不要である。100 ms ごとの値は区間ごとに独立して
-  求められるため、4分割で並列に処理できる。分割の境界では 0.5 秒手前から復号し、フィルターを
-  落ち着かせる。
-- **精度(実測)**: 30分の素材で -23.11 LUFS となり、ffmpeg の `ebur128` の -23.1 LUFS と一致した。
-  分割しない場合と4分割の結果は同じだった。代替経路との差は 0.006 LU 以下だった。
-- **多チャンネル**: BS.1770 のチャンネルの重みを使う。SC-001 は、端末がステレオなどへ変換する前の音で
-  評価する。変換の方法は端末ごとに異なり、splayer からは決められない。
-- **Alternatives considered**: `ebur128` 系の WASM(配信物とビルドが増えるが、速度の利点がない)。
+- **Decision**: ITU-R BS.1770 の統合ラウドネスを、近似を加えずに TypeScript で実装する。計算は Worker で、
+  次のとおりに行う。
+  1. K 特性フィルターを、先頭から末尾まで状態を保ったまま、倍精度で1回だけ通す。
+  2. フィルターの出力から、400 ms ブロック(75% 重複)ごとの平均二乗を求める。
+  3. 全ブロックの値を残し、最後に -70 LUFS の絶対ゲートと、平均より 10 LU 低い相対ゲートを適用する。
+- **区間ごとに独立して計算しない**: K 特性フィルターは再帰型(IIR)で、出力はそれまでの全サンプルに
+  依存する。相対ゲートも全体の平均が決まるまで定まらない。100 ms ごとにフィルターを初期化して計算すると、
+  45 Hz の正弦波で 0.27 LU ずれた(実測)。手前から復号して状態を近づける方法も、復号器とフィルターの
+  両方で近似になる。30分の Opus では、4分割の結果が連続処理と 0.000007 LU だけ異なった。差は小さいが、
+  規格どおりに計算できるので採らない。
+- **正しさの基準**: 規格と、規格の適合試験だけを基準にする。ffmpeg の `ebur128` は基準にしない。ブロックの
+  ラウドネスを 0.01 LU 刻みのヒストグラムに切り捨てて集計するためである(`f_ebur128.c` の `HIST_GRAIN`)。
+  同じ音声で、近似のない計算と 0.002〜0.005 LU の差が出た。
+- **適合の確認(実測)**: EBU Tech 3341 の試験信号のうち、合成できる 1〜6 を近似なしで計算した。
+  許容差はすべて ±0.1 LU である。
+
+  | ケース | 期待値 | 48 kHz | 44.1 kHz |
+  |--------|--------|--------|----------|
+  | 1 | -23.0 | -22.993 | -22.991 |
+  | 2 | -33.0 | -32.993 | -32.991 |
+  | 3 | -23.0 | -23.014 | -23.011 |
+  | 4 | -23.0 | -23.014 | -23.011 |
+  | 5 | -23.0 | -22.979 | -22.976 |
+  | 6(5.0ch) | -23.0 | -23.016 | 未計算 |
+
+- **フィルターの係数**: 48 kHz では規格の表の値をそのまま使う。規格は、ほかのサンプリング周波数では同じ
+  周波数特性になる係数を選ぶよう求めているため、元のアナログ特性から計算する。規格の特性との差は、
+  20 Hz〜20 kHz で、44.1 kHz のとき最大 0.005 dB、96 kHz のとき最大 0.028 dB だった。
+- **多チャンネル**: BS.1770 のチャンネルの重みを使い、LFE は除く。SC-001 は、端末がステレオなどへ変換する
+  前の音で評価する。変換の方法は端末ごとに異なり、splayer からは決められない。
+- **Alternatives considered**: 分割による並列処理(上記のとおり近似になる)。ヒストグラムによる集計
+  (30分でもブロックは約 18,000 個で、すべて残しても負担にならない)。`ebur128` 系の WASM(現在の速度で足りる)。
   AudioWorklet での実時間計測(再生前に終わらない)。
 
 ## R4. 補正の適用
@@ -152,7 +182,9 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 
 ## R10. 全画面、メディアキー、フレーム送り
 
-- **全画面**: プレーヤー全体を `requestFullscreen` で表示する。iPhone では使えないため、
+- **全画面**: `document.documentElement` を `requestFullscreen` で表示する。shadcn/ui のポップオーバー、
+  ダイアログ、通知は `body` の直下に描かれるため、プレーヤーの要素だけを全画面にすると見えなくなる。
+  ページ全体なら、3ブラウザとも見えることを実測した。iPhone では使えないため、
   `webkitEnterFullscreen` を使い、Safari の操作部を許容する(FR-008)。
 - **メディアキー**: Media Session API の `play`、`pause`、`stop` を登録し、`stop` は一時停止とする。
   Android の Firefox には対応する操作画面がない(MDN の互換性データ)。
@@ -166,25 +198,39 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   表示する。押されたら `play()` だけを呼ぶ。
 - **Rationale**: 位置と音量は `play()` の前に設定済みなので、再解析も再読み込みも要らない(FR-003)。
 
-## R12. 開いた後のオフライン動作
+## R12. 開いた後のオフライン動作と CSP
 
 - **Decision**: 遅延読み込み(動的 `import`)を使わず、Worker は本体に埋め込んで Blob から起動する。
-  Service Worker は使わない。
+  フォントは端末のものを使う。Service Worker は使わない。
 - **Rationale**: 解析の中止は Worker の終了で行うため、中止のたびに新しい Worker を起動する。別ファイルに
-  すると、切断後の起動が失敗し SC-005 に反する。オフラインから開くことは対象外なので、Service Worker は
-  不要である。
+  すると、切断後の起動が失敗し SC-005 に反する。埋め込んだ Worker は、3ブラウザとも切断後に起動できた
+  (実測)。オフラインから開くことは対象外なので、Service Worker は不要である。
 - **CSP**: `public/_headers` で外部との通信を禁止し、`worker-src blob:` と `media-src blob:` だけを
   許可する。ファイルが端末の外に出ないこと(FR-004)を、ブラウザにも強制させる。
+- **shadcn/ui との両立(実測)**: Base UI の `CSPProvider` に `disableStyleElements` を指定すると、
+  `style-src 'self'` のまま、ポップオーバー、ダイアログ、スライダー、進み具合、通知が動いた。shadcn の
+  Vite ひな型に付く `ThemeProvider` は `<style>` を挿入して違反になるため、使わない。
 
-## R13. 言語とツール
+## R13. 言語、UI、ツール
 
-- **Decision**: TypeScript 7、Vite 8、Preact 11 と `@preact/signals`、Mediabunny 1.66 系を使う。
-  テストは Vitest 5 と Playwright 1.66、整形と静的検査は Biome 2 を使う。
-- **Rationale**: 操作部、設定、一覧、通知の状態が互いに関係するため、宣言的な UI が向く。Preact は
-  小さく、`tsc` だけで型検査でき、専用のコンパイラーが要らない。
-- **Alternatives considered**: フレームワークなし(状態の同期を手で書くことになる)。Svelte(TypeScript 7 と
-  専用の型検査ツールの組み合わせを別途確かめる必要がある)。Media Chrome などの既製の操作部(長押し、
-  heatmap、キー操作が仕様と異なり、上書きが多くなる)。
+- **Decision**:
+  - 言語とビルドは TypeScript 7 と Vite 8、パッケージ管理は pnpm 12 とする。
+  - UI は React 19、Tailwind CSS 4、shadcn/ui(Base UI 版)とする。Preact は使わない。
+  - 音声の取り出しは Mediabunny 1.66 系とする。
+  - テストは Vitest 5 と Playwright 1.66、整形と静的検査は Biome 2 とする。
+- **React にする理由**: 利用者が shadcn の使用と Preact の禁止を指示した。shadcn/ui の公式の対象は React で
+  ある。
+- **shadcn/ui を使う範囲**: ボタン、ポップオーバー(速度、字幕、設定、チャプターの一覧)、ダイアログ
+  (キー操作の一覧)、スライダー(音量)、進み具合、通知に使う。シークバーは、heatmap、チャプターの区切り、
+  画像を重ねるため、Tailwind で自作する。
+- **キー操作との両立(実測)**: shadcn/ui のスライダーなどは、矢印キーを自分で処理する。ウィンドウの
+  キャプチャ段階で先に受け取って伝播を止めると、値は変わらず、splayer のコマンドだけが動いた。
+- **状態の管理**: 専用のライブラリは使わず、React の `useSyncExternalStore` で小さなストアを読む。
+  再生位置のように細かく変わる表示は、React を通さず直接更新する。
+- **型検査(実測)**: shadcn のひな型は TypeScript 6 を使うが、生成された部品は TypeScript 7.1 でも型検査を
+  通った。ひな型の ESLint と Prettier は使わない。
+- **Alternatives considered**: 部品の土台を Radix にする(現在の shadcn の既定は Base UI)。Media Chrome などの
+  既製の操作部(長押し、heatmap、キー操作が仕様と異なり、上書きが多くなる)。
 - **ライセンス**: Mediabunny は MPL-2.0 である。改変せずに使い、ライセンス表記を配信物に含める。
 
 ## 出典
@@ -192,6 +238,9 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 - [cf: Projects](https://developers.cloudflare.com/cf/projects/)
 - [cf: Programmatic configuration](https://developers.cloudflare.com/cf/projects/cloudflare-config/)
 - [Workers static assets: Headers](https://developers.cloudflare.com/workers/static-assets/headers/)
+- [shadcn/ui: Vite](https://ui.shadcn.com/docs/installation/vite)
+- [Base UI: CSP Provider](https://base-ui.com/react/utils/csp-provider)
+- [FFmpeg: f_ebur128.c](https://github.com/FFmpeg/FFmpeg/blob/master/libavfilter/f_ebur128.c)
 - [Chromium: ffmpeg_demuxer.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/filters/ffmpeg_demuxer.cc)
 - [Firefox: WebMDemuxer.cpp](https://github.com/mozilla-firefox/firefox/blob/main/dom/media/webm/WebMDemuxer.cpp)
 - [Firefox: MediaFormatReader.cpp](https://github.com/mozilla-firefox/firefox/blob/main/dom/media/MediaFormatReader.cpp)
