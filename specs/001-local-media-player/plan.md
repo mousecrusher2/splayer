@@ -89,12 +89,6 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
 | `cf` は新しく、仕様が変わりうる | バージョンを固定し、配信の前に `--dry-run` で確かめる |
 | テスト対象外の環境(Mac、iPhone、Android)の不具合に気づけない | 機能の有無で処理を分け、制約を記録する。動作は保証しない |
 
-## 仕様との差
-
-WebCodecs がない環境で補正をしないことは、利用者の判断による。一方、`spec.md` の Assumptions は「補正が必要な
-音声に FR-010 の補正ができないこと」を致命的な欠落と定め、例外を FR-039 の音声形式に限っている。Android の
-Firefox は FR-033 の「対応」に含まれるため、例外に「WebCodecs がない環境」を加える改定が必要である。
-
 ## Project Structure
 
 ### Documentation (this feature)
