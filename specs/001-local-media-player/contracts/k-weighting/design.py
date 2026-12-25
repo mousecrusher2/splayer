@@ -1,129 +1,203 @@
 # /// script
-# requires-python = ">=3.12"
-# dependencies = ["numpy", "scipy"]
+# requires-python = ">=3.10"
+# dependencies = []
 # ///
-"""K 特性フィルターの係数を、サンプリング周波数ごとに求めて検証する。
+"""K 特性フィルターの係数を、ITU-R BS.1770 の 48 kHz の係数から閉じた式で求める。
 
-基準は ITU-R BS.1770 が 48 kHz について定める係数の周波数特性。ほかの周波数では、同じ特性に
-なる係数を数値的に求める。使い方: uv run design.py (coefficients.json を作り直す)
+    python design.py          coefficients.json を作り直す
+    python design.py --check  作り直した結果が coefficients.json と完全に一致するか調べる
+
+標準ライブラリの decimal だけを使う。decimal の四則演算、平方根、対数は結果が仕様で一意に決まるため、
+OS、CPU、Python の版によらず同じ結果になる。反復による最適化は使わない。
+
+求め方(48 kHz 以外):
+1. 高域通過の段は、48 kHz の係数から双一次変換を逆にたどって遮断周波数と Q を求め、目的の周波数で変換し直す。
+   利得は 48 kHz に揃える。
+2. 高域を持ち上げる段は、|H|^2 が cos(w) の2次式どうしの比になることを使う。決めた5つの周波数で、2段を合わせた
+   特性が規格と一致する条件は連立一次方程式になる。解いた2次式を、平方根だけで係数に戻す。
+3. 5つの周波数は、atan(f / f0) の上のチェビシェフ点とする。f0 は、持ち上げる段の 48 kHz の係数から求める。
 """
 
 import json
-from concurrent.futures import ProcessPoolExecutor
+import sys
+from decimal import Decimal as D
+from decimal import getcontext
 from pathlib import Path
 
-import numpy as np
-from scipy.optimize import least_squares
-from scipy.signal import sosfilt
+getcontext().prec = 60
 
-SHELF_48K = [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585]
-HIGHPASS_48K = [1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621]
+# ITU-R BS.1770 の表(48 kHz)。並びは b0, b1, b2, a1, a2
+SHELF_48K = [D(x) for x in ("1.53512485958697", "-2.69169618940638", "1.19839281085285", "-1.69065929318241", "0.73248077421585")]
+HIGHPASS_48K = [D(x) for x in ("1", "-2", "1", "-1.99004745483398", "0.99007225036621")]
 RATES = [7350, 8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000,
          64000, 88200, 96000, 176400, 192000, 352800, 384000]
+OUTPUT = Path(__file__).with_name("coefficients.json")
 
 
-def power(c, f, fs):
-    z = np.exp(-2j * np.pi * np.asarray(f) / fs)
-    return np.abs((c[0] + c[1] * z + c[2] * z * z) / (1 + c[3] * z + c[4] * z * z)) ** 2
+# --- 初等関数(級数) ---
+
+def atan(x):
+    halvings = 0
+    while abs(x) > D("0.05"):
+        x = x / (1 + (1 + x * x).sqrt())
+        halvings += 1
+    total, power, k = D(0), x, 1
+    while total + power / k != total:
+        total += power / k
+        power = -power * x * x
+        k += 2
+    return total * 2**halvings
+
+
+PI = 4 * atan(D(1))
+
+
+def _series(x, term, k):
+    total = D(0)
+    while total + term != total:
+        total += term
+        term = -term * x * x / (k * (k + 1))
+        k += 2
+    return total
+
+
+def cos(x):
+    return _series(x, D(1), 1)
+
+
+def tan(x):
+    return _series(x, x, 2) / cos(x)
+
+
+# --- 特性 ---
+
+def power(c, x):
+    """係数 c の |H|^2。x = cos(w)"""
+    b0, b1, b2, a1, a2 = c
+
+    def square(p, q, r):
+        return p * p + q * q + r * r - 2 * p * r + 2 * q * (p + r) * x + 4 * p * r * x * x
+
+    return square(b0, b1, b2) / square(D(1), a1, a2)
 
 
 def response(sections, f, fs):
-    return 10 * np.log10(np.prod([power(c, f, fs) for c in sections], axis=0))
+    x, result = cos(2 * PI * f / fs), D(1)
+    for c in sections:
+        result *= power(c, x)
+    return result
 
 
-def target(f):
+def standard(f):
     return response([SHELF_48K, HIGHPASS_48K], f, 48000)
 
 
-def common_formula(fs):
-    """広く使われている計算式。初期値と比較にだけ使う。"""
-    f, g, q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
-    k, v = np.tan(np.pi * f / fs), 10 ** (g / 20)
-    b, a = v ** 0.4996667741545416, 1 + k / q + k * k
-    shelf = [(v + b * k / q + k * k) / a, 2 * (k * k - v) / a, (v - b * k / q + k * k) / a,
-             2 * (k * k - 1) / a, (1 - k / q + k * k) / a]
-    f, q = 38.13547087602444, 0.5003270373238773
-    k = np.tan(np.pi * f / fs)
-    a = 1 + k / q + k * k
-    return shelf, [1.0, -2.0, 1.0, 2 * (k * k - 1) / a, (1 - k / q + k * k) / a], a
+# --- 設計 ---
+
+def analog(c):
+    """双一次変換を逆にたどり、分母の周波数と 1/Q を返す。"""
+    a1, a2 = c[3:]
+    k = ((1 + a1 + a2) / (1 - a1 + a2)).sqrt()
+    return atan(k) * 48000 / PI, 2 * (1 - a2) / (1 - a1 + a2) / k
 
 
-def stable(c):
-    return abs(c[4]) < 1 and abs(c[3]) < 1 + c[4]
+def highpass(fs):
+    f, inverse_q = analog(HIGHPASS_48K)
+
+    def denominator(rate):
+        k = tan(PI * f / rate)
+        return k, 1 + k * inverse_q + k * k
+
+    (k, a), (_, a48) = denominator(fs), denominator(48000)
+    g = a48 / a
+    return [g, -2 * g, g, 2 * (k * k - 1) / a, (1 - k * inverse_q + k * k) / a]
 
 
-def fit(fs):
-    """高域通過の利得を 48 kHz に揃え、残りの段を最大誤差が小さくなるように合わせる。"""
+def solve(matrix, vector):
+    """連立一次方程式(ガウス・ジョルダン法)"""
+    n, m = len(vector), [[*row, v] for row, v in zip(matrix, vector)]
+    for i in range(n):
+        pivot = max(range(i, n), key=lambda r: abs(m[r][i]))
+        m[i], m[pivot] = m[pivot], m[i]
+        for r in range(n):
+            if r != i:
+                k = m[r][i] / m[i][i]
+                m[r] = [u - k * v for u, v in zip(m[r], m[i])]
+    return [m[i][n] / m[i][i] for i in range(n)]
+
+
+def minimum_phase(p0, p1, p2):
+    """|c0 + c1 z^-1 + c2 z^-2|^2 = p0 + p1 x + p2 x^2 となる最小位相の c0, c1, c2"""
+    at_dc, at_nyquist = p0 + p1 + p2, p0 - p1 + p2
+    assert at_dc > 0 and at_nyquist > 0
+    even, c1 = (at_dc.sqrt() + at_nyquist.sqrt()) / 2, (at_dc.sqrt() - at_nyquist.sqrt()) / 2
+    root = (even * even - p2).sqrt()
+    return (even + root) / 2, c1, (even - root) / 2
+
+
+def shelf(fs, second):
+    f0, _ = analog(SHELF_48K)
+    top = atan(D(min(48000, fs)) / 2 / f0)
+    matrix, vector = [], []
+    for i in range(5):
+        f = f0 * tan(top * (1 - cos((2 * i + 1) * PI / 10)) / 2)
+        x = cos(2 * PI * f / fs)
+        g = standard(f) / power(second, x)
+        matrix.append([D(1), x, x * x, -g * x, -g * x * x])
+        vector.append(g)
+    n0, n1, n2, d1, d2 = solve(matrix, vector)
+    b, a = minimum_phase(n0, n1, n2), minimum_phase(D(1), d1, d2)
+    return [b[0] / a[0], b[1] / a[0], b[2] / a[0], a[1] / a[0], a[2] / a[0]]
+
+
+def design(fs):
     if fs == 48000:
-        return [SHELF_48K, HIGHPASS_48K]
-    shelf, highpass, gain = common_formula(fs)
-    scale = common_formula(48000)[2] / gain
-    highpass = [scale * x for x in highpass[:3]] + highpass[3:]
-    top = min(24000, fs / 2) * 0.9999
-    f = np.unique(np.concatenate([np.geomspace(5, top, 1500), np.linspace(20, top, 1500)]))
-    goal = target(f)
-
-    def error(x):
-        return response([*x.reshape(-1, 5), highpass], f, fs) - goal
-
-    extra = [[1, -np.cos(p), 0.25, -np.cos(p), 0.25] for p in (0.5, 2.5)] if fs <= 16000 else []
-    x, weight, best = np.concatenate([shelf, *extra]), np.ones_like(f), None
-    for _ in range(12):
-        x = least_squares(lambda x: weight * error(x), x, max_nfev=60, xtol=1e-15, ftol=1e-15, gtol=1e-15).x
-        e = np.abs(error(x))
-        weight = np.maximum(weight * np.sqrt(1e-12 + e / e.max()), 1e-3 * weight.max())
-        weight /= weight.max()
-        if all(stable(c) for c in x.reshape(-1, 5)) and (best is None or e.max() < best[0]):
-            best = (e.max(), x)
-    return [list(map(float, c)) for c in best[1].reshape(-1, 5)] + [list(map(float, highpass))]
+        sections = [SHELF_48K, HIGHPASS_48K]
+    else:
+        second = highpass(fs)
+        sections = [shelf(fs, second), second]
+    return [[float(v) for v in c] for c in sections]  # 最も近い倍精度の値に丸める
 
 
-def loudness(x, fs, sections):
-    y = sosfilt([[*c[:3], 1.0, *c[3:]] for c in sections], x)
-    n = round(0.4 * fs)
-    starts = np.floor(np.arange(0, (len(y) - n) / (0.1 * fs) + 1e-9) * 0.1 * fs + 0.5).astype(int)
-    total = np.concatenate([[0.0], np.cumsum(y * y)])
-    z = (total[starts + n] - total[starts]) / n
-    lufs = lambda v: -0.691 + 10 * np.log10(v)
-    z = z[lufs(z) > -70]
-    return lufs(z[lufs(z) > lufs(z.mean()) - 10].mean())
+# --- 検査 ---
+
+def decibel_range(ratios):
+    ratios = list(ratios)
+    return [10 * v.log10() for v in (min(ratios), max(ratios))]
 
 
-def tones(fs, freqs, seconds=10):
-    """同じ連続信号を fs で標本化したもの。周波数によらず同じラウドネスになるはずの信号。"""
-    t = np.arange(round(fs * seconds)) / fs
-    phase = np.random.default_rng(1).uniform(0, 2 * np.pi, len(freqs))
-    return sum(np.sin(2 * np.pi * f * t + p) for f, p in zip(freqs, phase)) / (4 * len(freqs) ** 0.5)
+def inspect(fs, sections):
+    """丸めた後の係数を、正確な値として調べる。"""
+    exact = [[D(v) for v in c] for c in sections]
+    for *_, a1, a2 in exact:
+        assert abs(a2) < 1 and abs(a1) < 1 + a2, f"{fs} Hz: 不安定"
+    top = D(min(48000, fs)) / 2
+    step = (top.ln() - D(20).ln()) / 1000
+    grid = [min(top, 20 * (step * i).exp()) for i in range(1001)] + [20 + (top - 20) * i / 1000 for i in range(1001)]
+    error = max(map(abs, decibel_range(response(exact, f, fs) / standard(f) for f in grid)))
+    above = decibel_range(response(exact, D(f), fs) for f in range(24000, fs // 2 + 1, 500)) if fs > 48000 else None
+    return error, above
 
 
-def evaluate(fs):
-    sections = fit(fs)
-    top = min(24000, fs / 2) * 0.9999
-    f = np.concatenate([np.geomspace(20, top, 4001), np.linspace(20, top, 4001)])
-    formula = list(common_formula(fs)[:2])
-    signals = [np.geomspace(30, min(20000, 0.45 * fs), 60), np.geomspace(300, 3400, 40), [2700.0]]
-    reference = [loudness(tones(48000, s), 48000, [SHELF_48K, HIGHPASS_48K]) for s in signals]
-    diff = lambda sec: max(abs(loudness(tones(fs, s), fs, sec) - r) for s, r in zip(signals, reference))
-    ultra = response(sections, np.linspace(24000, fs / 2 * 0.9999, 2001), fs) if fs > 48000 else np.array([np.nan])
-    sine = 10 ** (-23 / 20) * np.sin(2 * np.pi * 1000 * np.arange(20 * fs) / fs)
-    return {
-        "sampleRate": fs, "sections": sections, "stable": all(stable(c) for c in sections),
-        "maxErrorDb": float(np.max(np.abs(response(sections, f, fs) - target(f)))),
-        "formulaMaxErrorDb": float(np.max(np.abs(response(formula, f, fs) - target(f)))),
-        "loudnessErrorLu": float(diff(sections)), "formulaLoudnessErrorLu": float(diff(formula)),
-        "above24kDb": [float(ultra.min()), float(ultra.max())],
-        "ebu3341Case1": float(loudness(sine, fs, sections) + 10 * np.log10(2)),
-    }
+def main():
+    rates = {}
+    print("周波数    規格の特性との最大差    24 kHz を超える帯域の利得")
+    for fs in RATES:
+        sections = design(fs)
+        error, above = inspect(fs, sections)
+        assert error < (D("0.001") if fs >= 22050 else D("0.03")), f"{fs} Hz: 差が大きい"
+        print(f"{fs:<9} {error:.1e} dB" + (f"              {above[0]:.4f}〜{above[1]:.4f} dB" if above else ""))
+        rates[str(fs)] = {"maxErrorDb": float(f"{error:.1e}"), "sections": sections}
+    text = json.dumps({"source": "ITU-R BS.1770, 48 kHz coefficients", "order": ["b0", "b1", "b2", "a1", "a2"],
+                       "rates": rates}, indent=2) + "\n"
+    if "--check" in sys.argv[1:]:
+        if OUTPUT.read_text(encoding="utf-8") != text:
+            sys.exit("coefficients.json と一致しません")
+        print("coefficients.json と完全に一致しました")
+    else:
+        OUTPUT.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(8) as pool:
-        results = list(pool.map(evaluate, RATES))
-    print("rate     secs stable  resp err dB (formula)     LU err (formula)        >24k dB        EBU case1")
-    for r in results:
-        print(f"{r['sampleRate']:<8} {len(r['sections'])}    {r['stable']!s:<6} {r['maxErrorDb']:.1e} ({r['formulaMaxErrorDb']:.1e})"
-              f"   {r['loudnessErrorLu']:.1e} ({r['formulaLoudnessErrorLu']:.1e})   {r['above24kDb'][0]:.3f}..{r['above24kDb'][1]:.3f}   {r['ebu3341Case1']:.4f}")
-    assert all(r["stable"] and r["maxErrorDb"] < 1e-3 for r in results)
-    out = {"source": "ITU-R BS.1770, 48 kHz coefficients", "order": ["b0", "b1", "b2", "a1", "a2"],
-           "rates": {str(r["sampleRate"]): {"maxErrorDb": float(f"{r['maxErrorDb']:.1e}"), "sections": r["sections"]} for r in results}}
-    Path(__file__).with_name("coefficients.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()
