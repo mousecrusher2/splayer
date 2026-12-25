@@ -69,7 +69,8 @@
 
 ### AudioTrackInfo
 
-`index`(音声の中での順番)、`codec`(表示にも使う名前)、`channels`、`sampleRate` を持つ。
+`index`(音声の中での順番)と `codec`(表示にも使う名前)を持つ。チャンネル数とサンプリング周波数は、
+メタデータと復号後の値が異なりうるため持たない。計算では復号した音声の値を使う。
 
 ### LoudnessState
 
@@ -81,7 +82,7 @@
 | `unmeasurable` | 0 dB | なし(無音など) |
 | `none` | 0 dB | なし(音声がない、またはオプトアウト中で結果がない) |
 | `unavailable` | 0 dB | このブラウザでは補正されないこと(WebCodecs がない) |
-| `unsupported { codec }` | 0 dB | 音声形式と、補正されないこと |
+| `unsupported { codec, sampleRate? }` | 0 dB | 音声形式(周波数が原因ならその値も)と、補正されないこと |
 | `failed` | 0 dB | 補正されないこと |
 
 補正量は、再生を始めた後は変えない(FR-012)。

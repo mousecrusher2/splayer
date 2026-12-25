@@ -66,7 +66,8 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
 2. **解析する音声の特定**: ブラウザが選ぶ音声は、MP4 の有効フラグの扱いなどが Chrome と Firefox で
    異なる。実測した規則で求め、E2E テストで監視する([research.md](./research.md) の R5)。
 3. **連続したラウドネスの計算**: 音声を先頭から順に復号し、フィルターの状態を途切れさせない。速くするための
-   分割やヒストグラムは使わない([research.md](./research.md) の R3)。
+   分割やヒストグラムは使わない。リサンプリングもせず、周波数ごとに求めた係数を使う
+   ([research.md](./research.md) の R3)。
 4. **復号は WebCodecs だけ、計算は WASM**: WebCodecs がない環境(Android の Firefox など)では補正をあきらめ、
    その旨を伝えて元の音量で再生する
    ([contracts/loudness-worker.md](./contracts/loudness-worker.md))。
@@ -107,6 +108,7 @@ specs/001-local-media-player/
 ├── contracts/
 │   ├── input-files.md        # 入力ファイルの判別と読み取り
 │   ├── loudness-worker.md    # 解析 Worker とのやり取り
+│   ├── k-weighting/          # 周波数ごとの係数と、それを求めるスクリプト
 │   ├── ui-operations.md      # 操作と表示
 │   └── deployment.md         # 配信物と手順
 ├── checklists/
