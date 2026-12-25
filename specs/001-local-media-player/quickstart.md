@@ -7,6 +7,7 @@
 - Node.js(`cf` が対応する LTS の最新版、または最新版)
 - Windows の Chrome、Edge、Firefox の最新版
 - pnpm 12
+- Rust(`wasm32-unknown-unknown` ターゲット)と `wasm-pack`
 - ffmpeg(テスト用メディアの作成。ラウドネスの基準には使わない)
 - yt-dlp(実際のデータでの確認)
 
@@ -14,6 +15,7 @@
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm build:wasm    # ラウドネスの計算と復号器をビルドする
 pnpm fixtures      # tests/fixtures/generated/ にテスト用ファイルを作る
 pnpm dev
 ```
@@ -22,15 +24,16 @@ pnpm dev
 
 ```sh
 pnpm check         # 型検査と Biome
-pnpm test          # Vitest
+pnpm test          # Vitest と cargo test
 pnpm test:e2e      # Playwright(Chrome、Edge、Firefox)
 ```
 
-すべて成功すること。ブラウザごとの E2E は `pnpm test:e2e --project=chrome` のように分けて動かせる。
+すべて成功すること。E2E テストは、React Compiler を通したビルド後の配信物に対して行う。ブラウザごとの E2E は `pnpm test:e2e --project=chrome` のように分けて動かせる。
 
 | 対象 | 主な確認 | 根拠 |
 |------|----------|------|
 | ラウドネス | [解析の検証の基準](./contracts/loudness-worker.md#検証の基準) | SC-001 |
+| WASM の復号器 | WebCodecs を無効にした Firefox で解析でき、結果が一致する | FR-010 |
 | 音声の選択 | 2つの音声のうち、実際に鳴るほうを解析する | FR-010 |
 | 入力ファイル | [判別と読み取りの規則](./contracts/input-files.md) | SC-007 |
 | 操作 | FR-019 と FR-021 の表の全行 | SC-004 |

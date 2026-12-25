@@ -29,31 +29,44 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 ## R2. 音声の復号
 
 - **Decision**: Mediabunny でファイルを少しずつ読んで音声だけを取り出し、WebCodecs の `AudioDecoder` で
-  復号する。`AudioDecoder` がない、または形式に対応しないときは、30秒ごとに小さなファイルへ詰め直して
-  `decodeAudioData` に渡す。どちらでも復号できなければ「解析できない形式」とする。
-- **Rationale**: どちらの経路も、ファイル全体をメモリに載せない。30分を超えるファイルでも、メモリの
-  使用量は長さに比例しない。
+  復号する。`AudioDecoder` がない、または形式に対応しないときは、WASM の復号器を使う。どちらでも復号
+  できなければ「解析できない形式」とする。
 - **順序**: 先頭から末尾まで、1つの復号器で順に処理する。区間に分けて並列に復号しない(理由は R3)。
-- **実測(30分、48 kHz、ステレオ、ラウドネスの計算を含む)**:
+- **メモリ**: どちらの経路も、ファイル全体をメモリに載せない。30分を超えるファイルでも、使用量は長さに
+  比例しない。
+- **WASM の復号器**: Mediabunny の独自の復号器として登録するため、以降の処理は WebCodecs と共通になる。
 
-  | ブラウザ | AAC(368 MB の MP4) | Opus(WebM) |
-  |----------|----------------------|--------------|
-  | Chrome | 2.6 秒 | 4.4 秒 |
-  | Edge | 2.7 秒 | 4.5 秒 |
-  | Firefox | 9.7 秒 | 10.5 秒 |
+  | 形式 | 復号器 | 試作 |
+  |------|--------|------|
+  | Opus | libopus(npm の `opus-decoder`) | 確認済み |
+  | AAC-LC(2ch まで) | Symphonia(Rust) | 確認済み |
+  | MP3、Vorbis、FLAC | Symphonia(Rust) | 未確認。実装時に確かめる |
+  | HE-AAC、3ch 以上の AAC、AC-3 | なし。「解析できない形式」とする | - |
 
-- **代替経路は近似になる**: 30秒ごとに復号器が初期状態に戻るため、連続して復号した結果とは完全には
-  一致しない。1秒手前から復号してつなぎ、フィルターの状態は途切れさせずに引き継ぐ。WebCodecs を無効に
-  した Firefox の2分ぶんで、通常の経路との差は AAC が 0.004 LU、Opus が 0.0003 LU、所要時間は約0.7秒、
-  展開後の音声は最大 12 MB だった。`AudioDecoder` を使える環境では、この経路を使わない。
-- **代替経路が必要な理由**: Android の Firefox に `AudioDecoder` がない(MDN の互換性データ)。
-  代替経路がないと、対応ブラウザで補正が一切できず、仕様の「致命的な欠落」に当たる。
+- **実測(30分、48 kHz、ステレオ、WASM でのラウドネスの計算を含む)**:
+
+  | ブラウザと復号の方法 | AAC(368 MB の MP4) | Opus(WebM) |
+  |----------------------|----------------------|--------------|
+  | Chrome、WebCodecs | 2.7 秒 | 4.3 秒 |
+  | Chrome、WASM | 3.9 秒 | 6.3 秒 |
+  | Firefox、WebCodecs | 11.4 秒 | 11.9 秒 |
+  | Firefox、WASM | 7.1 秒 | 8.4 秒 |
+
+  Edge は、計算を JavaScript で行った試作で 2.7 秒と 4.5 秒だった(Chrome の同じ試作は 2.6 秒と 4.4 秒)。
+  WebCodecs を無効にした Firefox でも WASM の経路が動き、2分ぶんの結果は WebCodecs の経路と AAC で
+  0.0000001 LU、Opus で 0.00005 LU の差だった。
+- **WebCodecs を優先する理由**: 対応する形式が広く、ファーストクラスの Chrome では WASM より速い。
+  Firefox では WASM のほうが速いため、待ち時間が気になる場合は、Firefox でだけ WASM を優先する余地がある。
+- **WASM の復号器が必要な理由**: Android の Firefox に `AudioDecoder` がない(MDN の互換性データ)。
+  これがないと、対応ブラウザで補正が一切できず、仕様の「致命的な欠落」に当たる。
 - **Alternatives considered**:
   - ファイル全体を `decodeAudioData` に渡す: 30分で約 690 MB の音声データになり、動画全体の読み込みも
     必要になる。
+  - 30秒ごとに区切って `decodeAudioData` に渡す: 区切りごとに復号器が初期状態に戻り、近似になる。
+  - Rust の `opus-decoder` クレート: 16 bit の整数を経由し、値が丸まる。
   - 要素を早送り再生して録る: 時間がかかり、速度変更の処理で音が変わる。
   - ffmpeg.wasm: 配信サイズが大きい。
-  - 4分割の並列復号: Chrome と Edge で約1.4秒、Firefox で約4.6秒に縮むが、近似になるため採らない(R3)。
+  - 4分割の並列復号: Chrome で約1.4秒、Firefox で約4.6秒に縮むが、近似になるため採らない(R3)。
 
 ### 音声形式の対応(実測)
 
@@ -70,8 +83,8 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 
 ## R3. ラウドネスの計算
 
-- **Decision**: ITU-R BS.1770 の統合ラウドネスを、近似を加えずに TypeScript で実装する。計算は Worker で、
-  次のとおりに行う。
+- **Decision**: ITU-R BS.1770 の統合ラウドネスを、近似を加えずに Rust で実装し、WASM にして Worker で動かす。
+  次のとおりに計算する。
   1. K 特性フィルターを、先頭から末尾まで状態を保ったまま、倍精度で1回だけ通す。
   2. フィルターの出力から、400 ms ブロック(75% 重複)ごとの平均二乗を求める。
   3. 全ブロックの値を残し、最後に -70 LUFS の絶対ゲートと、平均より 10 LU 低い相対ゲートを適用する。
@@ -93,15 +106,22 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
   | 3 | -23.0 | -23.014 | -23.011 |
   | 4 | -23.0 | -23.014 | -23.011 |
   | 5 | -23.0 | -22.979 | -22.976 |
-  | 6(5.0ch) | -23.0 | -23.016 | 未計算 |
+  | 6(5.0ch) | -23.0 | -23.016 | -23.0135 |
 
+- **WASM の実装の正確さ(実測)**: 試作の WASM は、規格を直訳した検証用の実装と 0.000000000001 LU 未満の
+  差で一致した。渡すデータの長さを変えても、結果は完全に同じだった。SIMD で2チャンネルを同時に処理するが、
+  チャンネルごとの計算の順序は変わらないため、近似にはならない。
+- **速さへの影響**: 所要時間は JavaScript の試作とほぼ同じだった。時間の大半は復号が占めるためである。WASM の
+  利点は、復号器を同じ仕組みで組み込めることと、結果がブラウザの最適化に左右されないことにある。
+- **ビルド**: `wasm-pack` で作り、試作では 154 KB(AAC の復号器を含む)、約12秒だった。
 - **フィルターの係数**: 48 kHz では規格の表の値をそのまま使う。規格は、ほかのサンプリング周波数では同じ
   周波数特性になる係数を選ぶよう求めているため、元のアナログ特性から計算する。規格の特性との差は、
   20 Hz〜20 kHz で、44.1 kHz のとき最大 0.005 dB、96 kHz のとき最大 0.028 dB だった。
 - **多チャンネル**: BS.1770 のチャンネルの重みを使い、LFE は除く。SC-001 は、端末がステレオなどへ変換する
   前の音で評価する。変換の方法は端末ごとに異なり、splayer からは決められない。
 - **Alternatives considered**: 分割による並列処理(上記のとおり近似になる)。ヒストグラムによる集計
-  (30分でもブロックは約 18,000 個で、すべて残しても負担にならない)。`ebur128` 系の WASM(現在の速度で足りる)。
+  (30分でもブロックは約 18,000 個で、すべて残しても負担にならない)。TypeScript での実装(WASM を使う指示による)。既存の
+  `ebur128` クレート(計算の細部を規格と照合しにくく、独自の実装は小さく済む)。
   AudioWorklet での実時間計測(再生前に終わらない)。
 
 ## R4. 補正の適用
@@ -207,6 +227,9 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   (実測)。オフラインから開くことは対象外なので、Service Worker は不要である。
 - **CSP**: `public/_headers` で外部との通信を禁止し、`worker-src blob:` と `media-src blob:` だけを
   許可する。ファイルが端末の外に出ないこと(FR-004)を、ブラウザにも強制させる。
+- **WASM の読み込み**: `script-src` に `'wasm-unsafe-eval'` を加える。加えないと Chrome で拒否された(実測)。
+  JavaScript の `eval` は許可されない。通信を禁止しているため `fetch` では読み込めず、WASM は base64 で Worker に
+  埋め込む。
 - **shadcn/ui との両立(実測)**: Base UI の `CSPProvider` に `disableStyleElements` を指定すると、
   `style-src 'self'` のまま、ポップオーバー、ダイアログ、スライダー、進み具合、通知が動いた。shadcn の
   Vite ひな型に付く `ThemeProvider` は `<style>` を挿入して違反になるため、使わない。
@@ -216,10 +239,20 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 - **Decision**:
   - 言語とビルドは TypeScript 7 と Vite 8、パッケージ管理は pnpm 12 とする。
   - UI は React 19、Tailwind CSS 4、shadcn/ui(Base UI 版)とする。Preact は使わない。
+  - React の変換には `oxc-transform-react` 0.164 を使い、React Compiler を有効にする。
+  - ラウドネスの計算と WASM の復号器は Rust で書き、`wasm-pack` でビルドする。
   - 音声の取り出しは Mediabunny 1.66 系とする。
   - テストは Vitest 5 と Playwright 1.66、整形と静的検査は Biome 2 とする。
 - **React にする理由**: 利用者が shadcn の使用と Preact の禁止を指示した。shadcn/ui の公式の対象は React で
   ある。
+- **`oxc-transform-react`**: React Compiler の Rust 版で、TypeScript、JSX、Fast Refresh の変換も一度に行う。
+  `@vitejs/plugin-react` 6.4 の `react({ compiler: true })` から使う。
+  - **実験的な機能**: 開発元が、出力を確認してから本番で使うよう注意している。バージョンを固定し、E2E テストは
+    ビルド後の配信物に対して行う。`@vitejs/plugin-react` 6.4 が受け付けるのは 0.152 以上 0.165 未満である。
+  - **実測**: 試作の画面で最適化が働き、3ブラウザとも有効にする前と同じ動作だった。shadcn/ui の生成部品には、
+    最適化が見送られるものがあった(通知など)。動作には影響しない。
+  - **書き方の制約**: 描画中に `<video>` の状態や ref を直接読まない。`useMemo` と `useCallback` は原則として
+    書かず、コンパイラーに任せる。`logDiagnostics` を有効にし、自作の部品で最適化の見送りがないか確かめる。
 - **shadcn/ui を使う範囲**: ボタン、ポップオーバー(速度、字幕、設定、チャプターの一覧)、ダイアログ
   (キー操作の一覧)、スライダー(音量)、進み具合、通知に使う。シークバーは、heatmap、チャプターの区切り、
   画像を重ねるため、Tailwind で自作する。
@@ -231,7 +264,8 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   通った。ひな型の ESLint と Prettier は使わない。
 - **Alternatives considered**: 部品の土台を Radix にする(現在の shadcn の既定は Base UI)。Media Chrome などの
   既製の操作部(長押し、heatmap、キー操作が仕様と異なり、上書きが多くなる)。
-- **ライセンス**: Mediabunny は MPL-2.0 である。改変せずに使い、ライセンス表記を配信物に含める。
+- **ライセンス**: Mediabunny と Symphonia は MPL-2.0、`opus-decoder` は MIT である。改変せずに使い、
+  ライセンス表記を配信物に含める。
 
 ## 出典
 
@@ -239,6 +273,11 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 - [cf: Programmatic configuration](https://developers.cloudflare.com/cf/projects/cloudflare-config/)
 - [Workers static assets: Headers](https://developers.cloudflare.com/workers/static-assets/headers/)
 - [shadcn/ui: Vite](https://ui.shadcn.com/docs/installation/vite)
+- [oxc-transform-react](https://www.npmjs.com/package/oxc-transform-react)
+- [Oxc: React Compiler Support](https://oxc.rs/blog/2026-08-18-react-compiler-support)
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react)
+- [Symphonia](https://github.com/pdeljanov/Symphonia)
+- [opus-decoder](https://www.npmjs.com/package/opus-decoder)
 - [Base UI: CSP Provider](https://base-ui.com/react/utils/csp-provider)
 - [FFmpeg: f_ebur128.c](https://github.com/FFmpeg/FFmpeg/blob/master/libavfilter/f_ebur128.c)
 - [Chromium: ffmpeg_demuxer.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/filters/ffmpeg_demuxer.cc)

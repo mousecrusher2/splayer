@@ -11,22 +11,23 @@
 heatmap、チャプター、字幕、サムネイル、ストーリーボードの表示を備える。
 
 再生はブラウザの `<video>` に任せる。解析では、Mediabunny で音声だけを少しずつ取り出し、WebCodecs で
-復号して Worker で計算する。計算は ITU-R BS.1770 に従い、近似を加えない。30分のファイルの解析は、試作では
-Chrome と Edge で3〜5秒、Firefox で約10秒だった。補正は音量を下げるだけなので、`video.volume` に
+復号して、Rust 製の WASM で計算する。計算は ITU-R BS.1770 に従い、近似を加えない。30分のファイルの解析は、
+試作では Chrome と Edge で3〜5秒、Firefox で約12秒だった。補正は音量を下げるだけなので、`video.volume` に
 掛け合わせて適用する。
 
 ## Technical Context
 
-**Language/Version**: TypeScript 7.1、ES モジュール
+**Language/Version**: TypeScript 7.1(画面と制御)、Rust 1.101(ラウドネスの計算と復号器。WASM にする)
 
 **Primary Dependencies**: React 19、Tailwind CSS 4、shadcn/ui(Base UI 版)、Mediabunny 1.66(音声の
-取り出し)、Vite 8(ビルド)、`cf` 1.4(配信)
+取り出し)、Symphonia と `opus-decoder`(WASM の復号器)、Vite 8 と `oxc-transform-react`(ビルド、React Compiler)、
+`wasm-pack`(WASM のビルド)、`cf` 1.4(配信)
 
 **Package Manager**: pnpm 12
 
 **Storage**: IndexedDB(解析結果、再生位置)、`localStorage`(設定)
 
-**Testing**: Vitest 5(単体)、Playwright 1.66(Chrome、Edge、Firefox の E2E)。ラウドネスは
+**Testing**: Vitest 5 と `cargo test`(単体)、Playwright 1.66(Chrome、Edge、Firefox の E2E)。ラウドネスは
 EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確かめる。ffmpeg はテスト用メディアの作成にだけ使う
 
 **Target Platform**: 最新版のブラウザ。Windows の Chrome と Edge がファーストクラス、Windows の Firefox が
@@ -66,12 +67,14 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
    異なる。実測した規則で求め、E2E テストで監視する([research.md](./research.md) の R5)。
 3. **連続したラウドネスの計算**: 音声を先頭から順に復号し、フィルターの状態を途切れさせない。速くするための
    分割やヒストグラムは使わない([research.md](./research.md) の R3)。
-4. **2つの復号経路**: 通常は WebCodecs を使う。Android の Firefox など、使えない環境でだけ、30秒ごとに
-   区切って `decodeAudioData` を使う。この経路は近似になる
+4. **WASM**: ラウドネスの計算を WASM で行う。Android の Firefox など、WebCodecs で音声を復号できない環境では、
+   復号も WASM で行う。どちらの経路も近似にならない
    ([contracts/loudness-worker.md](./contracts/loudness-worker.md))。
 5. **操作の一本化**: キー、ポインター、ボタン、メディアキーは同じコマンドを呼ぶ。キーは shadcn/ui の部品より
    先に受け取る([contracts/ui-operations.md](./contracts/ui-operations.md))。
-6. **切断への備え**: 遅延読み込みをせず、Worker も本体に埋め込む
+6. **React Compiler**: `oxc-transform-react` で有効にする。描画中に `<video>` の状態を直接読まず、小さなストアを
+   通す([research.md](./research.md) の R13)。
+7. **切断への備え**: 遅延読み込みをせず、Worker と WASM も本体に埋め込む
    ([contracts/deployment.md](./contracts/deployment.md))。
 
 ## 主なリスク
@@ -81,6 +84,7 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
 | 音声の選択規則がブラウザの更新で変わる | 2つの音声を入れたファイルの E2E テストで検出する |
 | 解析の速さが、利用者の端末や実際の動画では試作より遅い | 解析ができた時点で、SC-010 の確認を先に行う。遅い場合も、結果が変わらない改善(コピーの削減など)だけを行う |
 | shadcn/ui の部品が、独自のキー処理やスタイルの挿入で仕様や CSP と衝突する | 試作で両立を確認した組み合わせを使い、E2E テストで CSP の違反がないことも確かめる |
+| `oxc-transform-react` は実験的で、出力に誤りがありうる | 版を固定し、ビルド後の配信物を E2E テストで確かめる。問題があれば `compiler` を無効にするだけで外せる |
 | `cf` は新しく、仕様が変わりうる | バージョンを固定し、配信の前に `--dry-run` で確かめる |
 | テスト対象外の環境(Mac、iPhone、Android)の不具合に気づけない | 機能の有無で処理を分け、制約を記録する。動作は保証しない |
 
@@ -116,6 +120,11 @@ vite.config.ts
 playwright.config.ts
 biome.json
 cloudflare.config.ts
+rust-toolchain.toml
+Cargo.toml
+Cargo.lock
+crates/
+└── loudness/       # BS.1770 の計算と、AAC などの復号器(Rust)
 public/
 └── _headers
 src/
@@ -125,7 +134,7 @@ src/
 ├── input/          # 種類の判別、指定の検証、FileId
 ├── metadata/       # .info.json、ストーリーボード、サムネイル
 │   └── subtitles/  # 形式ごとの読み取り、表示する字幕の決定
-├── loudness/       # 計算、音声の選択、復号の2経路、Worker
+├── loudness/       # WASM の読み込み、音声の選択、復号器の登録、Worker
 ├── playback/       # 補正の適用、フレーム送り、全画面、メディアキー
 ├── storage/        # 設定、解析結果、再生位置
 ├── controls/       # コマンド、キー操作、ポインター操作
@@ -133,7 +142,7 @@ src/
 │   └── ui/         # shadcn/ui が生成する部品
 └── lib/            # shadcn/ui の補助関数
 tests/
-├── unit/           # src/ と同じ構成
+├── unit/           # src/ と同じ構成。検証用のラウドネスの実装も置く
 ├── e2e/            # ユーザーストーリーごと
 └── fixtures/       # 生成スクリプトと、手書きの小さな見本
 ```
@@ -146,7 +155,7 @@ tests/
 
 ユーザーストーリーの優先度に沿って進め、各段階で動くものを確かめる。
 
-1. **土台**: pnpm、ビルド、Tailwind と shadcn/ui、テスト、`cf` の設定、応答ヘッダー
+1. **土台**: pnpm、ビルド(Vite、React Compiler、WASM)、Tailwind と shadcn/ui、テスト、`cf` の設定、応答ヘッダー
 2. **US1 再生**: ファイルの指定、セッション、操作部、設定と再生位置の保存
 3. **US2 補正**: 音声の選択、解析、補正。ここで30分のファイルの待ち時間を確かめる
 4. **US3 操作**: キー、マウス、タッチ、メディアキー
