@@ -66,6 +66,9 @@ Rust で書いた WASM で、ITU-R BS.1770 の定義どおりに計算し、近�
 
 根拠と実測値は [research.md の R3](../research.md) にある。
 
+正とするのは ITU-R BS.1770 である。`coefficients.json` は、それを満たすように選んだ、実装が使う値である。
+`design.py` はその値を求めて検査した道具であり、仕様ではない。アプリの実装とビルドは `design.py` に依存しない。
+
 - 復号した音声の周波数のまま計算し、リサンプリングしない。
 - 周波数とチャンネル数は、最初に復号した `AudioData` の値を使う。メタデータの値は使わない。
 - 係数は [k-weighting/coefficients.json](./k-weighting/coefficients.json) の値をそのまま使う。段の数は周波数により

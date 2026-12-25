@@ -72,7 +72,8 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
    その旨を伝えて元の音量で再生する
    ([contracts/loudness-worker.md](./contracts/loudness-worker.md))。
 5. **操作の一本化**: キー、ポインター、ボタン、メディアキーは同じコマンドを呼ぶ。キーは shadcn/ui の部品より
-   先に受け取る([contracts/ui-operations.md](./contracts/ui-operations.md))。
+   先に受け取るが、設定画面の中だけは部品とブラウザに任せる
+   ([contracts/ui-operations.md](./contracts/ui-operations.md))。
 6. **React Compiler**: `oxc-transform-react` で有効にする。描画中に `<video>` の状態を直接読まず、小さなストアを
    通す([research.md](./research.md) の R13)。
 7. **切断への備え**: 遅延読み込みをせず、Worker と WASM も本体に埋め込む
