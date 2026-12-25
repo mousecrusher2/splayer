@@ -12,6 +12,20 @@
 本原則が定めるのは配信物の構成と配信方式である。静的ファイルを用意する手段(手書き、
 ビルドツールによる生成など)と、ブラウザ上で実行されるコードについては、本原則では定めない。
 
+### II. Cloudflare Workers
+
+- splayer の配信には Cloudflare Workers を使用しなければならない(MUST)。
+- 原則 I により、使用する Worker は静的アセットだけを配信するものとし、リクエストを受けて
+  実行される Worker スクリプト(エントリポイント)を持たせてはならない(MUST NOT)。
+
+### III. Cloudflare CLI
+
+- splayer に関する Cloudflare の操作(Workers へのデプロイなど)には、Cloudflare CLI を
+  使用しなければならない(MUST)。
+
+本原則の Cloudflare CLI とは、Cloudflare が npm パッケージ `cf` として提供する CLI
+(コマンド名は `cf` または `cloudflare`)を指す。Wrangler は Cloudflare CLI とは別のツールである。
+
 ## Governance
 
 - **改定手続き**: 本憲章の改定は `.specify/memory/constitution.md` を更新して行い、同時に
@@ -23,4 +37,4 @@
 - **準拠の確認**: 実装計画の Constitution Check で、計画が Core Principles に適合することを
   確認しなければならない(MUST)。
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
+**Version**: 1.1.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
