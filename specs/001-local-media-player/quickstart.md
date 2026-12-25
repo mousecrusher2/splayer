@@ -15,7 +15,7 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm build:wasm    # ラウドネスの計算と復号器をビルドする
+pnpm build:wasm    # ラウドネスの計算をビルドする
 pnpm fixtures      # tests/fixtures/generated/ にテスト用ファイルを作る
 pnpm dev
 ```
@@ -33,7 +33,7 @@ pnpm test:e2e      # Playwright(Chrome、Edge、Firefox)
 | 対象 | 主な確認 | 根拠 |
 |------|----------|------|
 | ラウドネス | [解析の検証の基準](./contracts/loudness-worker.md#検証の基準) | SC-001 |
-| WASM の復号器 | WebCodecs を無効にした Firefox で解析でき、結果が一致する | FR-010 |
+| WebCodecs なし | WebCodecs を無効にした Firefox で、補正されないことが表示され、待たずに元の音量で再生される | FR-015 |
 | 音声の選択 | 2つの音声のうち、実際に鳴るほうを解析する | FR-010 |
 | 入力ファイル | [判別と読み取りの規則](./contracts/input-files.md) | SC-007 |
 | 操作 | FR-019 と FR-021 の表の全行 | SC-004 |

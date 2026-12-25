@@ -7,7 +7,7 @@
 - `dist/` にある静的ファイルだけを配信する。
 - `cloudflare.config.ts` に `entrypoint`、バインディング、コンテナを書かない。
 - 動的 `import` を使わない。解析 Worker は本体の JavaScript に、WASM は base64 で Worker に埋め込む(SC-005)。
-- Mediabunny と Symphonia(MPL-2.0)、`opus-decoder`(MIT)などのライセンス表記を含める。
+- Mediabunny(MPL-2.0)などのライセンス表記を含める。
 
 ## 設定
 

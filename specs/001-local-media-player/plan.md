@@ -17,10 +17,10 @@ heatmap、チャプター、字幕、サムネイル、ストーリーボード�
 
 ## Technical Context
 
-**Language/Version**: TypeScript 7.1(画面と制御)、Rust 1.101(ラウドネスの計算と復号器。WASM にする)
+**Language/Version**: TypeScript 7.1(画面と制御)、Rust 1.101(ラウドネスの計算。WASM にする)
 
 **Primary Dependencies**: React 19、Tailwind CSS 4、shadcn/ui(Base UI 版)、Mediabunny 1.66(音声の
-取り出し)、Symphonia と `opus-decoder`(WASM の復号器)、Vite 8 と `oxc-transform-react`(ビルド、React Compiler)、
+取り出し)、Vite 8 と `oxc-transform-react`(ビルド、React Compiler)、
 `wasm-pack`(WASM のビルド)、`cf` 1.4(配信)
 
 **Package Manager**: pnpm 12
@@ -67,8 +67,8 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
    異なる。実測した規則で求め、E2E テストで監視する([research.md](./research.md) の R5)。
 3. **連続したラウドネスの計算**: 音声を先頭から順に復号し、フィルターの状態を途切れさせない。速くするための
    分割やヒストグラムは使わない([research.md](./research.md) の R3)。
-4. **WASM**: ラウドネスの計算を WASM で行う。Android の Firefox など、WebCodecs で音声を復号できない環境では、
-   復号も WASM で行う。どちらの経路も近似にならない
+4. **復号は WebCodecs だけ、計算は WASM**: WebCodecs がない環境(Android の Firefox など)では補正をあきらめ、
+   その旨を伝えて元の音量で再生する
    ([contracts/loudness-worker.md](./contracts/loudness-worker.md))。
 5. **操作の一本化**: キー、ポインター、ボタン、メディアキーは同じコマンドを呼ぶ。キーは shadcn/ui の部品より
    先に受け取る([contracts/ui-operations.md](./contracts/ui-operations.md))。
@@ -87,6 +87,12 @@ EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確
 | `oxc-transform-react` は実験的で、出力に誤りがありうる | 版を固定し、ビルド後の配信物を E2E テストで確かめる。問題があれば `compiler` を無効にするだけで外せる |
 | `cf` は新しく、仕様が変わりうる | バージョンを固定し、配信の前に `--dry-run` で確かめる |
 | テスト対象外の環境(Mac、iPhone、Android)の不具合に気づけない | 機能の有無で処理を分け、制約を記録する。動作は保証しない |
+
+## 仕様との差
+
+WebCodecs がない環境で補正をしないことは、利用者の判断による。一方、`spec.md` の Assumptions は「補正が必要な
+音声に FR-010 の補正ができないこと」を致命的な欠落と定め、例外を FR-039 の音声形式に限っている。Android の
+Firefox は FR-033 の「対応」に含まれるため、例外に「WebCodecs がない環境」を加える改定が必要である。
 
 ## Project Structure
 
@@ -124,7 +130,7 @@ rust-toolchain.toml
 Cargo.toml
 Cargo.lock
 crates/
-└── loudness/       # BS.1770 の計算と、AAC などの復号器(Rust)
+└── loudness/       # BS.1770 の計算(Rust)
 public/
 └── _headers
 src/
@@ -134,7 +140,7 @@ src/
 ├── input/          # 種類の判別、指定の検証、FileId
 ├── metadata/       # .info.json、ストーリーボード、サムネイル
 │   └── subtitles/  # 形式ごとの読み取り、表示する字幕の決定
-├── loudness/       # WASM の読み込み、音声の選択、復号器の登録、Worker
+├── loudness/       # WASM の読み込み、音声の選択、Worker
 ├── playback/       # 補正の適用、フレーム送り、全画面、メディアキー
 ├── storage/        # 設定、解析結果、再生位置
 ├── controls/       # コマンド、キー操作、ポインター操作

@@ -80,6 +80,7 @@
 | `measured { lufs }` | `min(0, -24 - lufs)` dB | なし |
 | `unmeasurable` | 0 dB | なし(無音など) |
 | `none` | 0 dB | なし(音声がない、またはオプトアウト中で結果がない) |
+| `unavailable` | 0 dB | このブラウザでは補正されないこと(WebCodecs がない) |
 | `unsupported { codec }` | 0 dB | 音声形式と、補正されないこと |
 | `failed` | 0 dB | 補正されないこと |
 

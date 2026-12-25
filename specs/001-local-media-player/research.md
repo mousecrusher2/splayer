@@ -29,43 +29,27 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 ## R2. 音声の復号
 
 - **Decision**: Mediabunny でファイルを少しずつ読んで音声だけを取り出し、WebCodecs の `AudioDecoder` で
-  復号する。`AudioDecoder` がない、または形式に対応しないときは、WASM の復号器を使う。どちらでも復号
-  できなければ「解析できない形式」とする。
+  復号する。ほかの復号の手段は用意しない。
+  - **WebCodecs がない環境**: 解析をせず、補正されないことを伝えて、待たずに元の音量で再生する。Mediabunny が
+    自力で読める PCM も、環境ごとの動作を揃えるため解析しない。
+  - **WebCodecs が対応しない形式**: 「解析できない形式」とし、形式を示して元の音量で再生する。
+- **対象になる環境**: Android の Firefox には `AudioDecoder` がない(MDN の互換性データ)。補正ができないことは
+  利用者の判断により許容する。テスト対象の Chrome、Edge、Firefox には影響しない。
 - **順序**: 先頭から末尾まで、1つの復号器で順に処理する。区間に分けて並列に復号しない(理由は R3)。
-- **メモリ**: どちらの経路も、ファイル全体をメモリに載せない。30分を超えるファイルでも、使用量は長さに
-  比例しない。
-- **WASM の復号器**: Mediabunny の独自の復号器として登録するため、以降の処理は WebCodecs と共通になる。
-
-  | 形式 | 復号器 | 試作 |
-  |------|--------|------|
-  | Opus | libopus(npm の `opus-decoder`) | 確認済み |
-  | AAC-LC(2ch まで) | Symphonia(Rust) | 確認済み |
-  | MP3、Vorbis、FLAC | Symphonia(Rust) | 未確認。実装時に確かめる |
-  | HE-AAC、3ch 以上の AAC、AC-3 | なし。「解析できない形式」とする | - |
-
+- **メモリ**: ファイル全体をメモリに載せない。30分を超えるファイルでも、使用量は長さに比例しない。
 - **実測(30分、48 kHz、ステレオ、WASM でのラウドネスの計算を含む)**:
 
-  | ブラウザと復号の方法 | AAC(368 MB の MP4) | Opus(WebM) |
-  |----------------------|----------------------|--------------|
-  | Chrome、WebCodecs | 2.7 秒 | 4.3 秒 |
-  | Chrome、WASM | 3.9 秒 | 6.3 秒 |
-  | Firefox、WebCodecs | 11.4 秒 | 11.9 秒 |
-  | Firefox、WASM | 7.1 秒 | 8.4 秒 |
+  | ブラウザ | AAC(368 MB の MP4) | Opus(WebM) |
+  |----------|----------------------|--------------|
+  | Chrome | 2.7 秒 | 4.3 秒 |
+  | Firefox | 11.4 秒 | 11.9 秒 |
 
   Edge は、計算を JavaScript で行った試作で 2.7 秒と 4.5 秒だった(Chrome の同じ試作は 2.6 秒と 4.4 秒)。
-  WebCodecs を無効にした Firefox でも WASM の経路が動き、2分ぶんの結果は WebCodecs の経路と AAC で
-  0.0000001 LU、Opus で 0.00005 LU の差だった。
-- **WebCodecs を優先する理由**: 対応する形式が広く、ファーストクラスの Chrome では WASM より速い。
-  Firefox では WASM のほうが速いため、待ち時間が気になる場合は、Firefox でだけ WASM を優先する余地がある。
-- **WASM の復号器が必要な理由**: Android の Firefox に `AudioDecoder` がない(MDN の互換性データ)。
-  これがないと、対応ブラウザで補正が一切できず、仕様の「致命的な欠落」に当たる。
 - **Alternatives considered**:
-  - ファイル全体を `decodeAudioData` に渡す: 30分で約 690 MB の音声データになり、動画全体の読み込みも
-    必要になる。
-  - 30秒ごとに区切って `decodeAudioData` に渡す: 区切りごとに復号器が初期状態に戻り、近似になる。
-  - Rust の `opus-decoder` クレート: 16 bit の整数を経由し、値が丸まる。
+  - WASM の復号器(libopus、Symphonia): 試作では動いたが、利用者の判断により採らない。
+  - `decodeAudioData`: ファイル全体を渡すと30分で約 690 MB の音声データになる。区切って渡すと、区切りごとに
+    復号器が初期状態に戻り、近似になる。
   - 要素を早送り再生して録る: 時間がかかり、速度変更の処理で音が変わる。
-  - ffmpeg.wasm: 配信サイズが大きい。
   - 4分割の並列復号: Chrome で約1.4秒、Firefox で約4.6秒に縮むが、近似になるため採らない(R3)。
 
 ### 音声形式の対応(実測)
@@ -112,8 +96,8 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
   差で一致した。渡すデータの長さを変えても、結果は完全に同じだった。SIMD で2チャンネルを同時に処理するが、
   チャンネルごとの計算の順序は変わらないため、近似にはならない。
 - **速さへの影響**: 所要時間は JavaScript の試作とほぼ同じだった。時間の大半は復号が占めるためである。WASM の
-  利点は、復号器を同じ仕組みで組み込めることと、結果がブラウザの最適化に左右されないことにある。
-- **ビルド**: `wasm-pack` で作り、試作では 154 KB(AAC の復号器を含む)、約12秒だった。
+  利点は、所要時間がブラウザの JavaScript の最適化に左右されにくいことにある。
+- **ビルド**: `wasm-pack` で作り、試作では 29 KB、約7秒だった。
 - **フィルターの係数**: 48 kHz では規格の表の値をそのまま使う。規格は、ほかのサンプリング周波数では同じ
   周波数特性になる係数を選ぶよう求めているため、元のアナログ特性から計算する。規格の特性との差は、
   20 Hz〜20 kHz で、44.1 kHz のとき最大 0.005 dB、96 kHz のとき最大 0.028 dB だった。
@@ -240,7 +224,7 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   - 言語とビルドは TypeScript 7 と Vite 8、パッケージ管理は pnpm 12 とする。
   - UI は React 19、Tailwind CSS 4、shadcn/ui(Base UI 版)とする。Preact は使わない。
   - React の変換には `oxc-transform-react` 0.164 を使い、React Compiler を有効にする。
-  - ラウドネスの計算と WASM の復号器は Rust で書き、`wasm-pack` でビルドする。
+  - ラウドネスの計算は Rust で書き、`wasm-pack` で WASM にする。
   - 音声の取り出しは Mediabunny 1.66 系とする。
   - テストは Vitest 5 と Playwright 1.66、整形と静的検査は Biome 2 とする。
 - **React にする理由**: 利用者が shadcn の使用と Preact の禁止を指示した。shadcn/ui の公式の対象は React で
@@ -264,8 +248,7 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   通った。ひな型の ESLint と Prettier は使わない。
 - **Alternatives considered**: 部品の土台を Radix にする(現在の shadcn の既定は Base UI)。Media Chrome などの
   既製の操作部(長押し、heatmap、キー操作が仕様と異なり、上書きが多くなる)。
-- **ライセンス**: Mediabunny と Symphonia は MPL-2.0、`opus-decoder` は MIT である。改変せずに使い、
-  ライセンス表記を配信物に含める。
+- **ライセンス**: Mediabunny は MPL-2.0 である。改変せずに使い、ライセンス表記を配信物に含める。
 
 ## 出典
 
@@ -276,8 +259,6 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 - [oxc-transform-react](https://www.npmjs.com/package/oxc-transform-react)
 - [Oxc: React Compiler Support](https://oxc.rs/blog/2026-08-18-react-compiler-support)
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react)
-- [Symphonia](https://github.com/pdeljanov/Symphonia)
-- [opus-decoder](https://www.npmjs.com/package/opus-decoder)
 - [Base UI: CSP Provider](https://base-ui.com/react/utils/csp-provider)
 - [FFmpeg: f_ebur128.c](https://github.com/FFmpeg/FFmpeg/blob/master/libavfilter/f_ebur128.c)
 - [Chromium: ffmpeg_demuxer.cc](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/filters/ffmpeg_demuxer.cc)
