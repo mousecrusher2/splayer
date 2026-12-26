@@ -484,4 +484,4 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 
 - [X] T157 映像の表示領域をクリックした直後に押し続けて2倍速にしたとき、離しても全画面を切り替えないようにする(`src/controls/pointer.ts` の `dblclick`)。今は、2回目を長押しにしても、離したときにブラウザが `dblclick` を送り、全画面が切り替わる。2回目が長押しなら2倍速が終わるだけで、全画面の状態が変わらないこと、短い2回のダブルクリックでは今までどおり切り替わることを `tests/e2e/us3-pointer.spec.ts` で3ブラウザについて確かめる(2回目の `mouse.down` と `mouse.up` には `clickCount: 2` を渡す) per FR-022、contracts/ui-operations.md の「3. 映像の表示領域の操作」 (partial)
 - [X] T158 映像の表示領域で、左ボタンを離した時点で必ず押下を終えるようにする(`src/controls/pointer.ts`)。今は、左ボタンを押したまま右ボタンも押し、左、右の順に離すと、左を離したことは `pointermove` で届き、最後の `pointerup` は `button` が 2 なので無視される。そのため、長押しの2倍速が離した後も続き、500 ms 未満で離したときは、どのボタンも押していないのに後から2倍速が始まる。どちらの場合も離した後に2倍速にならないことを `tests/e2e/us3-pointer.spec.ts` で3ブラウザについて確かめる per FR-021、FR-022、US3-3 (partial)
-- [ ] T159 `tests/e2e/us6-captions.spec.ts` の「日本語(動画.ja.srt)」と「日本語(動画.ja.ttml)」を、`src/components/messages.ts` の `formatSameName` から読む per T011、tasks.md 共通の決まり (partial)
+- [X] T159 `tests/e2e/us6-captions.spec.ts` の「日本語(動画.ja.srt)」と「日本語(動画.ja.ttml)」を、`src/components/messages.ts` の `formatSameName` から読む per T011、tasks.md 共通の決まり (partial)

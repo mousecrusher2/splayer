@@ -18,6 +18,7 @@ import {
   expect,
   expectPaused,
   expectPlaying,
+  formatSameName,
   holdReads,
   jumpTo,
   labels,
@@ -237,7 +238,8 @@ test('同じ言語の字幕は、ファイル名を添えて見分ける', async
   await expectPlaying(page)
   const list = await openCaptionList(page)
   const names = (await list.getByRole('button').allInnerTexts()).slice(1).map((text) => text.trim())
-  expect(names.toSorted()).toEqual(['フランス語', '日本語(動画.ja.srt)', '日本語(動画.ja.ttml)'].toSorted())
+  const sameNames = ['動画.ja.srt', '動画.ja.ttml'].map((fileName) => formatSameName('日本語', fileName))
+  expect(names.toSorted()).toEqual(['フランス語', ...sameNames].toSorted())
 })
 
 test('「言語不明」を選んでも、希望言語は変わらない', async ({ page }) => {

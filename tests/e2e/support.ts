@@ -11,9 +11,15 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test'
-import { formatSeconds, keyDescriptions, labels, messages } from '../../src/components/messages'
+import {
+  formatSameName,
+  formatSeconds,
+  keyDescriptions,
+  labels,
+  messages,
+} from '../../src/components/messages'
 
-export { expect, formatSeconds, keyDescriptions, labels, messages }
+export { expect, formatSameName, formatSeconds, keyDescriptions, labels, messages }
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
