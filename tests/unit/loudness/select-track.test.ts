@@ -7,6 +7,7 @@ const off = (codec: string | null): AudioSummary => ({ codec, enabled: false })
 
 const file = (audio: AudioSummary[], extra: Partial<FileSummary> = {}): FileSummary => ({
   audio,
+  hasVideo: true,
   videoEnabled: true,
   isMp4: true,
   extension: 'mp4',
@@ -82,6 +83,49 @@ describe('ブラウザに直接確かめた場合', () => {
 
   it('null なら、再生できる音声があっても選ばない', () => {
     expect(selectTrack(file([on('aac')]), { nativeIndex: null }, withoutAc3)).toEqual(unplayable('aac'))
+  })
+})
+
+describe('映像のないファイル', () => {
+  const audioOnly = (extension: string, extra: Partial<FileSummary> = {}) => ({
+    ...other,
+    hasVideo: false,
+    videoEnabled: false,
+    extension,
+    ...extra,
+  })
+  /** 単体の MP3 と FLAC は再生できても、ほかのコンテナに入ったものは再生できない。 */
+  const standaloneOnly: PlayableCodecs = { mp4: ['aac'], other: ['opus'] }
+
+  it.each([
+    ['chromium', 'mp3'],
+    ['chromium', 'flac'],
+    ['first-supported', 'mp3'],
+    ['first-supported', 'flac'],
+  ] as const)('%s の規則で、ほかのコンテナでの対応によらず、単体の %s を選ぶ', (rule, codec) => {
+    expect(selectTrack(file([on(codec)], audioOnly(codec)), rule, standaloneOnly)).toEqual(track(0, codec))
+  })
+
+  it('再生できると分かっている音声があれば、それを選ぶ', () => {
+    const mixed = file([on('flac'), on('opus')], audioOnly('mkv'))
+    expect(selectTrack(mixed, 'chromium', standaloneOnly)).toEqual(track(1, 'opus'))
+  })
+
+  it('分からなければ、最初の有効な音声を選ぶ', () => {
+    const unknown = file([off('ac3'), on('eac3')], audioOnly('m4a', { isMp4: true }))
+    expect(selectTrack(unknown, 'chromium', standaloneOnly)).toEqual(track(1, 'eac3'))
+    expect(selectTrack(file([off(null)], audioOnly('xyz')), 'chromium', standaloneOnly)).toEqual(
+      track(0, 'xyz'),
+    )
+  })
+
+  it('映像があれば、単体での対応からは推測しない', () => {
+    expect(selectTrack(file([on('flac')], other), 'chromium', standaloneOnly)).toEqual(unplayable('flac'))
+  })
+
+  it('どの音声も選択されていないと確かめられたら、選ばない', () => {
+    const silent = file([on('mp3')], audioOnly('mp3'))
+    expect(selectTrack(silent, { nativeIndex: null }, standaloneOnly)).toEqual(unplayable('mp3'))
   })
 })
 

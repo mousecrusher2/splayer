@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { analyzeOnce } from './cache-support'
 import {
   amplitudeAt,
   gainFor,
@@ -118,6 +119,32 @@ for (const name of ['ac3-aac.mkv', 'ac3-only.mp4']) {
     if (name === 'ac3-aac.mkv' && raw !== null) {
       expect((await playback(page))?.volume).toBeCloseTo(gainFor(tracks[raw]?.lufs ?? 0), 2)
     }
+  })
+}
+
+for (const codec of ['mp3', 'flac']) {
+  test(`FR-010、FR-017: 単体の ${codec} だけに対応するブラウザでも解析し、次は記録を使う`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const canPlayType = HTMLMediaElement.prototype.canPlayType
+      HTMLMediaElement.prototype.canPlayType = function (type) {
+        return /matroska|webm|ogg/.test(type) ? '' : canPlayType.call(this, type)
+      }
+    })
+    await page.reload()
+    const loudGain = gainFor(20 * Math.log10(0.3))
+    const [record] = await analyzeOnce(page, media(`loud.${codec}`))
+    expect(record?.key[1]).toBe(`0:${codec}`)
+    expect((await playback(page))?.volume).toBeCloseTo(loudGain, 2)
+    await expect(page.getByTestId('notice')).toHaveCount(0)
+
+    await page.reload()
+    await chooseFiles(page, media(`loud.${codec}`))
+    await expectPlaying(page)
+    expect(await workerRequests(page)).toEqual(['inspect'])
+    expect((await playback(page))?.volume).toBeCloseTo(loudGain, 2)
+    await expect(page.getByTestId('notice')).toHaveCount(0)
   })
 }
 

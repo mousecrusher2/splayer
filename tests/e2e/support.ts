@@ -2,10 +2,18 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { test as base, expect, type Locator, type Page } from '@playwright/test'
-import { labels, messages } from '../../src/components/messages'
+import {
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from '@playwright/test'
+import { keyDescriptions, labels, messages } from '../../src/components/messages'
 
-export { expect, labels, messages }
+export { expect, keyDescriptions, labels, messages }
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -16,8 +24,13 @@ export const ytdlp = (name: string) => fromHere(`../fixtures/ytdlp/${name}`)
 
 /** 自動で行う検査。すべてのテストで、1件でも見つかれば失敗にする。 */
 type Watch = { problems: string[] }
+type Fixtures = {
+  watch: Watch
+  /** `page` とは別のコンテキストにページを作る。同じ検査の対象に加え、テストの終わりに閉じる。 */
+  newPage: (options?: BrowserContextOptions, owner?: Browser) => Promise<Page>
+}
 
-export const test = base.extend<{ watch: Watch }>({
+export const test = base.extend<Fixtures>({
   watch: [
     async ({ page, browser, baseURL }, use, testInfo) => {
       testInfo.annotations.push({
@@ -25,21 +38,29 @@ export const test = base.extend<{ watch: Watch }>({
         description: `${browser.browserType().name()} ${browser.version()}`,
       })
       const watch: Watch = { problems: [] }
-      watchPage(page, watch, baseURL ?? '')
-      await page.addInitScript(() => {
-        document.addEventListener('securitypolicyviolation', (event) => {
-          console.error(`Content Security Policy: ${event.violatedDirective} ${event.blockedURI}`)
-        })
-      })
+      await watchPage(page, watch, baseURL ?? '')
       await use(watch)
       expect(watch.problems).toEqual([])
     },
     { auto: true },
   ],
+  newPage: async ({ watch, browser, baseURL }, use) => {
+    const contexts = new Set<BrowserContext>()
+    await use(async (options, owner = browser) => {
+      const context = await owner.newContext({ baseURL, ...options })
+      contexts.add(context)
+      context.on('close', () => contexts.delete(context))
+      const page = await context.newPage()
+      await watchPage(page, watch, baseURL ?? '')
+      return page
+    })
+    for (const context of [...contexts]) await context.close()
+  },
 })
 
 /** CSP の違反、外部への通信、開いた後の HTTP リクエスト、捕まえていない例外を記録する(FR-004)。 */
-export function watchPage(page: Page, { problems }: Watch, baseURL: string): void {
+async function watchPage(page: Page, { problems }: Watch, baseURL: string): Promise<void> {
+  const { origin } = new URL(baseURL)
   let fetching = false
   let loaded = false
   page.on('load', () => {
@@ -50,8 +71,8 @@ export function watchPage(page: Page, { problems }: Watch, baseURL: string): voi
     const url = new URL(request.url())
     if (url.protocol === 'blob:' || url.protocol === 'data:') return
     // タブのアイコンは、ページの読み込みと関係なくブラウザが取りに行く。
-    if (url.pathname === '/favicon.svg') return
-    if (url.origin !== new URL(baseURL).origin) problems.push(`外部への通信: ${url}`)
+    if (url.origin === origin && url.pathname === '/favicon.svg') return
+    if (url.origin !== origin) problems.push(`外部への通信: ${url}`)
     if (request.isNavigationRequest()) {
       // 画面の通知と通信の通知は順序が入れ替わることがあるため、通信だけで区切る。
       fetching = false
@@ -65,6 +86,11 @@ export function watchPage(page: Page, { problems }: Watch, baseURL: string): voi
     if (/Content[- ]Security[- ]Policy/i.test(message.text())) problems.push(`CSP: ${message.text()}`)
   })
   page.on('pageerror', (error) => problems.push(`例外: ${error.stack ?? error}`))
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(`Content Security Policy: ${event.violatedDirective} ${event.blockedURI}`)
+    })
+  })
 }
 
 export async function openApp(page: Page): Promise<void> {
@@ -181,25 +207,74 @@ export async function showControls(page: Page): Promise<void> {
   await expect(controls(page)).toBeVisible()
 }
 
+/** ページの中で実行し、次の `play()` だけを拒否させる。 */
+function rejectOnce(): void {
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = () => {
+    HTMLMediaElement.prototype.play = play
+    return Promise.reject(new DOMException('play() was rejected by the test', 'NotAllowedError'))
+  }
+}
+
 /**
  * 最初の `play()` だけを、自動再生の拒否と同じ例外にする。Playwright の操作は利用者の操作とみなされ、
  * ブラウザの設定を変えても自動再生が拒否されないため。
  */
 export async function rejectFirstPlay(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const play = HTMLMediaElement.prototype.play
-    HTMLMediaElement.prototype.play = () => {
-      HTMLMediaElement.prototype.play = play
-      return Promise.reject(new DOMException('play() was rejected by the test', 'NotAllowedError'))
-    }
-  })
+  await page.addInitScript(rejectOnce)
 }
+
+/** 開いているページで、次の `play()` だけを拒否させる。 */
+export const rejectNextPlay = (page: Page): Promise<void> => page.evaluate(rejectOnce)
 
 declare global {
   interface Window {
     heldReads: { name: string; release: () => void }[]
+    /** 次に作られる `<video>` を止めるか。 */
+    holdsNextMedia: boolean
+    heldMedia: { video: HTMLVideoElement; settle: (type: 'loadeddata' | 'error') => void } | null
   }
 }
+
+/** `chooseHeldMedia` を使えるようにする。ページを開く前に呼ぶ。 */
+export async function holdMedia(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.holdsNextMedia = false
+    window.heldMedia = null
+    const createElement = Document.prototype.createElement as (...args: unknown[]) => HTMLElement
+    Document.prototype.createElement = function (this: Document, ...args: unknown[]) {
+      const element = createElement.apply(this, args)
+      if (!window.holdsNextMedia || !(element instanceof HTMLVideoElement)) return element
+      window.holdsNextMedia = false
+      let held = true
+      // 最初に登録するため、アプリより先に受け取る。
+      for (const type of ['loadeddata', 'error']) {
+        element.addEventListener(type, (event) => held && event.stopImmediatePropagation())
+      }
+      window.heldMedia = {
+        video: element,
+        settle: (type) => {
+          held = false
+          element.dispatchEvent(new Event(type))
+        },
+      }
+      return element
+    } as typeof document.createElement
+  })
+}
+
+/** 再生できるかどうかを `settleMedia` まで決めないメディアを選び、メタデータが読めるまで待つ。 */
+export async function chooseHeldMedia(page: Page, files: Files): Promise<void> {
+  await page.evaluate(() => {
+    window.holdsNextMedia = true
+  })
+  await chooseFiles(page, files)
+  await page.waitForFunction(() => (window.heldMedia?.video.readyState ?? 0) >= 1)
+}
+
+/** `chooseHeldMedia` で選んだメディアを、再生できる(`loadeddata`)か、できない(`error`)ことにする。 */
+export const settleMedia = (page: Page, type: 'loadeddata' | 'error'): Promise<void> =>
+  page.evaluate((event) => window.heldMedia?.settle(event), type)
 
 /** `names` のファイルの読み取りを、`releaseRead` を呼ぶまで止める。 */
 export async function holdReads(page: Page, names: string[]): Promise<void> {

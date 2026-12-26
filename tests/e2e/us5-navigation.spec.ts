@@ -354,6 +354,47 @@ test('FR-027: 読み取れないデータはファイル名を示して伝え、
   await expectPlaying(page)
 })
 
+test('FR-027: 一度に表示しきれない数のファイルを読み取れなくても、すべての名前を見せてから消す', async ({
+  page,
+}) => {
+  test.slow()
+  await chooseFiles(page, media('long.webm'))
+  await expectPlaying(page)
+  await page.evaluate(() => {
+    document.querySelector('video')?.addEventListener('pause', () => {
+      document.body.dataset.interrupted = 'pause'
+    })
+  })
+  const names = Array.from({ length: 8 }, (_, index) => `動画.${index + 1}.vtt`)
+  // それぞれの通知が見えていた時間を、ページの中で数える。
+  await page.evaluate(() => {
+    const interval = 100
+    const seen: Record<string, number> = {}
+    setInterval(() => {
+      for (const element of document.querySelectorAll('[data-testid=notice]')) {
+        const text = element.textContent ?? ''
+        if (element.checkVisibility()) seen[text] = (seen[text] ?? 0) + interval
+      }
+      document.body.dataset.seen = JSON.stringify(seen)
+    }, interval)
+  })
+  await chooseFiles(
+    page,
+    names.map((name) => textFile(name, '字幕ではない')),
+  )
+  const seconds = async () => {
+    const seen: Record<string, number> = JSON.parse(
+      await page.evaluate(() => document.body.dataset.seen ?? '{}'),
+    )
+    return names.map((name) => (seen[messages.unreadableData(name)] ?? 0) / 1000)
+  }
+  // どの通知も、読めるだけの時間は見えている。
+  await expect.poll(async () => Math.min(...(await seconds())), { timeout: 40_000 }).toBeGreaterThan(5)
+  await expect(page.getByTestId('notice')).toHaveCount(0, { timeout: 15_000 })
+  await expectPlaying(page)
+  expect(await page.evaluate(() => document.body.dataset.interrupted)).toBeUndefined()
+})
+
 test('項目がすべて null の .info.json は、通知せずに受け入れる', async ({ page }) => {
   await chooseFiles(page, [media('video.mp4'), ytdlp('nulls.info.json')])
   await expectPlaying(page)

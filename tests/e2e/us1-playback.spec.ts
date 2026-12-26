@@ -1,11 +1,13 @@
 import {
   button,
   chooseFiles,
+  chooseHeldMedia,
   controls,
   dropFiles,
   expect,
   expectPlaying,
   expectTime,
+  holdMedia,
   jumpTo,
   labels,
   media,
@@ -15,6 +17,7 @@ import {
   playback,
   pointAt,
   seekBar,
+  settleMedia,
   showControls,
   test,
   textFile,
@@ -65,6 +68,42 @@ test('US1-7: 再生中に別のファイルを指定すると、切り替わる'
   await expect.poll(async () => (await playback(page))?.duration).toBeCloseTo(12, 0)
   await expectPlaying(page)
   await expect(page.locator('video')).toHaveCount(1)
+})
+
+test('US1-7、FR-005: 再生できると分かるまで元の再生を続け、分かった時点で切り替える', async ({ page }) => {
+  await holdMedia(page)
+  await page.reload()
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await chooseHeldMedia(page, media('other.webm'))
+  await page.waitForTimeout(3500)
+  expect((await playback(page))?.duration).toBeCloseTo(20, 0)
+  await expectPlaying(page)
+  await settleMedia(page, 'loadeddata')
+  await expect.poll(async () => (await playback(page))?.duration).toBeCloseTo(12, 0)
+  await expectPlaying(page)
+  await expect(page.getByTestId('notice')).toHaveCount(0)
+})
+
+test('US1-7: 切り替え前に始めたシークバーのドラッグは、新しい動画のシークにならない', async ({ page }) => {
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await showControls(page)
+  const start = await pointAt(seekBar(page), 0.5)
+  const end = await pointAt(seekBar(page), 0.9)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await expectTime(page, 10)
+  await chooseFiles(page, media('other.webm'))
+  await expect.poll(async () => (await playback(page))?.duration).toBeCloseTo(12, 0)
+  await expectPlaying(page)
+  await page.mouse.move(end.x, end.y, { steps: 3 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  await expectTime(page, 0, 5)
+  // 押し直せばシークする。
+  await page.mouse.click(end.x, end.y)
+  await expectTime(page, 10.8, 1)
 })
 
 for (const name of ['broken.mp4', 'alac.m4a']) {

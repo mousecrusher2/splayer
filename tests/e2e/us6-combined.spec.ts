@@ -12,9 +12,11 @@ import { gainFor, observePlayback, playCalls, setAnalysis } from './loudness-sup
 import {
   button,
   chooseFiles,
+  chooseHeldMedia,
   expect,
   expectPlaying,
   expectTime,
+  holdMedia,
   holdReads,
   labels,
   media,
@@ -24,6 +26,7 @@ import {
   playback,
   releaseRead,
   seekBar,
+  settleMedia,
   showControls,
   test,
   ytdlp,
@@ -61,6 +64,23 @@ test('US1-13: 再生できない動画を字幕と一緒に指定しても、元
   await pauseAt(page, 6)
   await expectCaptions(page, 'English line 2')
   await expect((await openCaptionList(page)).getByRole('button')).toHaveCount(2)
+})
+
+test('US1-13、FR-005: 再生できないと分かるまで長くかかっても、元の動画と字幕が続く', async ({ page }) => {
+  await holdMedia(page)
+  await openApp(page)
+  await setAnalysis(page, false)
+  await chooseFiles(page, [media('video.mp4'), subtitle('動画.en.vtt')])
+  await expectPlaying(page)
+  await page.keyboard.press('c')
+  await chooseHeldMedia(page, media('other.webm'))
+  await page.waitForTimeout(3500)
+  await settleMedia(page, 'error')
+  await expect(notice(page, messages.unplayableMedia('other.webm'))).toBeVisible()
+  await expectPlaying(page)
+  expect((await playback(page))?.duration).toBeCloseTo(20, 0)
+  await pauseAt(page, 6)
+  await expectCaptions(page, 'English line 2')
 })
 
 test('US2-10: 解析中に字幕と .info.json を加えると、両方が使える状態で、補正して1回だけ始まる', async ({

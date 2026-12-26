@@ -11,11 +11,13 @@ import {
 import {
   button,
   chooseFiles,
+  chooseHeldMedia,
   controls,
   expect,
   expectPaused,
   expectPlaying,
   expectTime,
+  holdMedia,
   jumpTo,
   labels,
   media,
@@ -26,6 +28,7 @@ import {
   pointAt,
   rejectFirstPlay,
   seekBar,
+  settleMedia,
   showControls,
   test,
 } from './support'
@@ -38,6 +41,12 @@ const longFile = media('long.webm')
 const analysis = { timeout: 60_000 }
 
 const progress = (page: Page) => page.getByTestId('analysis-progress')
+/** 進み具合を割合で示す、解析中の文。後ろには、部品が読み上げのために見えない文字を加える。 */
+function progressText(): RegExp {
+  const sample = messages.analyzing(0.42)
+  expect(sample).toContain('42%')
+  return new RegExp(`^${sample.replace(/[()]/g, '\\$&').replace('42', '\\d+')}`)
+}
 const volume = async (page: Page) => (await playback(page))?.volume
 const record = (page: Page, channels = 2) => page.evaluate((count) => window.recordNext(count), channels)
 
@@ -101,8 +110,7 @@ test('US2-4、US2-5: シークと速度では補正量が変わらず、音量�
 test('US2-3: 解析が終わるまで再生せず、進み具合を示す', async ({ page }) => {
   test.slow()
   await chooseFiles(page, longFile)
-  // 部品が、読み上げのために見えない文字を後ろに加える。
-  await expect(progress(page)).toHaveText(/^音量を解析しています\(\d+%\)/)
+  await expect(progress(page)).toHaveText(progressText())
   expect(await playCalls(page)).toHaveLength(0)
   await expectPaused(page)
   await expect(progress(page)).toBeHidden(analysis)
@@ -147,6 +155,23 @@ test('US2-13: 解析中は再生とシークの操作を無視し、変更した
   expect(calls).toHaveLength(1)
   expect(calls[0]).toMatchObject({ time: 0 })
   expect(calls[0]?.volume).toBeLessThan(0.55)
+})
+
+test('US2-14、FR-005: 再生できないと分かるまで長くかかっても、元の解析を続ける', async ({ page }) => {
+  test.slow()
+  await holdMedia(page)
+  await page.reload()
+  await chooseFiles(page, longFile)
+  await expect(progress(page)).toBeVisible()
+  await chooseHeldMedia(page, media('other.webm'))
+  await page.waitForTimeout(3500)
+  await settleMedia(page, 'error')
+  await expect(notice(page, messages.unplayableMedia('other.webm'))).toBeVisible()
+  await expect(progress(page)).toBeHidden(analysis)
+  await expectPlaying(page)
+  expect((await playback(page))?.duration).toBeCloseTo(1800, 0)
+  expect(await volume(page)).toBeLessThan(1)
+  expect(await workerRequests(page)).toEqual(['inspect', 'analyze'])
 })
 
 test('US2-14: 解析中に再生できない動画を指定しても、元の解析を続ける', async ({ page }) => {

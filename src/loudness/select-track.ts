@@ -9,6 +9,8 @@ export type AudioSummary = Readonly<{
 export type FileSummary = Readonly<{
   /** ファイル内での順番に並べた、すべての音声。 */
   audio: readonly AudioSummary[]
+  /** 無効なものも含めて、映像があるか。 */
+  hasVideo: boolean
   /** 有効な映像があるか。 */
   videoEnabled: boolean
   isMp4: boolean

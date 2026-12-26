@@ -6,17 +6,19 @@ import { watchKeyboard } from '@/controls/keyboard'
 type Init = KeyboardEventInit
 const lifetimes: AbortController[] = []
 let fullscreen: Element | null = null
+/** 始めた長押しを表す値。 */
+const hold = { rate: 1, wasPaused: false }
 
 /** 呼ばれたコマンドを、名前と引数の並びとして記録する。 */
 function setup({ mac = false, operable = true } = {}) {
   const calls: unknown[][] = []
-  const session = {}
   const commands = new Proxy({} as Commands, {
     get:
       (_, name) =>
       (...args: unknown[]) => {
-        if (name === 'operable') return operable ? session : null
+        if (name === 'operable') return operable ? 1 : null
         calls.push([name, ...args])
+        if (name === 'beginHold') return hold
       },
   })
   const lifetime = new AbortController()
@@ -188,7 +190,7 @@ describe('Space', () => {
     press(' ', { repeat: true })
     expect(calls).toEqual([['beginHold']])
     release(' ')
-    expect(calls).toEqual([['beginHold'], ['endHold']])
+    expect(calls).toEqual([['beginHold'], ['endHold', hold]])
   })
 
   it('ウィンドウがフォーカスを失ったら長押しを終え、その後に離しても何もしない', () => {
@@ -197,7 +199,7 @@ describe('Space', () => {
     vi.advanceTimersByTime(600)
     window.dispatchEvent(new Event('blur'))
     release(' ')
-    expect(calls).toEqual([['beginHold'], ['endHold']])
+    expect(calls).toEqual([['beginHold'], ['endHold', hold]])
 
     press(' ')
     window.dispatchEvent(new Event('blur'))
@@ -213,7 +215,7 @@ describe('Space', () => {
     press(' ')
     vi.advanceTimersByTime(600)
     release(' ')
-    expect(calls.filter(([name]) => name !== 'endHold')).toEqual([])
+    expect(calls).toEqual([])
   })
 
   it('Tab キーで選んだボタンにフォーカスがあれば、そのボタンに任せる', () => {
@@ -278,7 +280,7 @@ describe('設定画面の中にフォーカスがあるとき', () => {
     vi.advanceTimersByTime(600)
     focus(settingsPanel, 'input')
     release(' ')
-    expect(calls).toEqual([['beginHold'], ['endHold']])
+    expect(calls).toEqual([['beginHold'], ['endHold', hold]])
   })
 
   it('フォーカスが外に出れば、表のとおりに動く', () => {

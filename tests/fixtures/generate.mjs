@@ -205,6 +205,12 @@ const recipes = {
     ...['-c:a', 'flac'],
   ],
   'he-aac.m4a': heAac,
+  // 単体の音声ファイル(T145)。
+  'loud.mp3': [
+    ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
+    ...['-c:a', 'libmp3lame', '-b:a', '192k'],
+  ],
+  'loud.flac': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...['-c:a', 'flac']],
   'long.webm': [...longAudio, ...['-c:a', 'libopus', '-b:a', '96k', '-application', 'lowdelay']],
   // フレームレートの確認用。最後の 13 fps は、標準の値にない。
   'fps-23.976.webm': [

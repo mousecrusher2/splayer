@@ -9,6 +9,7 @@ import {
   expectPlaying,
   expectTime,
   jumpTo,
+  keyDescriptions,
   labels,
   media,
   openApp,
@@ -136,7 +137,7 @@ test.describe('20秒の動画', () => {
     await page.keyboard.press('?')
     const help = page.getByTestId('key-help')
     await expect(help).toBeVisible()
-    await expect(help).toContainText('10秒戻る / 10秒進む')
+    await expect(help).toContainText(keyDescriptions.seek10)
     await page.keyboard.press(' ')
     await expectPaused(page)
     await expect(help).toBeVisible()
@@ -219,6 +220,24 @@ test.describe('20秒の動画', () => {
     await page.keyboard.up(' ')
     await expectPlaying(page)
     expect(await rate(page)).toBe(1)
+  })
+
+  test('FR-022: 切り替え前に始めた Space の長押しを離しても、新しい動画の長押しは続く', async ({ page }) => {
+    await holdSpace(page)
+    await chooseFiles(page, media('other.webm'))
+    await expect.poll(async () => (await playback(page))?.duration).toBeLessThan(15)
+    await expectPlaying(page)
+    expect(await rate(page)).toBe(1)
+    await page.mouse.move(640, 240)
+    await page.mouse.down()
+    await expect.poll(() => rate(page)).toBe(2)
+    await page.keyboard.up(' ')
+    await page.waitForTimeout(300)
+    expect(await rate(page)).toBe(2)
+    await expectPlaying(page)
+    await page.mouse.up()
+    await expect.poll(() => rate(page)).toBe(1)
+    await expectPlaying(page)
   })
 
   test('FR-042、US1-14: 末尾で止まった後、→ と End では動かず、← では再開する', async ({ page }) => {

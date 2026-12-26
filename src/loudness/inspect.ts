@@ -52,7 +52,13 @@ async function inspectFile({ file, rule, playable }: InspectRequest): Promise<In
   }
   const videoFlags = await Promise.all(videoTracks.map(isEnabled))
   const selection = selectTrack(
-    { audio, videoEnabled: videoFlags.includes(true), isMp4, extension: extensionOf(file.name) },
+    {
+      audio,
+      hasVideo: videoTracks.length > 0,
+      videoEnabled: videoFlags.includes(true),
+      isMp4,
+      extension: extensionOf(file.name),
+    },
     rule,
     playable,
   )

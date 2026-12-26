@@ -8,9 +8,9 @@ const directory = new URL('../../fixtures/generated/', import.meta.url)
 const playable: PlayableCodecs = { mp4: ['aac'], other: ['aac', 'opus', 'flac'] }
 
 /** `pnpm fixtures` で作った素材を調べる。 */
-async function inspectFixture(name: string, rule: SelectionRule = 'chromium') {
+async function inspectFixture(name: string, rule: SelectionRule = 'chromium', codecs = playable) {
   const file = new File([await readFile(new URL(name, directory))], name)
-  const { response, source } = await inspect({ type: 'inspect', file, rule, playable })
+  const { response, source } = await inspect({ type: 'inspect', file, rule, playable: codecs })
   expect(source !== null).toBe(response.type === 'inspected' && response.track !== null)
   return response
 }
@@ -47,6 +47,13 @@ describe('ファイルの調査', () => {
     ['ac3-only.mp4', { track: null, unplayable: { codec: 'ac3' } }],
   ])('Firefox の規則で %s を調べる', async (name, selection) => {
     expect(await inspectFixture(name, 'first-supported')).toMatchObject(inspected(selection))
+  })
+
+  it.each(['mp3', 'flac'])('ほかのコンテナに入った %s を再生できなくても、単体なら選ぶ', async (codec) => {
+    const standaloneOnly: PlayableCodecs = { mp4: ['aac'], other: [] }
+    expect(await inspectFixture(`loud.${codec}`, 'chromium', standaloneOnly)).toEqual(
+      inspected({ track: { index: 0, codec }, unplayable: null, videoFps: null }),
+    )
   })
 
   it('音声だけのファイルでは、フレームレートを null にする', async () => {

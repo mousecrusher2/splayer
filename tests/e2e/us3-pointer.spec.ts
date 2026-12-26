@@ -1,13 +1,18 @@
-import type { CDPSession, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { subtitle } from './captions-support'
+import { createFinger, type Finger, type Point } from './finger'
 import { setAnalysis } from './loudness-support'
 import {
   button,
   chooseFiles,
+  chooseHeldMedia,
   controls,
   expect,
   expectPaused,
   expectPlaying,
   expectTime,
+  holdMedia,
+  holdReads,
   jumpTo,
   labels,
   media,
@@ -15,59 +20,12 @@ import {
   playback,
   pointAt,
   rejectFirstPlay,
+  rejectNextPlay,
   seekBar,
+  settleMedia,
   showControls,
   test,
 } from './support'
-
-type Point = Readonly<{ x: number; y: number }>
-type Finger = Readonly<{
-  down: (point: Point) => Promise<void>
-  up: () => Promise<void>
-  cancel: () => Promise<void>
-  tap: (point: Point) => Promise<void>
-}>
-
-/**
- * 1本の指。Chrome と Edge では CDP で本物のタッチを送り、Playwright がタッチに対応しない Firefox では、
- * PointerEvent を合成する。
- */
-async function createFinger(page: Page, browserName: string): Promise<Finger> {
-  let last: Point = { x: 0, y: 0 }
-  let session: CDPSession | null = null
-  if (browserName === 'chromium') session = await page.context().newCDPSession(page)
-  const send = async (kind: 'Start' | 'End' | 'Cancel') => {
-    if (session) {
-      await session.send('Input.dispatchTouchEvent', {
-        type: `touch${kind}`,
-        touchPoints: kind === 'Start' ? [last] : [],
-      })
-      return
-    }
-    await page.evaluate(
-      ([type, { x, y }]) => {
-        const target = document.elementFromPoint(x, y)
-        const init = { pointerType: 'touch', pointerId: 7, isPrimary: true, clientX: x, clientY: y }
-        target?.dispatchEvent(new PointerEvent(type, { ...init, bubbles: true, cancelable: true }))
-      },
-      [{ Start: 'pointerdown', End: 'pointerup', Cancel: 'pointercancel' }[kind], last] as const,
-    )
-  }
-  const down = async (point: Point) => {
-    last = point
-    await send('Start')
-  }
-  const up = () => send('End')
-  return {
-    down,
-    up,
-    cancel: () => send('Cancel'),
-    tap: async (point) => {
-      await down(point)
-      await up()
-    },
-  }
-}
 
 const surface = { x: 640, y: 240 }
 const left = { x: 300, y: 240 }
@@ -274,6 +232,133 @@ test('US3-10、US3-11: ダブルタップの秒数を設定すると、その秒
   await finger.tap(left)
   await finger.tap(left)
   await expectTime(page, start, 0.05, 0.05)
+})
+
+declare global {
+  interface Window {
+    /** 解析の完了を、画面側に届ける。 */
+    releaseAnalysis: () => void
+  }
+}
+
+/** 解析が終わったことの通知を、`releaseAnalysis` を呼ぶまで画面側に届けない。ページを開く前に呼ぶ。 */
+async function holdAnalysis(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    window.releaseAnalysis = resolve
+    const NativeWorker = window.Worker
+    window.Worker = class extends NativeWorker {
+      override set onmessage(receive: (event: MessageEvent) => void) {
+        super.onmessage = (event) => {
+          if (event.data.type === 'done') void promise.then(() => receive(event))
+          else receive(event)
+        }
+      }
+    }
+  })
+}
+
+/**
+ * 待っている間に1回タップして2回目を押し、`release` で再生が始まった直後に離す。2回目を長押しにしないため、
+ * ページの中で続けて行う。離した時点の、1回目からの経過時間(ミリ秒)を返す。
+ */
+const tapAcrossStart = (page: Page, release: 'analysis' | 'data', { x, y }: Point): Promise<number> =>
+  page.evaluate(
+    async ([target, clientX, clientY]) => {
+      const element = document.elementFromPoint(clientX, clientY)
+      const video = document.querySelector('video')
+      const init = { pointerType: 'touch', pointerId: 7, isPrimary: true, clientX, clientY }
+      const send = (type: string) =>
+        element?.dispatchEvent(new PointerEvent(type, { ...init, bubbles: true, cancelable: true }))
+      const started = new Promise((resolve) => video?.addEventListener('play', resolve, { once: true }))
+      send('pointerdown')
+      send('pointerup')
+      const tapped = performance.now()
+      send('pointerdown')
+      if (target === 'analysis') window.releaseAnalysis()
+      else for (const read of window.heldReads) read.release()
+      await started
+      send('pointerup')
+      return performance.now() - tapped
+    },
+    [release, x, y] as const,
+  )
+
+for (const [name, release] of [
+  ['解析', 'analysis'],
+  ['追加データの読み込み', 'data'],
+] as const) {
+  test(`FR-044: ${name}を待つ間に始めたタップは、再生が始まってから離してもシークにならない`, async ({
+    page,
+  }) => {
+    await setAnalysis(page, true)
+    await holdAnalysis(page)
+    await holdReads(page, ['動画.en.vtt'])
+    await page.reload()
+    await chooseFiles(page, [media('video.mp4'), ...(release === 'data' ? [subtitle('動画.en.vtt')] : [])])
+    await expect(page.locator('video')).toHaveCount(1)
+    if (release === 'data') await page.evaluate(() => window.releaseAnalysis())
+    await page.waitForTimeout(1000)
+    expect(await playback(page)).toMatchObject({ currentTime: 0, paused: true })
+
+    // 待っている間も、1回ごとに操作部の表示を切り替える。
+    await showControls(page)
+    const finger = await createFinger(page, 'synthetic')
+    await finger.tap(right)
+    await expect(controls(page)).toBeHidden({ timeout: 1000 })
+    await finger.tap(right)
+    await expect(controls(page)).toBeVisible({ timeout: 1000 })
+    await page.waitForTimeout(500)
+
+    expect(await tapAcrossStart(page, release, right)).toBeLessThan(500)
+    await expectPlaying(page)
+    await expectTime(page, 0, 3)
+    // 再生が始まってからの2回は、ダブルタップになる。
+    await page.waitForTimeout(500)
+    await finger.tap(right)
+    await finger.tap(right)
+    await expectTime(page, 11, 4)
+  })
+}
+
+/** ダブルクリックを待つ時間を延ばし、その間に確実にファイルを切り替えられるようにする。ページを開く前に呼ぶ。 */
+async function extendClickWait(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const native = window.setTimeout as (...args: unknown[]) => number
+    window.setTimeout = ((handler: unknown, delay?: number, ...rest: unknown[]) =>
+      native(handler, delay === 300 ? 2000 : delay, ...rest)) as unknown as typeof setTimeout
+  })
+}
+
+/** 末尾で止まった動画をクリックし、ダブルクリックを待つ間に別の動画へ切り替える。 */
+async function switchAfterClick(page: Page, beforeSwitch?: () => Promise<void>): Promise<void> {
+  await holdMedia(page)
+  await extendClickWait(page)
+  await page.reload()
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await jumpTo(page, -0.5)
+  await expect.poll(async () => (await playback(page))?.ended).toBe(true)
+  await chooseHeldMedia(page, media('other.webm'))
+  await beforeSwitch?.()
+  await page.mouse.click(left.x, left.y)
+  await settleMedia(page, 'loadeddata')
+  await expect.poll(async () => (await playback(page))?.duration).toBeCloseTo(12, 0)
+}
+
+test('FR-003: 末尾でのクリックは、待つ間に切り替わった新しい動画の再生を止めない', async ({ page }) => {
+  await switchAfterClick(page)
+  await expectPlaying(page)
+  await page.waitForTimeout(2200)
+  await expectPlaying(page)
+})
+
+test('FR-003: 末尾でのクリックは、待つ間に切り替わり、拒否された再生を始めない', async ({ page }) => {
+  await switchAfterClick(page, () => rejectNextPlay(page))
+  await expect(page.getByTestId('start-button')).toBeVisible()
+  await page.waitForTimeout(2200)
+  await expectPaused(page)
+  await expect(page.getByTestId('start-button')).toBeVisible()
 })
 
 test('US2-13: 解析中のクリックと長押しは効かず、再生開始後に離しても一時停止しない', async ({ page }) => {

@@ -472,5 +472,5 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 - [ ] T150 標準の全画面 API がない環境で `src/playback/fullscreen.ts` が未定義の `document.fullscreenElement` を全画面と判定しないようにする。`document.exitFullscreen` がなくても例外を出さず、`webkitEnterFullscreen` だけを持つ動画で全画面に入れることをテストする per FR-008、FR-033、T032 (partial)
 - [ ] T151 音量スライダーをドラッグしている間も `src/components/VolumeControl.tsx` で操作部の表示を保つ。押したまま3秒以上動かさなくても消えず、指やボタンを離したときと操作を取り消したときに自動で消える動作が戻ることを `tests/e2e/us1-controls.spec.ts` で確かめる per FR-009、T033 (partial)
 - [ ] T152 シーク後に `src/components/SeekBar.tsx` の `dragTarget` が古い `SessionContext` とその動画要素やファイルを保持し続けないようにする。ドラッグの終了、取り消し、セッションの終了で参照を解放するか、`src/controls/commands.ts` から識別子だけを渡す。待機中や切り替え前に始めたドラッグが新たなシークにならないことも確かめる per plan: Storage、T037、T140 (contradicts)
-- [ ] T153 `tests/e2e/support.ts` の CSP 違反、外部通信、ファイル指定後の HTTP リクエスト、未捕捉例外の検査を `us1-controls.spec.ts` と `us4-cache.no-webcodecs.spec.ts` が別途作る全ページにも適用する。`/favicon.svg` の除外は同一オリジンに限り、追加ページでの違反もテストの失敗になることを確かめる per T019、FR-004 (partial)
-- [ ] T154 `tests/e2e/us2-loudness.spec.ts` の解析進捗の文と `tests/e2e/us3-keyboard.spec.ts` の10秒移動の説明を `src/components/messages.ts` から読む。進捗が割合で表示されることも引き続き検査する per T011、tasks.md 共通の決まり (partial)
+- [X] T153 `tests/e2e/support.ts` の CSP 違反、外部通信、ファイル指定後の HTTP リクエスト、未捕捉例外の検査を `us1-controls.spec.ts` と `us4-cache.no-webcodecs.spec.ts` が別途作る全ページにも適用する。`/favicon.svg` の除外は同一オリジンに限り、追加ページでの違反もテストの失敗になることを確かめる per T019、FR-004 (partial)
+- [X] T154 `tests/e2e/us2-loudness.spec.ts` の解析進捗の文と `tests/e2e/us3-keyboard.spec.ts` の10秒移動の説明を `src/components/messages.ts` から読む。進捗が割合で表示されることも引き続き検査する per T011、tasks.md 共通の決まり (partial)

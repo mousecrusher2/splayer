@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { formatRate } from '../../src/components/messages'
+import { createFinger } from './finger'
 import {
   button,
   chooseFiles,
@@ -85,17 +86,15 @@ test('US1-5: 一時停止中でも、ポインターが操作部の上で止ま�
   await expect(controls(page)).toBeHidden(hidden)
 })
 
-test('US1-6: タップすると操作部が現れる', async ({ browser, browserName, baseURL }) => {
+test('US1-6: タップすると操作部が現れる', async ({ browserName, newPage }) => {
   test.skip(browserName === 'firefox', 'Playwright の Firefox は、タッチの入力に対応していない')
-  const context = await browser.newContext({ hasTouch: true, baseURL })
-  const page = await context.newPage()
+  const page = await newPage({ hasTouch: true })
   await openApp(page)
   await chooseFiles(page, media('video.mp4'))
   await expectPlaying(page)
   await expect(controls(page)).toBeHidden(hidden)
   await page.touchscreen.tap(400, 300)
   await expect(controls(page)).toBeVisible()
-  await context.close()
 })
 
 test('ファイルを開いていない画面でも同じ操作部を表示し、動かない操作を無効にする', async ({ page }) => {
@@ -154,6 +153,92 @@ test('FR-009: 速度の一覧を開いている間は、操作部も一覧も消
   await button(page, formatRate(1.5)).click()
   await expect.poll(async () => (await playback(page))?.rate).toBe(1.5)
   await expect(controls(page)).toBeHidden(hidden)
+})
+
+/** 操作部が消えるまでの3秒より長く待つ。 */
+const outlastControls = (page: Page) => page.waitForTimeout(4500)
+
+test('FR-009: 音量をドラッグしている間は、動かさなくても操作部が消えず、離すと消える', async ({ page }) => {
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await showControls(page)
+  const { x, y } = await pointAt(page.getByTestId('volume'), 0.5)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await outlastControls(page)
+  await expect(controls(page)).toBeVisible()
+  // 音量の部品の外で離しても、終わる。
+  await page.mouse.move(x, y - 200)
+  await outlastControls(page)
+  await expect(controls(page)).toBeVisible()
+  await page.mouse.up()
+  await expect(controls(page)).toBeHidden(hidden)
+})
+
+test('FR-009: 音量のドラッグが取り消されても、操作部は消える', async ({ page }) => {
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await page.evaluate(() => {
+    addEventListener('pointerdown', ({ pointerId }) => {
+      document.body.dataset.pointer = String(pointerId)
+    })
+  })
+  await showControls(page)
+  const { x, y } = await pointAt(page.getByTestId('volume'), 0.5)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await outlastControls(page)
+  await expect(controls(page)).toBeVisible()
+  await page.getByTestId('volume').evaluate((element) => {
+    const pointerId = Number(document.body.dataset.pointer)
+    element.dispatchEvent(new PointerEvent('pointercancel', { pointerId, bubbles: true }))
+  })
+  await expect(controls(page)).toBeHidden(hidden)
+  await page.mouse.up()
+})
+
+test('FR-009: 指で音量を動かしている間も操作部は消えず、離すと消える', async ({ browserName, newPage }) => {
+  test.skip(browserName === 'firefox', 'Playwright の Firefox は、タッチの入力に対応していない')
+  const page = await newPage({ hasTouch: true })
+  await openApp(page)
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await showControls(page)
+  const finger = await createFinger(page, browserName)
+  await finger.down(await pointAt(page.getByTestId('volume'), 0.5))
+  await outlastControls(page)
+  await expect(controls(page)).toBeVisible()
+  await finger.up()
+  await expect(controls(page)).toBeHidden(hidden)
+})
+
+test('FR-008: 標準の全画面 API がなければ、映像だけの全画面に入る', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const [target, name] of [
+      [Document.prototype, 'fullscreenElement'],
+      [Document.prototype, 'exitFullscreen'],
+      [Element.prototype, 'requestFullscreen'],
+    ] as const) {
+      delete (target as unknown as Record<string, unknown>)[name]
+    }
+    Object.assign(HTMLVideoElement.prototype, {
+      webkitEnterFullscreen(this: HTMLVideoElement) {
+        document.body.dataset.nativeFullscreen = String(this.isConnected)
+      },
+    })
+  })
+  await page.reload()
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeUndefined()
+  await chooseFiles(page, media('video.mp4'))
+  await expectPlaying(page)
+  await showControls(page)
+  await button(page, labels.fullscreen).click()
+  await expect(page.locator('body')).toHaveAttribute('data-native-fullscreen', 'true')
+  // 全画面ではないので、Esc は開いているメニューを閉じる。
+  await button(page, labels.rate).click()
+  await expect(button(page, formatRate(1.5))).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page, formatRate(1.5))).toBeHidden()
 })
 
 test('FR-040: 全画面のまま、速度を変えられる', async ({ page }) => {
