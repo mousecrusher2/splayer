@@ -21,6 +21,7 @@ class FakeAudioData {
 
   copyTo(target: Float32Array, { format }: AudioDataCopyToOptions) {
     expect(format).toBe('f32-planar')
+    if (this.numberOfFrames === 0) throw new RangeError('コピーする音声がありません')
     expect(target).toHaveLength(this.numberOfFrames)
     for (let i = 0; i < target.length; i += 1) {
       target[i] = 0.1 * Math.sin((2 * Math.PI * 997 * (this.#start + i)) / this.sampleRate)
@@ -32,16 +33,23 @@ class FakeAudioData {
   }
 }
 
-type Script = { formats: Format[]; supported?: boolean; failAt?: number }
+type Script = {
+  formats: Format[]
+  supported?: boolean
+  failAt?: number
+  /** 長さ0の音声だけを返す塊の番号。 */
+  emptyAt?: readonly number[]
+}
 
 /** 塊を1つ渡されるたびに、台本のとおりの音声を1つ返す復号器。 */
-function stubDecoder({ formats, supported = true, failAt }: Script) {
+function stubDecoder({ formats, supported = true, failAt, emptyAt = [] }: Script) {
   const configured: AudioDecoderConfig[] = []
   const chunks: EncodedAudioChunk[] = []
   class FakeDecoder extends EventTarget {
     static isConfigSupported = async (config: AudioDecoderConfig) => ({ supported, config })
     state = 'unconfigured'
     decodeQueueSize = 0
+    #decoded = 0
     #count = 0
     #start = 0
     readonly #init: AudioDecoderInit
@@ -61,6 +69,11 @@ function stubDecoder({ formats, supported = true, failAt }: Script) {
         return
       }
       const format = formats[this.#count % formats.length]!
+      this.#decoded += 1
+      if (emptyAt.includes(this.#decoded - 1)) {
+        this.#init.output(new FakeAudioData(format, 0, this.#start) as unknown as AudioData)
+        return
+      }
       const frames = format.sampleRate / 10
       this.#init.output(new FakeAudioData(format, frames, this.#start) as unknown as AudioData)
       this.#start += frames
@@ -133,6 +146,23 @@ describe('音声の解析', () => {
       expect(result.type).toBe('done')
       expect(result.type === 'done' && result.lufs).toBeCloseTo(-20, 1)
     }
+  })
+
+  it('長さ0の音声が混ざっても、結果は変わらない', async () => {
+    const formats = [{ sampleRate: 48000, channels: 2 }]
+    const packets = (count: number) => ({
+      async *packets() {
+        for (let i = 0; i < count; i += 1) {
+          yield { timestamp: i / 10, toEncodedAudioChunk: () => ({}) as never }
+        }
+      },
+    })
+    stubDecoder({ formats })
+    const expected = await run(source(packets(20)))
+    expect(expected.type).toBe('done')
+    // Firefox は、Vorbis の最初に長さ0の音声を返す。
+    stubDecoder({ formats, emptyAt: [0, 7, 22] })
+    expect(await run(source(packets(23)))).toEqual(expected)
   })
 
   it('24ビットの PCM は、値を変えずに32ビットに広げて復号する', async () => {

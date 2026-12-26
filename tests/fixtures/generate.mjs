@@ -215,6 +215,11 @@ const recipes = {
   // 同じ音の、16ビットと24ビットの WAV(T160)。24ビットも、16ビットに丸めた後の値にする。
   'loud-s16.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...roundTo16, '-c:a', 'pcm_s16le'],
   'loud-s24.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...roundTo16, '-c:a', 'pcm_s24le'],
+  // Firefox の復号器は、最初に長さ0の音声を返す(T161)。
+  'loud.ogg': [
+    ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
+    ...['-c:a', 'libvorbis', '-b:a', '192k'],
+  ],
   'long.webm': [...longAudio, ...['-c:a', 'libopus', '-b:a', '96k', '-application', 'lowdelay']],
   // フレームレートの確認用。最後の 13 fps は、標準の値にない。
   'fps-23.976.webm': [

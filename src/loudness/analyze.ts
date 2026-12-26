@@ -34,6 +34,8 @@ class Measurement {
 
   add(data: AudioData): void {
     const { sampleRate, numberOfChannels, numberOfFrames } = data
+    // Firefox は、Vorbis の最初に長さ0の音声を返す。`copyTo` は、これを受け付けない。
+    if (numberOfFrames === 0) return
     const meter = this.#meter ?? this.#start(sampleRate, numberOfChannels)
     if (sampleRate !== this.#sampleRate || numberOfChannels !== this.#channels) {
       throw new Error('音声の周波数かチャンネル数が途中で変わりました')

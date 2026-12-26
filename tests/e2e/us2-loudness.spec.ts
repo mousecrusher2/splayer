@@ -79,6 +79,7 @@ for (const [name, channels] of [
   ['surround-5.0.m4a', 5],
   ['surround-5.1.m4a', 6],
   ['he-aac.m4a', 2],
+  ['loud.ogg', 2],
 ] as const) {
   test(`SC-001: ${name} も -24 LUFS になる`, async ({ page }) => {
     await record(page, channels)
