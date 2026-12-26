@@ -7,6 +7,7 @@ import type {
   Thumbnail,
   VideoData,
 } from '@/session/types'
+import { arrangeStoryboard } from './storyboard'
 
 /** 読み取れたファイル1件分の内容。指定順は、読み込む側(`load-data.ts`)が添える。 */
 export type Reading =
@@ -20,8 +21,6 @@ export type Arrange = (
   sheets: readonly StoryboardSheet[],
   layouts: readonly StoryboardLayout[],
 ) => StoryboardArrangement
-
-const undecided: Arrange = () => ({ columns: null, rows: null, frameDuration: null })
 
 export const emptyVideoData: VideoData = {
   heatmap: [],
@@ -39,7 +38,7 @@ export function mergeReading(
   data: VideoData,
   reading: Reading,
   inputOrder: number,
-  arrange: Arrange = undecided,
+  arrange: Arrange = arrangeStoryboard,
 ): VideoData {
   switch (reading.kind) {
     case 'info': {

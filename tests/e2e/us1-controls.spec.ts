@@ -14,6 +14,7 @@ import {
   pointAt,
   showControls,
   test,
+  ytdlp,
 } from './support'
 
 /** 操作部が消えるまで待つ時間。消えるまでの3秒に、余裕を加える。 */
@@ -182,4 +183,21 @@ test('FR-001: 再生中に、操作部のボタンから別のファイルを開
   await picker.setFiles(media('other.webm'))
   await expect.poll(async () => (await playback(page))?.duration).toBeCloseTo(12, 0)
   await expectPlaying(page)
+})
+
+test('FR-033: スマートフォンの幅でも、すべてのボタンが画面の中に収まる', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await chooseFiles(page, [media('long.webm'), ytdlp('sample.info.json')])
+  await showControls(page)
+  const bar = controls(page)
+  await expect(bar.getByRole('button')).toHaveCount(8)
+  for (const target of [...(await bar.getByRole('button').all()), page.getByTestId('duration')]) {
+    const box = await target.boundingBox()
+    expect(box?.x, await target.innerText()).toBeGreaterThanOrEqual(0)
+    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(360)
+    expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(640)
+  }
+  // 一番端のボタンも、重なりに隠れずに押せる。
+  await button(page, labels.settings).click()
+  await expect(page.getByText(labels.analyzeLoudness)).toBeVisible()
 })

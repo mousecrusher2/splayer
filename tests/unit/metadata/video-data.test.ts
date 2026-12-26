@@ -157,3 +157,22 @@ describe('ストーリーボードの統合', () => {
     expect(data.storyboard).toMatchObject({ columns: 5, rows: 4, frameDuration: 2 })
   })
 })
+
+describe('実際の配置の決め方との接続(FR-031)', () => {
+  const add = (data: VideoData, reading: Reading, order: number) => mergeReading(data, reading, order)
+  const url = 'https://example.invalid/storyboard3_L9/M0.jpg'
+  const board: Reading = { kind: 'storyboard', sheets: [sheet(url)] }
+  const layout = { urls: [url], columns: 3, rows: 2, fps: 0.5 }
+
+  it('.mhtml だけでは決まらない配置を、後から加えた .info.json で決め直す', () => {
+    const alone = add(emptyVideoData, board, 0)
+    expect(alone.storyboard).toMatchObject({ columns: null, rows: null, frameDuration: null })
+    const data = add(alone, info('', { storyboardLayouts: [layout] }), 1)
+    expect(data.storyboard).toMatchObject({ columns: 3, rows: 2, frameDuration: 2, inputOrder: 0 })
+  })
+
+  it('.info.json がなければ、URL から推定する', () => {
+    const guessed: Reading = { kind: 'storyboard', sheets: [sheet('/storyboard3_L3/M0'), sheet('/M1')] }
+    expect(add(emptyVideoData, guessed, 0).storyboard).toMatchObject({ columns: 3, rows: 3 })
+  })
+})

@@ -2,9 +2,10 @@ import { CaptionsIcon, CaptionsOffIcon, MaximizeIcon, MinimizeIcon, PauseIcon, P
 import { cn } from '@/lib/utils'
 import { commands } from '@/session/player'
 import { usePlayer } from '@/session/store'
+import { ChapterMenu } from './ChapterMenu'
 import { ControlButton } from './ControlButton'
 import { FilePicker } from './FilePicker'
-import { useControlsVisible, useFullscreen } from './hooks'
+import { useControlsVisible, useCurrentChapter, useFullscreen } from './hooks'
 import { labels } from './messages'
 import { RateMenu } from './RateMenu'
 import { SeekBar } from './SeekBar'
@@ -26,18 +27,34 @@ export function ControlBar() {
       )}
     >
       <SeekBar />
-      <div className="flex items-center gap-1">
-        <PlayButton />
-        <VolumeControl />
-        <TimeDisplay />
-        <div className="flex-1" />
-        <FilePicker compact />
-        <CaptionsButton />
-        <RateMenu />
-        <SettingsPanel />
-        <FullscreenButton />
+      {/* 幅が足りなければ、右側のボタンを次の段に送る。 */}
+      <div className="flex flex-wrap items-center gap-x-1">
+        <div className="flex min-w-0 flex-1 basis-80 items-center gap-1">
+          <PlayButton />
+          <VolumeControl />
+          <TimeDisplay />
+          <CurrentChapter />
+        </div>
+        <div className="ml-auto flex items-center gap-1">
+          <FilePicker compact />
+          <CaptionsButton />
+          <RateMenu />
+          <ChapterMenu />
+          <SettingsPanel />
+          <FullscreenButton />
+        </div>
       </div>
     </section>
+  )
+}
+
+/** 現在のチャプター名。入りきらない分は省略する。 */
+function CurrentChapter() {
+  const chapter = useCurrentChapter()
+  return (
+    <div data-testid="current-chapter" className="min-w-0 flex-1 truncate px-1 text-sm">
+      {chapter?.title}
+    </div>
   )
 }
 

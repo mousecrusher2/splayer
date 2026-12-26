@@ -224,18 +224,18 @@
 - [X] T099 [P] [US5] `.info.json` と `.mhtml` の見本を `tests/fixtures/ytdlp/` に手で書く。FR-025 で表示しない項目、`null` の項目、不正な区間、ストーリーボードの間隔になった `fps`、整数の `fps`、各場面を色で見分けられる画像を含める。YouTube から取得したものは入れない
 - [X] T100 [US5] `.info.json` の読み取りの単体テストを `tests/unit/metadata/info-json.test.ts` に書く。`contracts/input-files.md` の「3. `.info.json`」を対象にする(依存: T099)
 - [X] T101 [US5] ストーリーボードの単体テストを `tests/unit/metadata/storyboard.test.ts` に書く。`contracts/input-files.md` の「5. ストーリーボード」の、配置の決め方の全段階、複数ある場合の選び方、時刻から場面を求める計算、手順7の「読み取れない条件」の全部を対象にする。画像の復号は差し替える(依存: T099)
-- [ ] T102 [US5] 移動の E2E テストを `tests/e2e/us5-navigation.spec.ts` に書く。対象は US5-1〜US5-6、操作部に現在のチャプター名が表示され再生やシークに合わせて更新されること(FR-024)、チャプターを移動するキー(開始から3秒未満と3秒以上での前への移動を含む)、末尾で止まった後のチャプターの移動で再生が再開すること、チャプターの一覧を開いている間は操作部が消えないこと(FR-009)、全画面でチャプターの一覧を開いたときの `Esc` が1回目は全画面だけを終え、2回目で一覧を閉じること(FR-019)、メディアの長さを超えるデータ、`.info.json` を後から加えたときのストーリーボード、整数の `fps` を加えてもフレーム送りが変わらないこと(R10)とする(依存: T099)
+- [X] T102 [US5] 移動の E2E テストを `tests/e2e/us5-navigation.spec.ts` に書く。対象は US5-1〜US5-6、操作部に現在のチャプター名が表示され再生やシークに合わせて更新されること(FR-024)、チャプターを移動するキー(開始から3秒未満と3秒以上での前への移動を含む)、末尾で止まった後のチャプターの移動で再生が再開すること、チャプターの一覧を開いている間は操作部が消えないこと(FR-009)、全画面でチャプターの一覧を開いたときの `Esc` が1回目は全画面だけを終え、2回目で一覧を閉じること(FR-019)、メディアの長さを超えるデータ、`.info.json` を後から加えたときのストーリーボード、整数の `fps` を加えてもフレーム送りが変わらないこと(R10)とする(依存: T099)
 
 ### Implementation for User Story 5
 
 - [X] T103 [P] [US5] `.info.json` の読み取りを `src/metadata/info-json.ts` に実装し、使わない項目は読み捨てる(FR-025)。検証は `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`
 - [X] T104 [P] [US5] ストーリーボードの読み取り、`.info.json` の `VideoData.storyboardLayouts` と `Storyboard.sheets` の URL から配置を決め直す処理、および時刻から場面を求める計算を `src/metadata/storyboard.ts` に実装する。項目は `data-model.md` の定義に従う: `Storyboard.sheets`、`Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration`(`Storyboard.inputOrder` は T018 で添える)(FR-031)
-- [ ] T105 [US5] T103 と T104 の読み取りを `src/metadata/readers.ts` に加え、`src/metadata/video-data.ts` に T104 の配置決定処理を接続する。`.mhtml` の後に `.info.json` を追加したとき `Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration` が決め直されることを `tests/unit/metadata/video-data.test.ts` でも確かめる(FR-023、FR-031)(依存: T103、T104)
-- [ ] T106 [US5] `src/controls/commands.ts` の `chapter(±1)` を実装する。移動先は `contracts/ui-operations.md` の「1. コマンド」に従う。キーの割り当ては US3 にある(依存: T103)
+- [X] T105 [US5] T103 と T104 の読み取りを `src/metadata/readers.ts` に加え、`src/metadata/video-data.ts` に T104 の配置決定処理を接続する。`.mhtml` の後に `.info.json` を追加したとき `Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration` が決め直されることを `tests/unit/metadata/video-data.test.ts` でも確かめる(FR-023、FR-031)(依存: T103、T104)
+- [X] T106 [US5] `src/controls/commands.ts` の `chapter(±1)` を実装する。移動先は `contracts/ui-operations.md` の「1. コマンド」に従う。キーの割り当ては US3 にある(依存: T103)
 - [X] T107 [P] [US5] heatmap のグラフを `src/components/Heatmap.tsx` に実装する。横位置はシークバーと同じ「時刻 ÷ 全体の長さ」とする(FR-024)
-- [ ] T108 [US5] シークバーを指した位置の表示を `src/components/SeekPreview.tsx` に実装する。時刻とチャプター名を先に出し、画像は用意できたときに加える(FR-031)(依存: T104)
-- [ ] T109 [US5] チャプターの一覧を `src/components/ChapterMenu.tsx` に実装する。開いている間は操作部を消さず(FR-009)、閉じたときに開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T106)
-- [ ] T110 [US5] `src/components/SeekBar.tsx` に heatmap、チャプターの区切り、T108 の表示を、`src/components/ControlBar.tsx` に現在のチャプター名と一覧を組み込み、テスト T100〜T102 が3ブラウザで通ることを確かめる(SC-006)(依存: T100、T101、T102、T105、T107、T108、T109)
+- [X] T108 [US5] シークバーを指した位置の表示を `src/components/SeekPreview.tsx` に実装する。時刻とチャプター名を先に出し、画像は用意できたときに加える(FR-031)(依存: T104)
+- [X] T109 [US5] チャプターの一覧を `src/components/ChapterMenu.tsx` に実装する。開いている間は操作部を消さず(FR-009)、閉じたときに開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T106)
+- [X] T110 [US5] `src/components/SeekBar.tsx` に heatmap、チャプターの区切り、T108 の表示を、`src/components/ControlBar.tsx` に現在のチャプター名と一覧を組み込み、テスト T100〜T102 が3ブラウザで通ることを確かめる(SC-006)(依存: T100、T101、T102、T105、T107、T108、T109)
 
 **Checkpoint**: 山や区切りを目印に、目的の場面へ移動できる
 

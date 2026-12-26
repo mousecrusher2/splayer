@@ -2,9 +2,14 @@ import { type PointerEvent, useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { commands } from '@/session/player'
 import { usePlayer } from '@/session/store'
+import type { HeatmapSegment } from '@/session/types'
 import { formatTime } from './format-time'
-import { followPosition, useDuration, useKeepControls } from './hooks'
+import { Heatmap } from './Heatmap'
+import { followPosition, useChapters, useDuration, useKeepControls } from './hooks'
 import { labels } from './messages'
+import { SeekPreview } from './SeekPreview'
+
+const noHeatmap: readonly HeatmapSegment[] = []
 
 /** ポインターの横位置を、0〜1 の割合にする。 */
 function fractionAt({ currentTarget, clientX }: PointerEvent): number {
@@ -16,6 +21,8 @@ function fractionAt({ currentTarget, clientX }: PointerEvent): number {
 export function SeekBar() {
   const video = usePlayer((state) => state.session?.video ?? null)
   const preparing = usePlayer((state) => state.session?.phase === 'preparing')
+  const heatmap = usePlayer((state) => state.session?.data.heatmap ?? noHeatmap)
+  const chapters = useChapters()
   const duration = useDuration(video)
   const disabled = !video || preparing || duration === 0
   const [pointed, setPointed] = useState<number | null>(null)
@@ -84,22 +91,28 @@ export function SeekBar() {
         if (!dragging) setPointed(null)
       }}
     >
+      <div className="pointer-events-none absolute inset-x-0 bottom-1/2 h-9">
+        <Heatmap segments={heatmap} duration={duration} />
+      </div>
       <div className="relative h-1 w-full rounded-full bg-white/30 transition-[height] group-hover:h-1.5 group-focus-visible:h-1.5">
         <div ref={played} className="absolute inset-y-0 left-0 rounded-full bg-red-500" />
+        {chapters.map(
+          ({ start }) =>
+            start > 0 && (
+              <div
+                key={start}
+                data-testid="chapter-mark"
+                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-black"
+                style={{ left: `${(start / duration) * 100}%` }}
+              />
+            ),
+        )}
       </div>
       <div
         ref={thumb}
         className="pointer-events-none absolute size-3 -translate-x-1/2 rounded-full bg-red-500 group-focus-visible:ring-3 group-focus-visible:ring-ring"
       />
-      {pointed !== null && !disabled && (
-        <div
-          data-testid="seek-preview"
-          className="pointer-events-none absolute bottom-full mb-2 -translate-x-1/2 rounded-md bg-popover px-2 py-1 text-xs tabular-nums"
-          style={{ left: `${pointed * 100}%` }}
-        >
-          {formatTime(pointed * duration)}
-        </div>
-      )}
+      {pointed !== null && !disabled && <SeekPreview fraction={pointed} duration={duration} />}
     </div>
   )
 }

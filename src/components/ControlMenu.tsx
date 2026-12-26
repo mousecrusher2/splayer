@@ -21,10 +21,11 @@ export function ControlMenu({
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
-  useKeepControls(label, open)
+  const shown = open && !disabled
+  useKeepControls(label, shown)
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={shown} onOpenChange={setOpen}>
       <PopoverTrigger render={<ControlButton label={label} disabled={disabled} />}>{icon}</PopoverTrigger>
       <PopoverContent
         aria-label={label}

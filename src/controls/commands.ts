@@ -1,3 +1,4 @@
+import { adjacentChapter } from '@/metadata/chapters'
 import { stepTarget } from '@/playback/frame-step'
 import { enterFullscreen, exitFullscreen, isFullscreen } from '@/playback/fullscreen'
 import { clampTime, durationOf, isAtEnd } from '@/playback/position'
@@ -109,8 +110,15 @@ export function createCommands(store: Store, current: () => SessionContext | nul
       video.currentTime = clampTime(video, target)
     },
 
-    /** 前後のチャプターへ移動する。US5 で実装する。 */
-    chapter(_direction: 1 | -1) {},
+    chapter(direction: 1 | -1) {
+      const context = ready()
+      const session = context && store.session(context.id)
+      if (!context || !session) return
+      const { video } = context
+      const chapters = session.data.chapters.filter(({ start }) => start < durationOf(video))
+      const target = adjacentChapter(chapters, video.currentTime, direction)
+      if (target) seek(context, target.start)
+    },
 
     setRate,
 
