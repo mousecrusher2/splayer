@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { subtitle } from './captions-support'
 import { readFrameNumber } from './frame-number'
 import { observePlayback, playCalls, setAnalysis } from './loudness-support'
 import { expectColor } from './pixels'
@@ -10,6 +11,7 @@ import {
   expectPaused,
   expectPlaying,
   expectTime,
+  holdReads,
   jumpTo,
   labels,
   media,
@@ -18,9 +20,11 @@ import {
   openApp,
   playback,
   pointAt,
+  releaseRead,
   seekBar,
   showControls,
   test,
+  textFile,
   ytdlp,
 } from './support'
 
@@ -29,6 +33,8 @@ const marks = (page: Page) => page.getByTestId('chapter-mark')
 const preview = (page: Page) => page.getByTestId('seek-preview')
 const image = (page: Page) => page.getByTestId('storyboard-frame')
 const currentChapter = (page: Page) => page.getByTestId('current-chapter')
+const progress = (page: Page) => page.getByTestId('analysis-progress')
+const chapterList = (page: Page) => page.getByRole('dialog', { name: labels.chapters })
 const isFullscreen = (page: Page) => page.evaluate(() => document.fullscreenElement !== null)
 
 /**
@@ -42,6 +48,24 @@ async function pointToTime(page: Page, seconds: number): Promise<void> {
   const { x, y } = await timePoint(page, seconds)
   await page.mouse.move(x, y)
 }
+
+/** シークバーの `fraction`(0〜1)の位置へポインターを動かす。 */
+async function pointToFraction(page: Page, fraction: number): Promise<void> {
+  const { x, y } = await pointAt(seekBar(page), fraction)
+  await page.mouse.move(x, y)
+}
+
+/** `middle` で分かれ、`end` で終わる2つのチャプターを持つ `.info.json`。 */
+const twoChapters = (middle: number, end: number) =>
+  textFile(
+    '動画.info.json',
+    JSON.stringify({
+      chapters: [
+        { start_time: 0, end_time: middle, title: '前半' },
+        { start_time: middle, end_time: end, title: '後半' },
+      ],
+    }),
+  )
 
 /** `seconds` へ移動してから一時停止する。 */
 async function pauseAt(page: Page, seconds: number): Promise<void> {
@@ -352,4 +376,142 @@ test('R10: 整数の fps を持つ .info.json を加えても、1フレームず
     shown += key === '.' ? 1 : -1
     await expect.poll(() => readFrameNumber(page)).toBe(shown)
   }
+})
+
+test.describe('再生開始を待つ間', () => {
+  test('FR-044、FR-021: 解析中も指した位置の時刻とチャプター名が出て、クリックとドラッグでは移動しない', async ({
+    page,
+  }) => {
+    test.slow()
+    await setAnalysis(page, true)
+    await chooseFiles(page, media('long.webm'))
+    await expect(progress(page)).toBeVisible()
+    await chooseFiles(page, twoChapters(900, 1800))
+    await showControls(page)
+    await expect(marks(page)).toHaveCount(1)
+    await pointToFraction(page, 0.25)
+    await expect(preview(page)).toHaveText(/^前半7:[23]\d$/)
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.mouse.down()
+    await pointToFraction(page, 0.75)
+    await expect(preview(page)).toHaveText(/^後半22:[23]\d$/)
+    expect(await playback(page)).toMatchObject({ currentTime: 0, paused: true })
+    await expect(progress(page)).toBeVisible()
+
+    // 押したまま再生が始まっても、待っている間に始めたドラッグではシークしない。
+    await expect(progress(page)).toBeHidden({ timeout: 60_000 })
+    await expectPlaying(page)
+    await pointToFraction(page, 0.25)
+    await expect(preview(page)).toContainText('前半')
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    await expectTime(page, 0, 10)
+    // 押し直せばシークする。
+    await page.mouse.down()
+    await page.mouse.up()
+    await expectTime(page, 450, 5, 5)
+  })
+
+  test('FR-044、FR-031: 読み込みだけを待つ間も画像が出て、クリックとドラッグでは移動しない', async ({
+    page,
+  }) => {
+    await setAnalysis(page, true)
+    await holdReads(page, ['動画.en.vtt'])
+    await page.reload()
+    await chooseFiles(page, [
+      media('video.mp4'),
+      ytdlp('sample.info.json'),
+      ytdlp('sample.mhtml'),
+      subtitle('動画.en.vtt'),
+    ])
+    await pointToTime(page, 5)
+    await expect(preview(page)).toContainText('0:05')
+    await expect(preview(page)).toContainText('準備')
+    await expectColor(page, image(page), '#ffff00')
+    await expect(progress(page)).toBeHidden()
+    await page.mouse.down()
+    await pointToTime(page, 13)
+    await expect(preview(page)).toContainText('0:13')
+    await expectColor(page, image(page), '#ff00ff')
+    expect(await playback(page)).toMatchObject({ currentTime: 0, paused: true })
+    expect(await playCalls(page)).toEqual([])
+
+    await releaseRead(page, '動画.en.vtt')
+    await expectPlaying(page)
+    await pointToTime(page, 17)
+    await expect(preview(page)).toContainText('まとめ')
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    await expectTime(page, 0, 8)
+    expect((await playCalls(page)).map(({ time }) => time)).toEqual([0])
+  })
+
+  test('ファイルを開いていないときは、シークバーを指しても何も出ない', async ({ page }) => {
+    await showControls(page)
+    await pointToFraction(page, 0.5)
+    await page.mouse.down()
+    await page.waitForTimeout(300)
+    await expect(preview(page)).toHaveCount(0)
+    await page.mouse.up()
+  })
+})
+
+for (const [name, extra] of [
+  ['ちょうどで', 0],
+  ['より後で', 3],
+] as const) {
+  test(`FR-024: 動画の長さ${name}終わるチャプターの名前と印は、末尾で止まった後も残る`, async ({ page }) => {
+    await chooseFiles(page, media('video.mp4'))
+    await expectPlaying(page)
+    const duration = (await playback(page))?.duration ?? Number.NaN
+    await chooseFiles(page, twoChapters(10, duration + extra))
+    await showControls(page)
+    await expect(currentChapter(page)).toHaveText('前半')
+    // 一時停止中に末尾へ移動したときと、シークバーの右端を指したとき。
+    await pauseAt(page, 2)
+    await expect(currentChapter(page)).toHaveText('前半')
+    await page.keyboard.press('End')
+    await expectTime(page, duration, 0.05, 0.05)
+    await expect(currentChapter(page)).toHaveText('後半')
+    await showControls(page)
+    const { x, y } = await pointAt(seekBar(page), 1)
+    await page.mouse.move(x - 0.01, y)
+    await expect(preview(page)).toContainText('後半')
+
+    // 最後まで再生したとき。
+    await page.keyboard.press('k')
+    await expectPlaying(page)
+    await jumpTo(page, -0.7)
+    await expect.poll(async () => (await playback(page))?.ended).toBe(true)
+    await page.waitForTimeout(300)
+    await expect(currentChapter(page)).toHaveText('後半')
+    await showControls(page)
+    await button(page, labels.chapters).click()
+    const last = chapterList(page).getByRole('button', { name: '後半' })
+    await expect(last).toHaveAttribute('aria-pressed', 'true')
+    await button(page, labels.chapters).click()
+  })
+}
+
+test('FR-009: 開いていた一覧は、使えなくなると閉じ、後からチャプターを加えても開かない', async ({ page }) => {
+  await chooseFiles(page, [media('video.mp4'), ytdlp('sample.info.json')])
+  await expectPlaying(page)
+  await showControls(page)
+  await button(page, labels.chapters).click()
+  await expect(chapterList(page)).toBeVisible()
+  await chooseFiles(page, media('other.webm'))
+  await expect(button(page, labels.chapters)).toBeDisabled()
+  await expect(chapterList(page)).toBeHidden()
+  await expectPlaying(page)
+  await chooseFiles(page, ytdlp('sample.info.json'))
+  await expect(button(page, labels.chapters)).toBeEnabled()
+  await page.waitForTimeout(500)
+  await expect(chapterList(page)).toBeHidden()
+  // 操作がなければ、操作部は消える。
+  await expect(controls(page)).toBeHidden()
+  // もう一度押せば開く。
+  await showControls(page)
+  await button(page, labels.chapters).click()
+  await expect(chapterList(page)).toBeVisible()
 })
