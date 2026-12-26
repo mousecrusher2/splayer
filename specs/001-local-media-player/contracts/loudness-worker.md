@@ -18,10 +18,15 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 | `inspected` | `track`(`AudioTrackInfo` または `null`)、`unplayable`(`{ codec }` または `null`)、`videoFps`(number または `null`) |
 | `progress` | `ratio`(0〜1、減らない)。1秒に10回程度まで |
 | `done` | `lufs`(number または `null`) |
-| `failed` | `reason`(`no-webcodecs` / `unsupported` / `error`)、`codec`(分かる場合)、`sampleRate`(周波数が原因の場合) |
+| `failed` | `reason`(`no-webcodecs` / `unsupported` / `error`)、`codec`(分かる場合)、`sampleRate`(周波数が原因の場合)、`channels`(チャンネル数が原因の場合) |
 
 `inspect` は WebCodecs がなくても行い、ファイルの構造と動画本体のフレームレート([R10](../research.md) の求め方)を調べる。
 構造を読めなければ `failed` を返す。`reason` は、`AudioDecoder` がなければ `no-webcodecs`、あれば `unsupported` とする。
+
+Worker の起動に失敗したとき、または `inspect` か `analyze` の結果を待つ間に Worker で `error` か `messageerror` が
+発生したときは、画面側が `failed`(`error`)を受け取ったものとして扱い、Worker を終了する。終了した Worker からの
+通知は無視する。
+
 `inspected` の組み合わせは以下の3通りに限る。
 
 | ファイルとブラウザの状態 | `track` | `unplayable` | 画面側の動作 |
@@ -31,7 +36,9 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 | ブラウザが再生する音声がある | `AudioTrackInfo` | `null` | その音声の記録を照合する |
 
 `unplayable.codec` には最初の有効な音声の形式、有効なものがなければ先頭の音声の形式を入れる。
-形式を特定できなければ拡張子を表示に使う。音声が選択されていて無音の場合や、ミュート中は `unplayable` にしない。
+形式を特定できなければ拡張子を表示に使う。`failed`(`unsupported`)に `codec` がないときも同じとし、画面側が
+拡張子を `LoudnessState.unsupported.codec` に入れる。音声が選択されていて無音の場合や、ミュート中は
+`unplayable` にしない。
 
 ## 手順
 
@@ -40,7 +47,7 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 
 | 条件 | Worker とキャッシュ | 補正と通知 |
 |---|---|---|
-| `inspect` 失敗 | 解析結果の読み書きなし | 0 dB。オプトアウト中は通知なし。それ以外は補正されないこと(`unsupported` なら形式も)を通知 |
+| `inspect` 失敗 | 解析結果の読み書きなし | 0 dB。オプトアウト中は `none` とし、通知なし。それ以外は `reason` に応じて `unavailable`、`unsupported`、`failed` とし、補正されないこと(`unsupported` なら形式も)を通知 |
 | `track` が `null` | 解析結果の読み書きも `analyze` も行わない | 上表に従う。補正されないことの通知は出さない |
 | 有効な記録あり | `analyze` を送らない。WebCodecs の有無と解析設定は問わない | 最初から保存値で補正。`lufs: null` は 0 dB。どちらも通知なし |
 | 記録なし・オプトアウト中 | 読み出し失敗も含め、新規解析なし | 0 dB。通知なし |
@@ -48,10 +55,10 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 
 - `AudioDecoder` がなければ進捗を出さず直ちに `failed`(`no-webcodecs`) を返す。画面側は補正されないことを
   伝え、追加データを待たずに元の音量で再生する(SC-011)。この経路を含め、新規解析をしないときは
-  読み込み中の動画データがあっても再生を始める。ただし、解析が有効で `inspect` が `unsupported` になったときは、
+  読み込み中の動画データがあっても再生を始める。ただし、解析が有効で `inspect` が `unsupported` か `error` で失敗したときは、
   解析の失敗と同じに扱い、動画データの読み込みを待つ(FR-014 の例外に当たらないため)。
 - 実際に解析を始めたら `progress` を経て `done` または `failed` を1回返す。`done` の値だけを保存する。
-  `failed` は補正なしとし、`unsupported` なら形式と、周波数が原因の場合はその値も伝える。
+  `failed` は補正なしとし、`unsupported` なら形式と、周波数かチャンネル数が原因の場合はその値も伝える。
   解析が終わっても `Session.pendingData` が残っていれば待機を続け、FR-044 を適用する。
 - オプトアウトで解析を中止したら途中の結果を捨てる。解析済みで動画データだけを待っていたら結果を保つ。
   どちらも直ちに待機を終える。開始条件とセッションの破棄は [状態遷移](../data-model.md) に従う。
@@ -84,8 +91,17 @@ Rust で書いた WASM で、ITU-R BS.1770 の定義どおりに計算し、近�
 - 残るブロックがなければ `lufs: null` とする。
 - 音声を区間に分けて並列に処理しない。
 
-**チャンネルの重み**: LFE は 0、左右の側方(方位角 60〜120 度。5.1ch のサラウンドを含む)は 1.41、それ以外は
-1.0 とする。チャンネルの並び順は形式とブラウザで異なりうるため、5.1ch の素材で E2E テストを行う。
+**チャンネルの重み**: `AudioData` からはチャンネル数しか分からないため、次の並びとみなす。
+
+| チャンネル数 | 並び | 重み |
+|--------------|------|------|
+| 1 | モノラル | 1.0 |
+| 2 | L、R | 1.0、1.0 |
+| 5 | L、R、C、Ls、Rs | 1.0、1.0、1.0、1.41、1.41 |
+| 6 | L、R、C、LFE、Ls、Rs | 1.0、1.0、1.0、0、1.41、1.41 |
+
+ほかのチャンネル数は `failed`(`unsupported`)に `channels` を付けて返す。並び順は形式とブラウザで異なりうるため、
+5.0ch と 5.1ch の素材を各ブラウザで復号して確かめる。
 
 ## サンプリング周波数
 
