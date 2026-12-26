@@ -60,6 +60,16 @@ export function watchPointer(
     else autoHide.toggle()
   }
 
+  /** 左ボタンか指を離した。 */
+  const release = (event: PointerEvent) => {
+    if (!event.isPrimary || event.button !== 0) return
+    const kind = press.release()
+    clicked = kind !== null && kind !== 'long'
+    if (!clicked) return
+    if (touching) tap(event.clientX, kind === 'short' ? commands.operable() : null)
+    else if (kind === 'short') click()
+  }
+
   const options = { signal }
   surface.addEventListener(
     'pointerdown',
@@ -72,15 +82,12 @@ export function watchPointer(
     },
     options,
   )
+  surface.addEventListener('pointerup', release, options)
+  // ほかのボタンも押していると、左ボタンを離したことは `pointerup` ではなく `pointermove` で届く。
   surface.addEventListener(
-    'pointerup',
+    'pointermove',
     (event) => {
-      if (!event.isPrimary || event.button !== 0) return
-      const kind = press.release()
-      clicked = kind !== null && kind !== 'long'
-      if (!clicked) return
-      if (touching) tap(event.clientX, kind === 'short' ? commands.operable() : null)
-      else if (kind === 'short') click()
+      if ((event.buttons & 1) === 0) release(event)
     },
     options,
   )
