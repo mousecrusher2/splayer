@@ -4,7 +4,8 @@
 
 ## 配信物
 
-- `dist/` にある静的ファイルだけを配信する。
+- [Cloudflare CLI のディレクトリ配信](https://developers.cloudflare.com/cf/projects/) で `dist/` の静的ファイルだけを配信する。
+  `dist/` にテスト用メディア、個人のファイル、ブラウザの保存状態を入れない。
 - `cloudflare.config.ts` に `entrypoint`、バインディング、コンテナを書かない。
 - 動的 `import` を使わない。解析 Worker は本体の JavaScript に、WASM は base64 で Worker に埋め込む(SC-005)。
 - Mediabunny(MPL-2.0)などのライセンス表記を含める。
@@ -38,8 +39,8 @@ Rust の版は `rust-toolchain.toml` で固定し、`Cargo.lock` をコミット
 | 配信の確認 | `pnpm build && pnpm exec cf deploy ./dist --dry-run` |
 | 配信 | `pnpm build && pnpm exec cf deploy ./dist` |
 
-Cloudflare に対する操作は `cf` だけで行い、Wrangler は使わない。配信には利用者による `cf auth login` が
-必要である。
+Cloudflare に対する操作は `cf` だけで行い、Wrangler は使わない。`--dry-run` の出力で静的アセットだけが
+対象であることを確認する。実際の配信は利用者の指示と `cf auth login` の後に行う。
 
 ## 応答ヘッダー(`public/_headers`)
 
@@ -52,8 +53,11 @@ Cloudflare に対する操作は `cf` だけで行い、Wrangler は使わない
   Referrer-Policy: no-referrer
 ```
 
-`connect-src 'none'` により、指定されたファイルの内容を外部に送れない(FR-004)。E2E テストは、同じ
-ヘッダーを付けた状態で行い、CSP の違反が1件もないことを確かめる。
+`public/_headers` をビルド時に `dist/_headers` に含め、[Workers の静的アセットの応答ヘッダー](https://developers.cloudflare.com/workers/static-assets/headers/)
+と同じ設定を `vite preview` にも適用する。[`connect-src 'none'`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src)
+で `fetch` などの通信を禁止する。入力ファイル中の URL は照合用の文字列に限り、読み込み先にしない。
+E2E では CSP 違反と実際のリクエストを別々に監視し、外部通信や、ファイル指定によって発生する
+HTTP リクエストがないことを確認する(FR-004)。
 
 `'wasm-unsafe-eval'` は WASM の実行だけを許可し、JavaScript の `eval` は許可しない。
 

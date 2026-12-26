@@ -1,6 +1,6 @@
 # Research: ローカルメディアプレーヤー
 
-**Date**: 2026-12-25 | **Plan**: [plan.md](./plan.md) | **Spec**: [spec.md](./spec.md)
+**Date**: 2026-12-26 | **Plan**: [plan.md](./plan.md) | **Spec**: [spec.md](./spec.md)
 
 「実測」と書いた項目は、2026-12-25 に Windows 11(24 論理コア)で、Chrome 159、Edge 159、
 Playwright 版 Firefox 162 を使って確かめた。コーデックの対応は、通常版 Firefox でも同じ結果だった。
@@ -28,15 +28,15 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 
 ## R2. 音声の復号
 
-- **Decision**: Mediabunny でファイルを少しずつ読んで音声だけを取り出し、WebCodecs の `AudioDecoder` で
-  復号する。ほかの復号の手段は用意しない。
-  - **WebCodecs がない環境**: 解析をせず、補正されないことを伝えて、待たずに元の音量で再生する。Mediabunny が
-    自力で読める PCM も、環境ごとの動作を揃えるため解析しない。
-  - **WebCodecs が対応しない形式**: 「解析できない形式」とし、形式を示して元の音量で再生する。
-- **対象になる環境**: Android の Firefox には `AudioDecoder` がない(MDN の互換性データ)。補正ができないことは
-  利用者の判断により許容する。テスト対象の Chrome、Edge、Firefox には影響しない。
+- **Decision** — [Mediabunny](https://mediabunny.dev/guide/reading-media-files) で音声の一覧を調べ、R5 で再生対象を
+  決める。R7 のキャッシュを照合し、有効な結果があれば WebCodecs の有無や解析設定にかかわらず適用する。
+  新たに解析するときだけ `AudioDecoder` で音声を少しずつ復号する。
+- **Rationale** — 保存済みの値から補正量を求めるのに復号は要らない。解析が有効で結果を読み出せないときだけ
+  [復号の可否](https://developer.mozilla.org/en-US/docs/Web/API/AudioDecoder/isConfigSupported_static)を調べる。
+  `AudioDecoder` がなければ PCM を含めて解析せず、形式に非対応なら形式を添え、いずれも補正されないことを
+  伝えて元の音量で再生する。オプトアウト中の扱いは [Worker 契約](./contracts/loudness-worker.md) に従う。
 - **順序**: 先頭から末尾まで、1つの復号器で順に処理する。区間に分けて並列に復号しない(理由は R3)。
-- **メモリ**: ファイル全体をメモリに載せない。30分を超えるファイルでも、使用量は長さに比例しない。
+- **メモリ** — 圧縮ファイルと復号音声は逐次処理する。全体の長さに応じて残すのは R3 のブロック集計値である。
 - **実測(30分、48 kHz、ステレオ、WASM でのラウドネスの計算を含む)**:
 
   | ブラウザ | AAC(368 MB の MP4) | Opus(WebM) |
@@ -167,22 +167,30 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 
 ## R5. ブラウザが選ぶ音声トラックの特定
 
-- **Decision**: Safari では `video.audioTracks` で有効なものを使う。それ以外では、次の規則で求める。
+- **Decision** — ファイルに音声があるかと、ブラウザがそのうちどれを再生するかを別々に判定する。
+  `loadedmetadata` 以降、[音声の有効状態](https://developer.mozilla.org/en-US/docs/Web/API/AudioTrack/enabled)が
+  分かる場合はそれを優先し、音声の切り替えは行わない。取得できない場合は次の規則を使う。
+  [canPlayType](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/canPlayType) は再生候補を絞る
+  手掛かりにとどめる。解析用の復号器の有無で再生対象やキャッシュのキーを変えない。
 
-  | エンジン | 規則 |
-  |----------|------|
-  | Chromium、MP4/MOV | 有効フラグの付いた最初の対応トラック。有効な音声がどれも非対応なら、無効な中で最初の対応トラック。全トラックが無効ならフラグを無視する。映像だけが有効なら音声なし |
-  | Chromium、その他 | ファイル内で最初の対応トラック |
-  | Firefox | ファイル内で最初の対応トラック(フラグは無視) |
+  | エンジン | ネイティブの選択を取得できないときの規則 |
+  |----------|-------------------------------------------|
+  | Chromium、MP4/MOV | 有効な音声のうち再生できる最初のもの。映像と音声がすべて無効ならフラグを無視する。映像だけが有効なら音声は選ばれない。有効な音声がすべて非対応の場合は下記の混在例に従う |
+  | Chromium、その他 | ファイル内で最初の再生可能な音声 |
+  | Firefox | ファイル内で最初の再生可能な音声(フラグは無視) |
 
 - **Rationale**: `audioTracks` は Chrome と Firefox で既定では使えない。異なる音程の2音声を入れた
   ファイルで、実際に鳴る音声を実測した。MP4 で2番目だけが有効な場合、Chrome と Edge は2番目、
   Firefox は1番目を再生した。WebM では、3ブラウザとも既定フラグに関係なく1番目を再生した。
-  Chromium の `ffmpeg_demuxer.cc` と、Firefox の `WebMDemuxer.cpp`、`MediaFormatReader.cpp` の
-  内容とも一致する。
-- **既知の限界**: 有効な AC-3 と無効な AAC が入った MP4 は、Chrome 159 では音が出なかった。Chromium の
-  最新のソースには、AAC を選ぶ処理がある。どちらでも、解析対象を AAC とすることに害はない。
-- **維持の方法**: ブラウザの更新で規則が変わりうるため、この実験を E2E テストとして残す。
+- **混在例** — 有効な AC-3 と無効な AAC の MP4 は Chrome 159 の試作で音声が再生されなかった。この挙動の
+  ブラウザでは無効な AAC を解析せず、FR-045 を適用する。[Chromium の選択処理](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/media/filters/ffmpeg_demuxer.cc)
+  には無効な対応音声を選ぶ場合もある。該当する配布版で AAC の再生を確認できた場合のみ、その規則を採用する。
+  AC-3 自体が再生される環境では AC-3 を使う。
+- **検証** — 混在例、映像だけが有効な例、音声なし、無音の音声を個別に用意する。まず同じブラウザで素の
+  `<video>` の出力を調べ、音程で識別できる合成音を使って選択規則を検証する。アプリ側で再生する音声、
+  解析の呼び出し、キャッシュのキー、通知を比較する。更新で食い違えば対象版の規則を修正して再検証する。
+- **Alternatives considered** — 対応形式が1つでもあればそれを解析する方法は、上記の混在例で誤る。
+  出力レベルで判定するとミュートや無音を区別できず、再生前に補正を決める要件にも合わない。
 
 ## R6. 動画の切り替えと再生可否の判定
 
@@ -197,14 +205,16 @@ Playwright 版 Firefox 162 を使って確かめた。コーデックの対応�
 
 ## R7. ファイルの同一性と保存先
 
-- **Decision**: 識別子は、名前、大きさ、更新日時、中身の一部の SHA-256 をつなげたものとする。中身の
-  一部は、先頭、中央、末尾の各 64 KiB とする。解析結果と再生位置は IndexedDB、設定は `localStorage` に
-  保存する。
-- **Rationale**: 読むのは最大 192 KiB なので、ファイルの大きさによらず一瞬で終わる。設定は起動時に
-  同期的に読めるほうが、画面のちらつきがない。
-- **保存期間**: 永続化の要求(`navigator.storage.persist()`)は行わない。Firefox では許可を求める
-  表示が出るためである。端末の空き容量が不足したときや、Safari で長期間使わなかったときは消える
-  ことがあり、その場合は解析し直す。
+- **Decision** — 名前、大きさ、更新日時、[Blob.slice](https://developer.mozilla.org/en-US/docs/Web/API/Blob/slice)
+  で切り出した部分の SHA-256 を [FileId](./data-model.md#fileid) にまとめる。位置にはこの識別子を、
+  解析結果にはさらに音声と計算方法の版を使う。設定は `localStorage`、記録は IndexedDB に保存する。
+- **Rationale** — 読む量は最大 192 KiB。照合しない部分だけの変更は同一視する(FR-018)。位置と解析結果を
+  分けることで、同じファイルの別音声や旧版の解析結果を使わずに位置を引き継げる。
+- **保存期間** — 永続化の許可は求めない。位置は再生中から記録し、終了時の書き込みだけに頼らない
+  ([IndexedDB のトランザクション](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB))。
+  ブラウザによる削除や読み出し失敗は記録なしとして扱う。保存失敗でも今回の補正は維持する。
+- **Alternatives considered** — 全体の照合は再生前に全バイトを読むため採らない。名前だけの照合では
+  サイズや更新日時の違いを見落とす。
 
 ## R8. yt-dlp のファイル
 
@@ -230,6 +240,11 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   受けて splayer が描く。iPhone の全画面でだけ `showing` に切り替え、ブラウザに描かせる。
 - **Rationale**: 時刻の管理をブラウザに任せられ、通常の表示では操作部を避けた位置に同じ見た目で
   描ける。iPhone の全画面は映像だけを表示するため、独自の描画は見えない。
+- **同名の字幕** — 指定時に [FileList](https://developer.mozilla.org/en-US/docs/Web/API/FileList) の順で番号を
+  振り、同じ名前で読み込めた最大の番号を残す。希望言語がないときに使う読み込み成功順とは分ける。
+  選択中の字幕を置き換えたら、次の `cuechange` を待たず現在時刻の文を更新する。
+- **Alternatives considered** — 完了のたびに上書きする方式では、先に指定した大きなファイルが後から
+  修正版を消してしまう。全件の完了を待つ方式では再生中の追加が遅れる。
 
 ## R10. 全画面、メディアキー、フレーム送り
 
@@ -242,6 +257,14 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 - **フレーム送り**: フレームレートは、検証済みの `.info.json` の `fps`、Mediabunny で求めた値、1/30 秒の
   順に採用する。現在のフレームの時刻は `requestVideoFrameCallback` で得て、移動先はフレームの中央に
   する。境界を指定すると、丸め誤差で同じフレームに留まることがある。
+- **Decision** — 全画面の `Esc` と末尾の `,` は状態で分岐する。全画面の終了は
+  [fullscreenchange](https://developer.mozilla.org/en-US/docs/Web/API/Document/fullscreenchange_event) で確認し、
+  [Popover](https://base-ui.com/react/components/popover) と [Dialog](https://base-ui.com/react/components/dialog)
+  の開閉は独立に管理する。末尾の1フレーム戻しは一時停止に移る。
+- **Rationale** — ブラウザが先に全画面を終了しても、表示中の一覧は引き続き操作できる。末尾からの通常の
+  シークは自動再開するが、フレームを確認する人には移動先で止まる必要がある。
+- **Alternatives considered** — メニューから先に閉じる処理と、すべての移動を同じ再開処理に通す方法は
+  それぞれ US3-13 と US3-7 を満たさない。
 
 ## R11. 自動再生の拒否
 
@@ -251,8 +274,8 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 
 ## R12. 開いた後のオフライン動作と CSP
 
-- **Decision**: 遅延読み込み(動的 `import`)を使わず、Worker は本体に埋め込んで Blob から起動する。
-  フォントは端末のものを使う。Service Worker は使わない。
+- **Decision** — 動的 `import` を使わず、[Vite のインライン Worker](https://vite.dev/guide/features.html#web-workers)
+  で本体に埋め込み、Blob から起動する。フォントは端末のものを使う。Service Worker は使わない。
 - **Rationale**: 解析の中止は Worker の終了で行うため、中止のたびに新しい Worker を起動する。別ファイルに
   すると、切断後の起動が失敗し SC-005 に反する。埋め込んだ Worker は、3ブラウザとも切断後に起動できた
   (実測)。オフラインから開くことは対象外なので、Service Worker は不要である。
@@ -290,13 +313,28 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 - **キー操作との両立(実測)**: shadcn/ui のスライダーなどは、矢印キーを自分で処理する。ウィンドウの
   キャプチャ段階で先に受け取って伝播を止めると、値は変わらず、splayer のコマンドだけが動いた。設定画面の中だけは
   先に受け取らず、部品とブラウザに任せる(利用者の判断)。
-- **状態の管理**: 専用のライブラリは使わず、React の `useSyncExternalStore` で小さなストアを読む。
-  再生位置のように細かく変わる表示は、React を通さず直接更新する。
+- **状態の管理** — [useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore) で小さな
+  ストアを読む。変更がない間は同じスナップショットを返す。再生位置のように細かく変わる表示は直接更新する。
 - **型検査(実測)**: shadcn のひな型は TypeScript 6 を使うが、生成された部品は TypeScript 7.1 でも型検査を
   通った。ひな型の ESLint と Prettier は使わない。
 - **Alternatives considered**: 部品の土台を Radix にする(現在の shadcn の既定は Base UI)。Media Chrome などの
   既製の操作部(長押し、heatmap、キー操作が仕様と異なり、上書きが多くなる)。
 - **ライセンス**: Mediabunny は MPL-2.0 である。改変せずに使い、ライセンス表記を配信物に含める。
+
+## R14. 再生開始の条件と検証
+
+- **Decision** — セッションごとに再生開始を1か所で判断する。実際に解析する経路では、解析の完了と
+  動画データの読み込み完了の両方を待つ。この間は解析が先に終わっても FR-044 を適用する。オプトアウトで
+  待機を抜けるときは、すでに得た結果を保つ。詳細は [状態遷移](./data-model.md) に定める。
+- **Rationale** — 終了順が逆でも、通知、音量、開始位置、再生開始の回数が変わらない。以前のセッションの
+  完了通知を破棄すれば、切り替え後に前の字幕や補正が反映されることもない。
+- **Alternatives considered** — 解析の終了だけでキー操作を有効にすると、追加データを待つ間にシークが通る。
+  全経路で待つとキャッシュ利用時やオプトアウト時の開始を遅らせる。
+- **検証** — 解析と読み込みを任意の順に完了させる単体テストと、配信物を使う E2E に分ける。
+  SC-011 のキャッシュありは通常の Firefox プロジェクトで作った
+  [IndexedDB を含む保存状態](https://playwright.dev/docs/api/class-browsercontext#browser-context-storage-state)
+  を同じオリジンの機能無効プロジェクトに渡す。[Playwright の Firefox](https://playwright.dev/docs/browsers#firefox)
+  と通常版は検証記録で区別する。自動化できない操作は [手動の確認](./quickstart.md#手動の確認) に分ける。
 
 ## 出典
 
