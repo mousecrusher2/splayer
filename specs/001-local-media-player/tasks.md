@@ -57,7 +57,7 @@
 
 - [X] T010 [P] 実行中のデータの型を `src/session/types.ts` に書く。形は `data-model.md` の定義に従う: `Session`、`Candidate`、`AudioTrackInfo.index`、`AudioTrackInfo.codec`、`LoudnessState`、`Phase`、`HoldState`、`VideoData`、`SubtitleTrack`、`Storyboard`、`Notice`。状態は判別可能な union とし、ありえない組み合わせを作れないようにする
 - [X] T011 [P] 画面の文と部品の名前を `src/components/messages.ts` に書く。内容は `contracts/ui-operations.md` の「5. 表示する文」に従い、すべて日本語にする(FR-041)
-- [ ] T012 [P] 設定の読み書きを `src/storage/settings.ts` に実装し、`tests/unit/storage/settings.test.ts` で確かめる。初期値と検証は `data-model.md` の定義に従う: `Settings.version`、`Settings.volume`、`Settings.muted`、`Settings.rate`、`Settings.captionsOn`、`Settings.captionLang`、`Settings.analyzeLoudness`、`Settings.doubleTapSeconds`。保存できない環境でも例外を出さず、その場の値で動かす(FR-035)
+- [X] T012 [P] 設定の読み書きを `src/storage/settings.ts` に実装し、`tests/unit/storage/settings.test.ts` で確かめる。初期値と検証は `data-model.md` の定義に従う: `Settings.version`、`Settings.volume`、`Settings.muted`、`Settings.rate`、`Settings.captionsOn`、`Settings.captionLang`、`Settings.analyzeLoudness`、`Settings.doubleTapSeconds`。保存できない環境でも例外を出さず、その場の値で動かす(FR-035)
 - [ ] T013 [P] ファイルの種類の判別を `src/input/classify.ts` に実装し、`tests/unit/input/classify.test.ts` で確かめる。規則は `contracts/input-files.md` の「1. 種類の判別」に従う(FR-002)
 - [ ] T014 [P] テスト用メディアの生成を `tests/fixtures/generate.mjs` に書く(`pnpm fixtures`、出力は Git に含めない `tests/fixtures/generated/`)。まず、短い動画(画面と異なる縦横比のものを含む)、音声だけのファイル、再生できないファイル(ALAC の M4A と、壊れた MP4)を作る
 - [ ] T015 画面が読むストアを `src/session/store.ts` に作る。現在のセッション(ファイルを開いていなければ `null`)、設定、通知を持ち、`useSyncExternalStore` で読む。再生位置のように細かく変わる値は入れない(R13)(依存: T010、T012)
