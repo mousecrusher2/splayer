@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { formatRate } from '../../src/components/messages'
+import { analyzeOnce, replaceRecords } from './cache-support'
 import {
   gainFor,
   observePlayback,
@@ -88,6 +89,18 @@ for (const [name, channels] of [
     await expect(page.getByTestId('notice')).toHaveCount(0)
   })
 }
+
+test('SC-009: 24ビットの WAV も、同じ音の16ビットの WAV と同じ量だけ補正する', async ({ page }) => {
+  const [expected] = await analyzeOnce(page, media('loud-s16.wav'))
+  expect(expected?.lufs).toBeCloseTo(loudLufs, 1)
+  await replaceRecords(page, [])
+
+  const [actual] = await analyzeOnce(page, media('loud-s24.wav'))
+  // 16ビットの整数を小数にする計算が、ブラウザによってわずかに異なる。
+  expect(actual?.lufs).toBeCloseTo(expected?.lufs as number, 3)
+  expect(await volume(page)).toBeCloseTo(gainFor(loudLufs), 2)
+  await expect(page.getByTestId('notice')).toHaveCount(0)
+})
 
 test('US2-4、US2-5: シークと速度では補正量が変わらず、音量は補正後の音に掛かる', async ({ page }) => {
   await chooseFiles(page, media('loud.mp4'))

@@ -65,6 +65,38 @@ class Measurement {
   }
 }
 
+/** 24ビットの PCM を、下の桁に0を足して32ビットにする。値は変わらない。 */
+function widenPcm(chunk: EncodedAudioChunk): EncodedAudioChunk {
+  const narrow = new Uint8Array(chunk.byteLength)
+  chunk.copyTo(narrow)
+  const samples = Math.floor(narrow.length / 3)
+  const wide = new Uint8Array(samples * 4)
+  // リトルエンディアンなので、先頭の1バイトが最も下の桁になる。
+  for (let index = 0; index < samples; index += 1) {
+    wide[index * 4 + 1] = narrow[index * 3] as number
+    wide[index * 4 + 2] = narrow[index * 3 + 1] as number
+    wide[index * 4 + 3] = narrow[index * 3 + 2] as number
+  }
+  const { type, timestamp, duration } = chunk
+  return new EncodedAudioChunk({ type, timestamp, duration: duration ?? undefined, data: wide })
+}
+
+/** 復号器の設定と、復号器に渡す前の塊の変換。 */
+type Decoding = Readonly<{
+  config: AudioDecoderConfig
+  convert: (chunk: EncodedAudioChunk) => EncodedAudioChunk
+}>
+
+/**
+ * Chrome と Edge は、24ビットの PCM を復号した `AudioData` の `copyTo` で、タブごと落ちる(research.md の R2)。
+ * 32ビットとして復号して避ける。
+ */
+function decodingOf(config: AudioDecoderConfig): Decoding {
+  return config.codec === 'pcm-s24'
+    ? { config: { ...config, codec: 'pcm-s32' }, convert: widenPcm }
+    : { config, convert: (chunk) => chunk }
+}
+
 /** 減らない進み具合を、間隔を空けて知らせる。 */
 function progressReporter(duration: number, onProgress: (ratio: number) => void) {
   let reported = 0
@@ -82,7 +114,7 @@ function progressReporter(duration: number, onProgress: (ratio: number) => void)
 
 async function decodeAll(
   source: AudioSource,
-  config: AudioDecoderConfig,
+  { config, convert }: Decoding,
   measurement: Measurement,
   report: (seconds: number) => void,
 ): Promise<void> {
@@ -118,7 +150,7 @@ async function decodeAll(
         })
       }
       throwIfFailed()
-      decoder.decode(packet.toEncodedAudioChunk())
+      decoder.decode(convert(packet.toEncodedAudioChunk()))
       report(packet.timestamp)
     }
     throwIfFailed()
@@ -138,9 +170,11 @@ export async function analyze(
   const { codec } = source
   const measurement = new Measurement()
   try {
-    const config = await source.decoderConfig()
-    if (!config || !(await AudioDecoder.isConfigSupported(config)).supported) throw new UnsupportedAudio()
-    await decodeAll(source, config, measurement, progressReporter(await source.duration(), onProgress))
+    const original = await source.decoderConfig()
+    if (!original) throw new UnsupportedAudio()
+    const decoding = decodingOf(original)
+    if (!(await AudioDecoder.isConfigSupported(decoding.config)).supported) throw new UnsupportedAudio()
+    await decodeAll(source, decoding, measurement, progressReporter(await source.duration(), onProgress))
     return { type: 'done', lufs: measurement.result() }
   } catch (error) {
     return error instanceof UnsupportedAudio

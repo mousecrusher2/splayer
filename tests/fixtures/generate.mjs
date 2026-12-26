@@ -44,6 +44,7 @@ const vp9 = ['-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-
 const aac = ['-c:a', 'aac', '-b:a', '96k']
 const opus = ['-c:a', 'libopus', '-b:a', '64k']
 const ac3 = ['-c:a', 'ac3', '-b:a', '192k']
+const roundTo16 = ['-af', 'aformat=sample_fmts=s16']
 const faststart = ['-movflags', '+faststart']
 
 /** `tkhd` の有効フラグを、トラックの順に書き換える。ffmpeg では作れない組み合わせを作るため(research.md の R5)。 */
@@ -211,6 +212,9 @@ const recipes = {
     ...['-c:a', 'libmp3lame', '-b:a', '192k'],
   ],
   'loud.flac': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...['-c:a', 'flac']],
+  // 同じ音の、16ビットと24ビットの WAV(T160)。24ビットも、16ビットに丸めた後の値にする。
+  'loud-s16.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...roundTo16, '-c:a', 'pcm_s16le'],
+  'loud-s24.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...roundTo16, '-c:a', 'pcm_s24le'],
   'long.webm': [...longAudio, ...['-c:a', 'libopus', '-b:a', '96k', '-application', 'lowdelay']],
   // フレームレートの確認用。最後の 13 fps は、標準の値にない。
   'fps-23.976.webm': [

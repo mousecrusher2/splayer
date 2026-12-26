@@ -37,6 +37,7 @@ type Script = { formats: Format[]; supported?: boolean; failAt?: number }
 /** 塊を1つ渡されるたびに、台本のとおりの音声を1つ返す復号器。 */
 function stubDecoder({ formats, supported = true, failAt }: Script) {
   const configured: AudioDecoderConfig[] = []
+  const chunks: EncodedAudioChunk[] = []
   class FakeDecoder extends EventTarget {
     static isConfigSupported = async (config: AudioDecoderConfig) => ({ supported, config })
     state = 'unconfigured'
@@ -52,7 +53,8 @@ function stubDecoder({ formats, supported = true, failAt }: Script) {
       this.state = 'configured'
       configured.push(config)
     }
-    decode() {
+    decode(chunk: EncodedAudioChunk) {
+      chunks.push(chunk)
       if (this.#count === failAt) {
         this.state = 'closed'
         this.#init.error(new DOMException('broken', 'EncodingError'))
@@ -72,7 +74,28 @@ function stubDecoder({ formats, supported = true, failAt }: Script) {
     }
   }
   vi.stubGlobal('AudioDecoder', FakeDecoder)
-  return configured
+  return { configured, chunks }
+}
+
+/** 圧縮した音声の塊の代わり。 */
+class FakeChunk {
+  readonly type: EncodedAudioChunkType
+  readonly timestamp: number
+  readonly duration: number | null
+  readonly byteLength: number
+  readonly bytes: Uint8Array
+
+  constructor({ type, timestamp, duration, data }: EncodedAudioChunkInit) {
+    this.type = type
+    this.timestamp = timestamp
+    this.duration = duration ?? null
+    this.bytes = data as Uint8Array
+    this.byteLength = data.byteLength
+  }
+
+  copyTo(target: Uint8Array) {
+    target.set(this.bytes)
+  }
 }
 
 /** メタデータは、どの場合も 22.05 kHz の2チャンネルを名乗る。 */
@@ -110,6 +133,29 @@ describe('音声の解析', () => {
       expect(result.type).toBe('done')
       expect(result.type === 'done' && result.lufs).toBeCloseTo(-20, 1)
     }
+  })
+
+  it('24ビットの PCM は、値を変えずに32ビットに広げて復号する', async () => {
+    vi.stubGlobal('EncodedAudioChunk', FakeChunk)
+    const { configured, chunks } = stubDecoder({ formats: [{ sampleRate: 48000, channels: 2 }] })
+    const samples = [0, 1, -1, 0x123456, -0x123456, 0x7fffff, -0x800000, 256]
+    const data = Uint8Array.from(samples.flatMap((value) => [value, value >> 8, value >> 16]))
+    const chunk = new FakeChunk({ type: 'key', timestamp: 1000, duration: 500, data })
+    const result = await run(
+      source({
+        codec: 'pcm-s24',
+        decoderConfig: async () => ({ codec: 'pcm-s24', sampleRate: 48000, numberOfChannels: 2 }),
+        async *packets() {
+          yield { timestamp: 0, toEncodedAudioChunk: () => chunk as unknown as EncodedAudioChunk }
+        },
+      }),
+    )
+    expect(result.type).toBe('done')
+    expect(configured).toEqual([{ codec: 'pcm-s32', sampleRate: 48000, numberOfChannels: 2 }])
+    const [wide] = chunks as unknown as FakeChunk[]
+    expect(wide).toMatchObject({ type: 'key', timestamp: 1000, duration: 500 })
+    const values = new Int32Array(wide!.bytes.buffer)
+    expect([...values]).toEqual(samples.map((value) => value * 256))
   })
 
   it('進み具合を、減らさずに 0〜1 で知らせる', async () => {
