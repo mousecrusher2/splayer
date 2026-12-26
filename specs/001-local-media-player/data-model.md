@@ -53,6 +53,7 @@
 | `time` | number | 最後に再生していた時刻 |
 
 - 再生中は約5秒ごと、加えて一時停止、シーク、ページを離れるときに保存する。
+- 位置が末尾にあるときは、どの場合も保存しない。末尾を保存すると、次に開いたときに末尾から始まるためである。
 - 最後まで再生したら削除する。次は先頭から再生する。再生の途中のエラーでは削除しない。
 - 保存と読み出しの失敗は通知しない(ベストエフォート、FR-037)。
 
@@ -74,7 +75,23 @@
 | `data` | VideoData | yt-dlp のデータ |
 | `selectedSubtitle` | string \| null | この動画で利用者が選んだ字幕の `fileName`。選ぶまで `null`。同名の置き換えでも維持する |
 | `pendingData` | integer | このセッションで読み込み中の動画データのファイル数。初期値 0、負にはならない |
+| `nextInputOrder` | integer | 次に指定された動画データのファイルに割り当てる指定順。初期値 0 |
 | `phase` | Phase | 下記の状態のうち、`empty` を除くもの |
+
+### Candidate
+
+再生できるか確かめている途中の新しいメディア。同時に1つだけ持ち、現在のセッションとは別に保つ。
+
+| 項目 | 型 | 説明 |
+|------|----|------|
+| `file` | File | メディアファイル |
+| `video` | HTMLVideoElement | 確かめるための要素 |
+| `data` | VideoData | 受け入れる前に読み込めた動画データ |
+| `pendingData` | integer | 読み込み中の動画データのファイル数。`Session.pendingData` と同じ規則で増減する |
+| `nextInputOrder` | integer | `Session.nextInputOrder` と同じ |
+
+受け入れたら、5項目をそのまま新しい `Session` に移し、読み込み中のファイルの結果もそのセッションに反映する。
+再生できない場合と、別のメディアが指定された場合は、読み込み中のものを含めて破棄する。
 
 ### AudioTrackInfo
 
@@ -150,13 +167,18 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 
 | 項目 | 型 | 後から追加したとき |
 |------|----|--------------------|
-| `heatmap` | `{ start, end, value }[]` | `.info.json` ごと置き換える |
-| `chapters` | `{ start, end, title }[]` | `.info.json` ごと置き換える |
-| `fps` | number \| null | `.info.json` ごと置き換える。`Session.videoFps` が `null` のときだけ使う |
-| `storyboardLayouts` | `{ urls, columns, rows, fps }[]` | `.info.json` ごと置き換える |
+| `heatmap` | `{ start, end, value }[]` | `infoOrder` に従い、`.info.json` ごと置き換える |
+| `chapters` | `{ start, end, title }[]` | 同上 |
+| `fps` | number \| null | 同上。`Session.videoFps` が `null` のときだけ使う |
+| `storyboardLayouts` | `{ urls, columns, rows, fps }[]` | 同上 |
+| `infoOrder` | integer \| null | 使っている `.info.json` の指定順。なければ `null`。これより大きい指定順の `.info.json` を読み込めたときだけ置き換える |
 | `subtitles` | SubtitleTrack[] | `fileName` ごとに、読み込みに成功したうち `inputOrder` が最大の1件を残す |
 | `thumbnail` | `{ blob, width, height } \| null` | 解像度の高いほうを使う |
 | `storyboard` | Storyboard \| null | 1場面の画素数が多いほうを使う(比べ方は `contracts/input-files.md`) |
+
+**指定順**: 動画データのファイルには、種類によらず、読み込みを始める前に `nextInputOrder` から通し番号を割り当てる。
+同じ指定の中ではファイル一覧の順とする。「後から指定したもの」はこの番号の大きいものを指し、読み込みの完了順には
+よらない。読み取れなかったファイルは、読み込み済みのデータを置き換えない。
 
 **検証**: `start` は 0 以上、`end` は `start` より大きいこと、`value` は 0〜1 とする。不正な区間は
 その区間だけを捨てる。メディアの長さを超える部分は表示しない。
@@ -169,9 +191,9 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 | `lang` | string \| null | ファイル名から得た言語。なければファイル内の指定 |
 | `cues` | `{ start, end, text }[]` | 開始時刻の順。書式の指定は含まない |
 | `order` | integer | この名前の字幕を最初に読み込めた順番。0始まり。同名の置き換えで維持する |
-| `inputOrder` | integer | セッション内の指定順。0から単調に増え、同じ指定ではファイル一覧の順に割り当てる |
+| `inputOrder` | integer | このファイルの指定順([VideoData](#videodata) の「指定順」) |
 
-`inputOrder` は読み込み開始前に決める。読み込めたときに同名の項目がなければ追加し、あればより大きい
+読み込めたときに同名の項目がなければ追加し、あればより大きい
 `inputOrder` の結果だけを反映する。失敗した指定は既存項目を消さない。完了順が逆でも最後に指定して
 読み込めた字幕が残る(FR-024、FR-027)。置き換えでは `Session.selectedSubtitle`、`Settings.captionsOn`、
 `Settings.captionLang` を書き換えない。表示中の字幕なら現在位置の文を直ちに更新する。
@@ -189,9 +211,10 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 
 | 項目 | 型 | 説明 |
 |------|----|------|
-| `sheets` | `{ blob, start, duration, url }[]` | 複数の場面が並ぶ画像 |
+| `sheets` | `{ blob, start, duration, url, width, height }[]` | 複数の場面が並ぶ画像。`width` と `height` は画像の画素数 |
 | `columns`、`rows` | integer \| null | 1枚に並ぶ列数と行数。決まらなければ `null` |
 | `frameDuration` | number \| null | 1場面の長さ。決まらなければ `null` |
+| `inputOrder` | integer | このファイルの指定順([VideoData](#videodata) の「指定順」) |
 
 `null` の項目がある間は、画像を表示しない。
 

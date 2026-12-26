@@ -35,7 +35,7 @@
 **Purpose**: ビルド、テスト、配信の確認が、中身のない画面で一通り動く状態にする
 
 - [ ] T001 `package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`.gitignore`、`index.html` を作る。依存は `plan.md` の Technical Context と R13 のとおりに一度に導入し、`oxc-transform-react` は1つの版に固定する。字幕の単体テストで `DOMParser` を使うため、`jsdom` も devDependency に加える。`pnpm-workspace.yaml` の `allowBuilds` と Git に含めないものは `contracts/deployment.md` に、コマンド(`dev` `build` `build:wasm` `fixtures` `check` `test` `test:e2e`)は同文書と `quickstart.md` に従う。`index.html` は `lang="ja"` とする
-- [ ] T002 `tsconfig.json`(strict、`@/*` は `src/*`)と `vite.config.ts` を作る。`vite.config.ts` では、React Compiler(`logDiagnostics` を有効)、Tailwind、Vitest、ライセンス一覧の出力(`build.license`)を設定し、`vite preview` が `public/_headers` を読んで同じ応答ヘッダーを付けるようにする(依存: T001)
+- [ ] T002 `tsconfig.json`(strict、`@/*` は `src/*`)と `vite.config.ts` を作る。`vite.config.ts` では、React Compiler(`logDiagnostics` を有効)、Tailwind、Vitest(T009 の時点ではテストが1件もないため、`passWithNoTests` を有効)、ライセンス一覧の出力(`build.license`)を設定し、`vite preview` が `public/_headers` を読んで同じ応答ヘッダーを付けるようにする(依存: T001)
 - [ ] T003 [P] 整形と静的検査の設定を `biome.json` に書く。`src/components/ui/` と生成物は対象から外す
 - [ ] T004 [P] `rust-toolchain.toml`、`Cargo.toml`、`Cargo.lock`、`.cargo/config.toml`(`wasm32-unknown-unknown` で `simd128` を有効)、`crates/loudness/Cargo.toml`、`crates/loudness/src/lib.rs`(空の公開関数だけ)を作り、`wasm-pack` で `crates/loudness/pkg/` に出力できるようにする
 - [ ] T005 [P] `cloudflare.config.ts` を `contracts/deployment.md` の「設定」の2項目だけで作る。`entrypoint` は書かない
@@ -54,15 +54,15 @@
 
 **⚠️ CRITICAL**: この Phase が終わるまで、どのストーリーにも着手しない
 
-- [ ] T010 [P] 実行中のデータの型を `src/session/types.ts` に書く。形は `data-model.md` の定義に従う: `Session`、`AudioTrackInfo.index`、`AudioTrackInfo.codec`、`LoudnessState`、`Phase`、`HoldState`、`VideoData`、`SubtitleTrack`、`Storyboard`、`Notice`。状態は判別可能な union とし、ありえない組み合わせを作れないようにする
+- [ ] T010 [P] 実行中のデータの型を `src/session/types.ts` に書く。形は `data-model.md` の定義に従う: `Session`、`Candidate`、`AudioTrackInfo.index`、`AudioTrackInfo.codec`、`LoudnessState`、`Phase`、`HoldState`、`VideoData`、`SubtitleTrack`、`Storyboard`、`Notice`。状態は判別可能な union とし、ありえない組み合わせを作れないようにする
 - [ ] T011 [P] 画面の文とボタンの名前を `src/components/messages.ts` に書く。文は `contracts/ui-operations.md` の「5. 表示する文」に従い、すべて日本語にする(FR-041)
 - [ ] T012 [P] 設定の読み書きを `src/storage/settings.ts` に実装し、`tests/unit/storage/settings.test.ts` で確かめる。初期値と検証は `data-model.md` の定義に従う: `Settings.version`、`Settings.volume`、`Settings.muted`、`Settings.rate`、`Settings.captionsOn`、`Settings.captionLang`、`Settings.analyzeLoudness`、`Settings.doubleTapSeconds`。保存できない環境でも例外を出さず、その場の値で動かす(FR-035)
 - [ ] T013 [P] ファイルの種類の判別を `src/input/classify.ts` に実装し、`tests/unit/input/classify.test.ts` で確かめる。規則は `contracts/input-files.md` の「1. 種類の判別」に従う(FR-002)
 - [ ] T014 [P] テスト用メディアの生成を `tests/fixtures/generate.mjs` に書く(`pnpm fixtures`、出力は Git に含めない `tests/fixtures/generated/`)。まず、短い動画(画面と異なる縦横比のものを含む)、音声だけのファイル、再生できないファイル(ALAC の M4A と、壊れた MP4)を作る
 - [ ] T015 画面が読むストアを `src/session/store.ts` に作る。現在のセッション(ファイルを開いていなければ `null`)、設定、通知を持ち、`useSyncExternalStore` で読む。再生位置のように細かく変わる値は入れない(R13)(依存: T010、T012)
-- [ ] T016 動画データの統合を `src/metadata/video-data.ts` に実装し、`tests/unit/metadata/video-data.test.ts` で確かめる。後から追加したときの扱いは `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`、`VideoData.subtitles`、`VideoData.thumbnail`、`VideoData.storyboard`。同名の字幕は `data-model.md` の `SubtitleTrack.fileName`、`SubtitleTrack.inputOrder`、`SubtitleTrack.order` に従って1件にまとめる。テストでは、A、B の順に指定して B、A の順に読み込めた場合に B が残ること(US6-8)、B だけが失敗した場合に A が残ること、置き換えても `order` が変わらないこと、拡張子や大文字と小文字の違う名前を別の字幕として扱うことも確かめる(FR-024)(依存: T010)
+- [ ] T016 動画データの統合を `src/metadata/video-data.ts` に実装し、`tests/unit/metadata/video-data.test.ts` で確かめる。後から追加したときの扱いは `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`、`VideoData.infoOrder`、`VideoData.subtitles`、`VideoData.thumbnail`、`VideoData.storyboard`。ストーリーボードの比較には `data-model.md` の `Storyboard.sheets`、`Storyboard.columns`、`Storyboard.rows`、`Storyboard.inputOrder` を使う。同名の字幕は `data-model.md` の `SubtitleTrack.fileName`、`SubtitleTrack.inputOrder`、`SubtitleTrack.order` に従って1件にまとめる。テストでは、A、B の順に指定して B、A の順に読み込めた場合に B が残ること(US6-8)、B だけが失敗した場合に A が残ること、置き換えても `order` が変わらないこと、拡張子や大文字と小文字の違う名前を別の字幕として扱うこと、`.info.json` を2つ続けて指定して逆の順に読み込めた場合に後から指定したほうが残ること、配置の決まらないストーリーボードどうしでは後から指定したほうを使うことも確かめる(FR-024)(依存: T010)
 - [ ] T017 通知を `src/session/notices.ts` と `src/components/Notices.tsx` に実装する。項目は `data-model.md` の定義に従う: `Notice.kind`、`Notice.message`、`Notice.detail`。Toast で表示し、一定時間で自動的に消す(依存: T010、T011、T015)
-- [ ] T018 動画データの読み込みを `src/metadata/load-data.ts` に実装する。種類ごとの読み取り処理を `src/metadata/readers.ts` の表から選び、読み取り処理そのものは US5〜US7 で表に加える。読み込みを始める前に、ファイル一覧の順で `data-model.md` の `SubtitleTrack.inputOrder` を割り当てる。読み込み中の数は `data-model.md` の `Session.pendingData` と「読み込みの完了」に従って増減し、結果は指定先のセッションにだけ反映する。読み取れないファイルは名前を示して通知し、残りは使う(FR-027)。`tests/unit/metadata/load-data.test.ts` で、完了の順を変えられる仮の読み取り処理を使い、件数が各ファイルにつき1回だけ減ること、破棄したセッションの結果と通知が捨てられることを確かめる(依存: T016、T017)
+- [ ] T018 動画データの読み込みを `src/metadata/load-data.ts` に実装する。種類ごとの読み取り処理を `src/metadata/readers.ts` の表から選び、読み取り処理そのものは US5〜US7 で表に加える。読み込みを始める前に、種類によらずすべてのファイルに、`data-model.md` の `Session.nextInputOrder` と「指定順」に従って指定順を割り当て、結果に添えて統合に渡す(字幕では `data-model.md` の `SubtitleTrack.inputOrder` になる)。読み込み中の数は `data-model.md` の `Session.pendingData` と「読み込みの完了」に従って増減し、結果は指定先のセッションにだけ反映する。読み取れないファイルは名前を示して通知し、残りは使う(FR-027)。`tests/unit/metadata/load-data.test.ts` で、完了の順を変えられる仮の読み取り処理を使い、件数が各ファイルにつき1回だけ減ること、破棄したセッションと候補の結果と通知が捨てられること、候補に読み込み中だったファイルの結果が受け入れ後のセッションに反映されること、`.info.json` の完了の順が逆でも後から指定したほうが残ることを確かめる(依存: T016、T017)
 - [ ] T019 E2E テストの共通処理を `tests/e2e/support.ts` に書く。ファイルの指定(選択とドロップ。同じ名前のファイルを複数含められるもの)、再生状態の読み取り、操作部の表示の判定、指定した名前のファイルの読み取りだけを遅らせる仕組み(`addInitScript` で `Blob` の読み取りを差し替える)を用意する。すべてのテストで、CSP の違反、外部への通信、ファイルの指定によって生じる HTTP リクエスト、捕まえていない例外が1件でもあれば失敗にする(FR-004、`contracts/deployment.md`)(依存: T011、T014)
 
 **Checkpoint**: 土台が揃い、ストーリーに着手できる
@@ -82,7 +82,7 @@
 - [ ] T022 [P] [US1] 状態の遷移の単体テストを `tests/unit/session/phase.test.ts` に書く。`data-model.md` の「Phase の遷移」の全経路と、許されない遷移を対象にする。末尾で `pause`、`ended` の順に届いた場合に `ended` になること、一時停止中に末尾へシークした場合に `paused` のままになることを含める
 - [ ] T023 [P] [US1] 再生と切り替えの E2E テストを `tests/e2e/us1-playback.spec.ts` に書く。対象は US1-1、US1-2、US1-7、US1-8、US1-11、US1-14(シークバー)、指定の扱いの通知(複数の動画、メディアなし)、対象外のファイルの無視、再生の途中のエラーで通知が出てファイルを開いていない状態に戻ること(FR-005)、全画面で途中のエラーが起きた後にボタンで全画面を終えられることとする。途中のエラーは、`<video>` に `error` イベントを送って再現する
 - [ ] T024 [P] [US1] 操作部の E2E テストを `tests/e2e/us1-controls.spec.ts` に書く。対象は US1-3〜US1-6、速度の一覧を開いている間は操作部が消えないこと(FR-009)、全画面のままの速度の変更(FR-040)とする
-- [ ] T025 [P] [US1] 引き継ぎと自動再生の拒否の E2E テストを `tests/e2e/us1-resume.spec.ts` に書く。対象は US1-9(字幕の言語を除く)、US1-10、US1-12 と、FileId の4条件を1つずつ変えると位置が使われず、照合範囲の外だけの違いでは使われること(FR-037)とする。Playwright の操作は利用者の操作とみなされ、ブラウザの設定を変えても自動再生が拒否されない(3ブラウザで実測)ため、`addInitScript` で最初の `play()` だけを `NotAllowedError` にして再現する
+- [ ] T025 [P] [US1] 引き継ぎと自動再生の拒否の E2E テストを `tests/e2e/us1-resume.spec.ts` に書く。対象は US1-9(字幕の言語を除く)、US1-10、US1-12 と、最後まで再生してからページを閉じたファイルが次は先頭から始まること、FileId の4条件を1つずつ変えると位置が使われず、照合範囲の外だけの違いでは使われること(FR-037)とする。Playwright の操作は利用者の操作とみなされ、ブラウザの設定を変えても自動再生が拒否されない(3ブラウザで実測)ため、`addInitScript` で最初の `play()` だけを `NotAllowedError` にして再現する
 
 ### Implementation for User Story 1
 
@@ -94,17 +94,17 @@
 - [ ] T031 [P] [US1] 音量の適用を `src/playback/volume.ts` に実装する。「利用者の音量 × 補正の倍率」とミュートを要素に設定する。補正の倍率は、US2 が渡すまで 1 とする(FR-013)
 - [ ] T032 [P] [US1] 全画面を `src/playback/fullscreen.ts` に実装する。R10 のとおり、対象はページ全体とし、使えない環境では `webkitEnterFullscreen` を使う(FR-008)。表示状態は `fullscreenchange` に合わせ、ブラウザが先に全画面を終えても、開いているメニューや一覧には触れない
 - [ ] T033 [P] [US1] 操作部の表示と消去を `src/controls/auto-hide.ts` に実装する。条件は `contracts/ui-operations.md` の「4. 操作部」に従う(FR-009)
-- [ ] T034 [US1] 再生位置の保存を `src/storage/positions.ts` に、記録するタイミングの制御を `src/playback/position-tracker.ts` に実装する。項目と規則は `data-model.md` の定義に従う: `PositionRecord.key`、`PositionRecord.time`(FR-037)(依存: T026、T028)
+- [ ] T034 [US1] 再生位置の保存を `src/storage/positions.ts` に、記録するタイミングの制御を `src/playback/position-tracker.ts` に実装する。項目と規則は `data-model.md` の定義に従う: `PositionRecord.key`、`PositionRecord.time`。位置が末尾にあるときに保存しない規則は、一時停止とページを離れるときにも守る(FR-037)(依存: T026、T028)
 - [ ] T035 [US1] `<video>` のイベントを状態の遷移につなぐ処理を `src/session/media-events.ts` に実装する。`pause` を受けた時点で `video.ended` なら `paused` に移さない。受け入れた後の `error` と、拒否と中断以外の `play()` の失敗は、`data-model.md` の「メディアのエラー」に従う(FR-005、FR-042)(依存: T029)
 - [ ] T036 [US1] 再生の開始を `src/session/start.ts` に実装する。位置、速度、音量を設定してから、初回の `play()` を1回だけ呼ぶ。拒否されたら準備済みのまま待ち、再生ボタンか再生の操作で `play()` だけを呼ぶ(R11、FR-003)(依存: T031、T034、T035)
-- [ ] T037 [US1] ファイルを開く手順を `src/session/open-files.ts` に実装する。判別、検証、候補の読み込みの順に進め、受け入れたらセッションを丸ごと入れ替え、拒否なら元のセッションに触れない(FR-005、FR-028)。各項目は `data-model.md` の定義に従う: `Session.file`、`Session.video`、`Session.fileId`、`Session.data`。候補の読み込みの途中で次の指定が来たときの扱いは `contracts/input-files.md` の「2. 指定の扱い」に従い、候補への指定と途中で追加された指定の順を保って引き継ぐ(依存: T027、T030、T036)
+- [ ] T037 [US1] ファイルを開く手順を `src/session/open-files.ts` に実装する。判別、検証、候補の読み込みの順に進め、受け入れたらセッションを丸ごと入れ替え、拒否なら元のセッションに触れない(FR-005、FR-028)。各項目は `data-model.md` の定義に従う: `Session.file`、`Session.video`、`Session.fileId`、`Session.data`、`Candidate.file`、`Candidate.video`、`Candidate.data`、`Candidate.pendingData`、`Candidate.nextInputOrder`。候補の読み込みの途中で次の指定が来たときの扱いは `contracts/input-files.md` の「2. 指定の扱い」に、受け入れたときの引き継ぎは `data-model.md` の「Candidate」に従う(依存: T027、T030、T036)
 - [ ] T038 [US1] コマンドを `src/controls/commands.ts` に作る。このストーリーでは `togglePlay` `pause` `seekTo` `setRate` `setVolume` `toggleMute` `toggleCaptions` `toggleFullscreen` `exitFullscreen` を実装する。メディアを開いていないとき、再生ボタンの表示中、末尾で止まっているときの扱いと、シーク先の範囲は `contracts/ui-operations.md` の「1. コマンド」に従う。`ended` からのシークでは `play()` を呼んで再開する。`toggleCaptions` は設定を切り替えるだけとし、表示は US6 で加える(FR-042)(依存: T036、T032)
 - [ ] T039 [US1] 映像の表示領域を `src/components/VideoSurface.tsx` に実装する。セッションの `<video>` を配置し、操作部の有無で映像の位置と大きさを変えない(依存: T037)
 - [ ] T040 [US1] ファイルを開いていない画面とファイル選択を `src/components/EmptyState.tsx` に、ドラッグ&ドロップを `src/components/DropTarget.tsx` に実装する。どちらも複数のファイルを受け付け、再生中にも別のファイルを指定できるようにする(FR-001、FR-026)(依存: T037)
 - [ ] T041 [US1] シークバーを `src/components/SeekBar.tsx` に自作する。クリック、タップ、ドラッグでシークし、指した位置の時刻を表示する。再生位置は React を通さず直接更新する(依存: T038)
 - [ ] T042 [US1] 音量とミュートの部品を `src/components/VolumeControl.tsx` に、速度の一覧を `src/components/RateMenu.tsx` に実装する。閉じたときに、開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T038)
 - [ ] T043 [US1] 操作部を `src/components/ControlBar.tsx` に組み立てる。FR-006 の操作と、現在位置、全体の長さを並べる。ボタンはマウスやタップで押してもフォーカスを移さない。ファイルを開いていない画面での表示は `contracts/ui-operations.md` の「4. 操作部」に従う(FR-007)(依存: T041、T042、T033)
-- [ ] T044 [US1] `src/components/StartButton.tsx`(自動再生が拒否されたときの再生ボタン)を作り、`src/components/App.tsx` にこのストーリーの部品と通知を組み込む。テスト T020〜T025 が3ブラウザで通ることを確かめる(依存: T039、T040、T043)
+- [ ] T044 [US1] `src/components/StartButton.tsx`(自動再生が拒否されたときの再生ボタン)を作り、`src/components/App.tsx` にこのストーリーの部品と通知を組み込む。テスト T020〜T025 が3ブラウザで通ることを確かめる(依存: T020、T021、T022、T023、T024、T025、T039、T040、T043)
 
 **Checkpoint**: ファイルを再生するだけのプレーヤーとして使える。US1-13(字幕付きの動画の再生中に非対応の動画を指定)は、字幕が要るため US6 で確かめる。US1-9 のうち字幕の言語の引き継ぎも US6 で、US1-14 のうち `←` は US3 で確かめる
 
@@ -149,7 +149,7 @@
 - [ ] T070 [US2] `preparing` の間に受け付けないコマンドの扱いを `src/controls/commands.ts` に加える。`contracts/ui-operations.md` の「1. コマンド」に従い、解析が終わって動画データだけを待つ間も同じ扱いにする。無視した操作を、再生開始後に実行しない(FR-044)(依存: T069)
 - [ ] T071 [US2] 解析の進み具合を `src/components/AnalysisProgress.tsx` に実装し、`src/components/VideoSurface.tsx` に重ねる(FR-015)(依存: T069)
 - [ ] T072 [US2] 設定画面を `src/components/SettingsPanel.tsx` に作り、ラウドネスの解析のオプトアウトを置いて、`src/components/ControlBar.tsx` から開けるようにする。普通の部品として実装し、キーボードでも操作できるようにする(FR-038)(依存: T069)
-- [ ] T073 [US2] テスト T048〜T057 が通ることを確かめる。続けて、30分の Opus のファイルが最後まで解析され、補正されて再生されることを `tests/e2e/us2-long-file.spec.ts` で3ブラウザについて確かめ、所要時間を記録する。Chrome では解析中のメモリの使用量も記録し、ファイルや復号した音声の全体(30分で約 690 MB)を載せていないことを確かめる(FR-039、SC-010)(依存: T054、T055、T056、T057、T070、T071、T072)
+- [ ] T073 [US2] テスト T048〜T057 が通ることを確かめる。続けて、30分の Opus のファイルが最後まで解析され、補正されて再生されることを `tests/e2e/us2-long-file.spec.ts` で3ブラウザについて確かめ、所要時間を記録する。Chrome では解析中のメモリの使用量も記録し、ファイルや復号した音声の全体(30分で約 690 MB)を載せていないことを確かめる(FR-039、SC-010)(依存: T048、T049、T050、T051、T052、T053、T054、T055、T056、T057、T070、T071、T072)
 - [ ] T074 [US2] 利用者に、30分の Opus のファイルを Chrome と Edge で初めて開いてもらい、待ち時間が気にならないか確かめてもらう。気になる場合は、結果が変わらない改善だけを行う。結果を `specs/001-local-media-player/quickstart.md` の「待ち時間」の表に書く(依存: T073)
 
 **Checkpoint**: 補正された音量で聴ける。US2-7(オプトアウト中のキャッシュの利用)は US4 で、US2-10(解析中の字幕と heatmap の追加)と US2-13 の残りは US3 と US6 で確かめる
@@ -167,7 +167,7 @@
 - [ ] T075 [P] [US3] フレーム番号を焼き込んだ動画を `tests/fixtures/generate.mjs` に加える。23.976 fps の30分の WebM、29.97 fps の MP4、60 fps の WebM、映像の開始が 12 ms ずれた MP4 とする。番号は、画面を縦に区切った白黒の帯の2進数で表す。Firefox が復号できるよう、映像の高さは 64 px 以上にする(R10)
 - [ ] T076 [P] [US3] キーの割り当ての単体テストを `tests/unit/controls/keyboard.test.ts` に書く。FR-019 の表の全行に加え、大文字と小文字、修飾キー、押しっぱなし、配列によらない `<` `>` `?`、Mac のチャプター移動、全画面かどうかによる `Esc` の違いを対象にする
 - [ ] T077 [P] [US3] フレーム送りの単体テストを `tests/unit/playback/frame-step.test.ts` に書く。R10 の、フレームレートの採用順、番号の求め方(`mediaTime` がフレームの開始の場合とシーク先の場合)、移動先がフレームの中央になること、一時停止したときに揃える位置、動画本体から求められない場合の移動量を確かめる
-- [ ] T078 [P] [US3] キー操作の E2E テストを `tests/e2e/us3-keyboard.spec.ts` に書く。対象は FR-019 の表のうちメディアキーとフレーム送りを除く全行、US3-1、US3-2、US3-5、US3-6、US3-8、US3-12、設定画面の中にフォーカスがある場合、フォーカスを失ったときの長押しの終了、長押し中に末尾へ達した場合、長押し中の `k` と `>`、末尾での長押し、末尾で止まった後の `←`(US1-14)、一時停止中に末尾へ移動した後の `←` とする。解析中の `Space` の長押しが効かず、解析中に押し始めた長押しを再生開始後に離しても一時停止しないこと(US2-13)も確かめる。チャプターの移動は US5 で加える
+- [ ] T078 [P] [US3] キー操作の E2E テストを `tests/e2e/us3-keyboard.spec.ts` に書く。対象は FR-019 の表のうちメディアキーとフレーム送りを除く全行、US3-1、US3-2、US3-5、US3-6、US3-8、US3-12、設定画面の中にフォーカスがある場合、フォーカスを失ったときの長押しの終了、長押し中に末尾へ達した場合、長押し中の `k` と `>`、末尾での長押し、先頭と末尾を超えるシークが先頭と末尾で止まること、末尾で止まった後の `←`(US1-14)、一時停止中に末尾へ移動した後の `←` とする。解析中の `Space` の長押しが効かず、解析中に押し始めた長押しを再生開始後に離しても一時停止しないこと(US2-13)も確かめる。チャプターの移動は US5 で加える
 - [ ] T079 [P] [US3] 全画面と `Esc` の E2E テストを `tests/e2e/us3-escape.spec.ts` に書く。速度のメニューとキー操作の一覧のそれぞれで US3-13 を確かめる。全画面でないときは1回で閉じること、画面にキーが届く前にブラウザが全画面を終えた場合(`document.exitFullscreen()` で再現)もメニューや一覧が開いたままであることを含める。字幕のメニューは US6 で加える
 - [ ] T080 [US3] フレーム送りの E2E テストを `tests/e2e/us3-frame-step.spec.ts` に書く。T075 の素材で、末尾からの `,`、シークの後と一時停止の後の `,` と `.` を続けて押し、画面のスクリーンショットから番号を読んで、毎回ちょうど1フレーム動くことを確かめる(US3-7)。23.976 fps の素材では、整数の 24 fps で数えると誤差が半フレームになる 20.9 秒の付近と、終わり近くを含める。末尾で `,` を押した後は一時停止のままになること(FR-042)と、音声だけのファイルでは何も起こらないことも確かめる。整数の `fps` を持つ `.info.json` を加えた場合は、US5 で確かめる(依存: T075)
 - [ ] T081 [P] [US3] マウスとタッチの E2E テストを `tests/e2e/us3-pointer.spec.ts` に書く。対象は FR-021 の表の映像の表示領域とシークバーの各行、US3-3、US3-4、US3-9〜US3-11、一時停止中の長押し、解析中のクリックと長押し(US2-13)とする。タッチは、Chrome と Edge では CDP の `Input.dispatchTouchEvent`、Firefox では合成した PointerEvent で行う
@@ -183,7 +183,7 @@
 - [ ] T088 [US3] メディアキーを `src/playback/media-session.ts` に実装する。`stop` は一時停止とする(R10)(依存: T085)
 - [ ] T089 [US3] キー操作の一覧を `src/components/KeyHelpDialog.tsx` に実装する。内容は T086 の割り当ての表から作り、二重に書かない(依存: T086)
 - [ ] T090 [P] [US3] ダブルタップで移動する秒数の設定を `src/components/SettingsPanel.tsx` に加える。範囲は `data-model.md` の `Settings.doubleTapSeconds` に従い、マウスとタッチで増減できるようにする(FR-030)
-- [ ] T091 [US3] キー操作、メディアキー、キー操作の一覧を `src/components/App.tsx` に組み込み、テスト T076〜T081 が3ブラウザで通ることを確かめる(依存: T080、T084、T087、T088、T089、T090)
+- [ ] T091 [US3] キー操作、メディアキー、キー操作の一覧を `src/components/App.tsx` に組み込み、テスト T076〜T081 が3ブラウザで通ることを確かめる(依存: T076、T077、T078、T079、T080、T081、T084、T087、T088、T089、T090)
 - [ ] T092 [US3] Windows の Chrome と Edge でメディアキーが効く条件を確かめ、使えない操作と理由を `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に確定させる(FR-034、SC-004)(依存: T091)
 
 **Checkpoint**: 画面の操作部に触れずに、YouTube と同じ操作で使える
@@ -223,12 +223,12 @@
 - [ ] T099 [P] [US5] `.info.json` と `.mhtml` の見本を `tests/fixtures/ytdlp/` に手で書く。FR-025 で表示しない項目、`null` の項目、不正な区間、ストーリーボードの間隔になった `fps`、整数の `fps`、各場面を色で見分けられる画像を含める。YouTube から取得したものは入れない
 - [ ] T100 [US5] `.info.json` の読み取りの単体テストを `tests/unit/metadata/info-json.test.ts` に書く。`contracts/input-files.md` の「3. `.info.json`」を対象にする(依存: T099)
 - [ ] T101 [US5] ストーリーボードの単体テストを `tests/unit/metadata/storyboard.test.ts` に書く。`contracts/input-files.md` の「5. ストーリーボード」の、配置の決め方の全段階、複数ある場合の選び方、時刻から場面を求める計算を対象にする(依存: T099)
-- [ ] T102 [US5] 移動の E2E テストを `tests/e2e/us5-navigation.spec.ts` に書く。対象は US5-1〜US5-6、チャプターを移動するキー(開始から3秒未満と3秒以上での前への移動を含む)、末尾で止まった後のチャプターの移動で再生が再開すること、メディアの長さを超えるデータ、`.info.json` を後から加えたときのストーリーボード、整数の `fps` を加えてもフレーム送りが変わらないこと(R10)とする(依存: T099)
+- [ ] T102 [US5] 移動の E2E テストを `tests/e2e/us5-navigation.spec.ts` に書く。対象は US5-1〜US5-6、チャプターを移動するキー(開始から3秒未満と3秒以上での前への移動を含む)、末尾で止まった後のチャプターの移動で再生が再開すること、全画面でチャプターの一覧を開いたときの `Esc` が1回目は全画面だけを終え、2回目で一覧を閉じること(FR-019)、メディアの長さを超えるデータ、`.info.json` を後から加えたときのストーリーボード、整数の `fps` を加えてもフレーム送りが変わらないこと(R10)とする(依存: T099)
 
 ### Implementation for User Story 5
 
 - [ ] T103 [P] [US5] `.info.json` の読み取りを `src/metadata/info-json.ts` に実装し、使わない項目は読み捨てる(FR-025)。検証は `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`
-- [ ] T104 [P] [US5] ストーリーボードの読み取りと、時刻から場面を求める計算を `src/metadata/storyboard.ts` に実装する。項目は `data-model.md` の定義に従う: `Storyboard.sheets`、`Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration`(FR-031)
+- [ ] T104 [P] [US5] ストーリーボードの読み取りと、時刻から場面を求める計算を `src/metadata/storyboard.ts` に実装する。項目は `data-model.md` の定義に従う: `Storyboard.sheets`、`Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration`、`Storyboard.inputOrder`(FR-031)
 - [ ] T105 [US5] T103 と T104 の読み取りを `src/metadata/readers.ts` に加える(FR-023)(依存: T103、T104)
 - [ ] T106 [US5] `src/controls/commands.ts` の `chapter(±1)` を実装する。移動先は `contracts/ui-operations.md` の「1. コマンド」に従う。キーの割り当ては US3 にある(依存: T103)
 - [ ] T107 [P] [US5] heatmap のグラフを `src/components/Heatmap.tsx` に実装する。横位置はシークバーと同じ「時刻 ÷ 全体の長さ」とする(FR-024)
@@ -334,7 +334,7 @@ Setup ─▶ Foundational ─▶ US1 ─┬─▶ US2 ─┬─▶ US4
 | US2 | US1 | 再生の開始と音量の適用に加える |
 | US3 | US1 | コマンドに加える。T090 は、US2 の設定画面(T072)が要る。US3 を先に進めるなら T072 の枠を先に作る。`Session.videoFps` は US2 の T069 が設定し、それまでは `null` のままで、`,` と `.` は 1/30 秒動く。そのため T080 と、T078 と T081 の解析中の操作は、US2 の後に確かめる |
 | US4 | US2 | 保存するのは US2 の解析結果 |
-| US5 | US1 | チャプターを移動するキーと、整数の `fps` を加えたフレーム送りの確認だけは、US3 が要る |
+| US5 | US1 | チャプターを移動するキー、一覧を開いたときの `Esc`、整数の `fps` を加えたフレーム送りの確認だけは、US3 が要る |
 | US6 | US1 | `c` キーと `Esc` の確認は US3、T116 は US2 と US5 も要る |
 | US7 | US1 | 解析を待つ間の表示は US2 が、詳細情報を表示しないことの確認は US5 の T103 があるときに確かめる |
 
@@ -366,9 +366,14 @@ Setup ─▶ Foundational ─▶ US1 ─┬─▶ US2 ─┬─▶ US4
 | ファイル | タスク |
 |----------|--------|
 | `src/controls/commands.ts` | T038、T070、T085、T106、T124 |
+| `src/components/App.tsx` | T009、T044、T091 |
 | `src/components/VideoSurface.tsx` | T039、T071、T087、T125、T130 |
 | `src/components/ControlBar.tsx` | T043、T072、T110、T126 |
+| `src/components/SeekBar.tsx` | T041、T110 |
 | `src/components/SettingsPanel.tsx` | T072、T090 |
+| `src/playback/volume.ts` | T031、T068 |
+| `src/session/open-files.ts` | T037、T069 |
+| `src/session/start.ts` | T036、T069 |
 | `src/session/media-events.ts` | T035、T084 |
 | `src/session/prepare.ts` | T069、T098 |
 | `src/metadata/readers.ts` | T018、T105、T121、T129 |
