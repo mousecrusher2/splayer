@@ -8,6 +8,7 @@ import {
   expectPaused,
   expectPlaying,
   expectTime,
+  formatSeconds,
   jumpTo,
   keyDescriptions,
   labels,
@@ -378,9 +379,9 @@ test.describe('20秒の動画', () => {
     await button(page, labels.settings).click()
     await button(page, labels.increaseSeconds).click()
     await button(page, labels.increaseSeconds).click()
-    await expect(page.getByText('12秒')).toBeVisible()
+    await expect(page.getByText(formatSeconds(12))).toBeVisible()
     await button(page, labels.settings).click()
-    await expect(page.getByText('12秒')).toBeHidden()
+    await expect(page.getByText(formatSeconds(12))).toBeHidden()
     const { duration = 0 } = (await playback(page)) ?? {}
     await page.keyboard.press('k')
     await page.keyboard.press('5')

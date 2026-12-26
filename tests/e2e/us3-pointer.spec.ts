@@ -11,6 +11,7 @@ import {
   expectPaused,
   expectPlaying,
   expectTime,
+  formatSeconds,
   holdMedia,
   holdReads,
   jumpTo,
@@ -207,15 +208,15 @@ test('US3-10、US3-11: ダブルタップの秒数を設定すると、その秒
   await showControls(page)
   await button(page, labels.settings).click()
   for (let i = 0; i < 9; i += 1) await button(page, labels.decreaseSeconds).click()
-  await expect(page.getByText('1秒', { exact: true })).toBeVisible()
+  await expect(page.getByText(formatSeconds(1), { exact: true })).toBeVisible()
   await expect(button(page, labels.decreaseSeconds)).toBeDisabled()
   for (let i = 0; i < 29; i += 1) await button(page, labels.increaseSeconds).click()
-  await expect(page.getByText('30秒')).toBeVisible()
+  await expect(page.getByText(formatSeconds(30))).toBeVisible()
 
   await page.reload()
   await showControls(page)
   await button(page, labels.settings).click()
-  await expect(page.getByText('30秒')).toBeVisible()
+  await expect(page.getByText(formatSeconds(30))).toBeVisible()
   await button(page, labels.settings).click()
 
   await chooseFiles(page, media('long.webm'))
