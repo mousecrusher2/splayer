@@ -460,3 +460,17 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 - [X] T141 動画の末尾にいるとき、終わりの時刻が動画の長さと同じかそれより後のチャプターの名前を、操作部に出し続ける(`src/components/hooks.ts` の `useCurrentChapter`)。今は末尾で止まると名前が消える。チャプターの一覧の印も同じ判定に従う。末尾で止まった後も最後のチャプター名が出ることを `tests/e2e/us5-navigation.spec.ts` で確かめる per FR-024 (partial)
 - [X] T142 開いていた一覧が無効になったら、閉じた状態に戻す(`src/components/ControlMenu.tsx`)。今は、チャプターの一覧を開いたまま別の動画に切り替え、後から `.info.json` を加えると、操作していないのに一覧が開き、操作部も消えなくなる。この手順で一覧が開かないことを `tests/e2e/us5-navigation.spec.ts` で確かめる per FR-009 (partial)
 - [X] T143 通知の部品を `contracts/ui-operations.md` の「見た目」と揃える。`src/components/Notices.tsx` は Base UI の Toast を直接使い、`src/components/ui/toast.tsx` はどこからも使われていない。生成した部品を使うか、使わない部品を消して契約の表を実装に合わせる per plan: shadcn/ui の部品 (contradicts)
+
+## Phase 12: Convergence
+
+- [ ] T144 別のメディアを開くとき、`src/session/load-media.ts` で `loadedmetadata` から3秒経っただけで全ブラウザの候補を受け入れる処理を改める。再生前に `loadeddata` が届かない環境にだけ代替処理を使う。通常の環境で3秒を過ぎてから `error` が届いても、元の再生と字幕または解析が続くこと、遅れて `loadeddata` が届けばその時点で切り替わることをテストする per FR-005、US1-7、US2-14、T030 (partial)
+- [ ] T145 単体の音声ファイルの再生可否を `src/loudness/playable.ts`、`src/loudness/inspect.ts`、`src/loudness/select-track.ts` で判定するとき、Matroska、WebM、Ogg での対応だけから「音声が再生されない」と決めない。単体の MP3 や FLAC だけに対応する場合をテストし、再生される音声の記録を照合し、必要なら解析することを確かめる。映像だけが再生される動画の扱いは保つ per FR-010、FR-017、FR-045、T062 (partial)
+- [ ] T146 待機中に始めたタップを `src/controls/pointer.ts` でダブルタップのシークに使わない。操作部の表示切り替えは保ち、同じセッションでシークを受け付ける間に始めた2回だけを組み合わせる。解析中や追加データの読み込み待ちに2回目を押し、再生開始後に離しても位置が飛ばないことを `tests/e2e/us3-pointer.spec.ts` で確かめる per FR-044、US2-13、T087 (partial)
+- [ ] T147 末尾や自動再生拒否時のクリックを `src/controls/pointer.ts` で300 ms 待って処理するとき、クリックしたセッションが終了していれば破棄する。待機中に別のファイルに切り替えたとき、新しいファイルの再生が止まらず、拒否された再生も勝手に始まらないことをテストする per FR-003、US1-7、T087 (partial)
+- [ ] T148 長押しを始めた操作だけがその倍速を終了できるよう、`src/controls/hold.ts` と `src/controls/commands.ts` で長押しとセッションの対応を確かめてから `endHold` を呼ぶ。`Space` の長押し中に別の動画に切り替え、新しい動画をマウスで長押ししてから古い `Space` を離しても、マウスを離すまで2倍速が続くことをテストする per FR-022、T078、T082 (partial)
+- [ ] T149 複数のファイルを読み取れない場合に、`src/components/Notices.tsx` で表示上限を超えた通知が隠れたまま時間切れにならないようにする。6件以上を同時に読み取れない場合も、すべてのファイル名を確認でき、再生が続き、通知が自動で消えることを E2E テストで確かめる per FR-027、T017、T018 (partial)
+- [ ] T150 標準の全画面 API がない環境で `src/playback/fullscreen.ts` が未定義の `document.fullscreenElement` を全画面と判定しないようにする。`document.exitFullscreen` がなくても例外を出さず、`webkitEnterFullscreen` だけを持つ動画で全画面に入れることをテストする per FR-008、FR-033、T032 (partial)
+- [ ] T151 音量スライダーをドラッグしている間も `src/components/VolumeControl.tsx` で操作部の表示を保つ。押したまま3秒以上動かさなくても消えず、指やボタンを離したときと操作を取り消したときに自動で消える動作が戻ることを `tests/e2e/us1-controls.spec.ts` で確かめる per FR-009、T033 (partial)
+- [ ] T152 シーク後に `src/components/SeekBar.tsx` の `dragTarget` が古い `SessionContext` とその動画要素やファイルを保持し続けないようにする。ドラッグの終了、取り消し、セッションの終了で参照を解放するか、`src/controls/commands.ts` から識別子だけを渡す。待機中や切り替え前に始めたドラッグが新たなシークにならないことも確かめる per plan: Storage、T037、T140 (contradicts)
+- [ ] T153 `tests/e2e/support.ts` の CSP 違反、外部通信、ファイル指定後の HTTP リクエスト、未捕捉例外の検査を `us1-controls.spec.ts` と `us4-cache.no-webcodecs.spec.ts` が別途作る全ページにも適用する。`/favicon.svg` の除外は同一オリジンに限り、追加ページでの違反もテストの失敗になることを確かめる per T019、FR-004 (partial)
+- [ ] T154 `tests/e2e/us2-loudness.spec.ts` の解析進捗の文と `tests/e2e/us3-keyboard.spec.ts` の10秒移動の説明を `src/components/messages.ts` から読む。進捗が割合で表示されることも引き続き検査する per T011、tasks.md 共通の決まり (partial)
