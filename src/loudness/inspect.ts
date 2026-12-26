@@ -12,6 +12,7 @@ import type { AudioSource } from './analyze'
 import { snapFrameRate } from './frame-rate'
 import type { Failed, Inspected, InspectRequest } from './protocol'
 import { type AudioSummary, selectTrack } from './select-track'
+import { unlistedCodec } from './unlisted-codec'
 
 export type Inspection = Readonly<{
   response: Inspected | Failed
@@ -36,13 +37,24 @@ async function measureFrameRate(track: InputVideoTrack | undefined): Promise<num
   }
 }
 
+/** 復号器の設定。Mediabunny が形式を答えなければ、形式だけで復号できる A-law と µ-law に限って作る。 */
+async function decoderConfigOf(track: InputAudioTrack, codec: string): Promise<AudioDecoderConfig | null> {
+  const config = await track.getDecoderConfig()
+  if (config || (codec !== 'alaw' && codec !== 'ulaw')) return config
+  const [sampleRate, numberOfChannels] = await Promise.all([
+    track.getSampleRate(),
+    track.getNumberOfChannels(),
+  ])
+  return { codec, sampleRate, numberOfChannels }
+}
+
 const audioSource = (
   track: InputAudioTrack,
   codec: string,
   measureDuration: Inspection['measureDuration'],
 ): AudioSource => ({
   codec,
-  decoderConfig: () => track.getDecoderConfig(),
+  decoderConfig: () => decoderConfigOf(track, codec),
   duration: async () => {
     const recorded = await track.getDurationFromMetadata()
     if (recorded !== null) return recorded
@@ -58,9 +70,12 @@ async function inspectFile({ file, rule, playable }: InspectRequest): Promise<In
   const isMp4 = (await input.getFormat()) instanceof IsobmffInputFormat
   const audioTracks = await input.getAudioTracks()
   const videoTracks = await input.getVideoTracks()
+  // 開けたファイルでは音声が鳴っているが、調べられない(Ogg の FLAC など)。構造を読めないときと同じに扱う。
+  if (audioTracks.length === 0 && videoTracks.length === 0) throw new Error('映像も音声も見つかりません')
   const audio: AudioSummary[] = []
   for (const track of audioTracks) {
-    audio.push({ codec: await track.getCodec(), enabled: await isEnabled(track) })
+    const codec = (await track.getCodec()) ?? (await unlistedCodec(file, track))
+    audio.push({ codec, enabled: await isEnabled(track) })
   }
   const videoFlags = await Promise.all(videoTracks.map(isEnabled))
   const selection = selectTrack(

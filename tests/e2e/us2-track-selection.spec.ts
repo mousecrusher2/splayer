@@ -122,6 +122,63 @@ for (const name of ['ac3-aac.mkv', 'ac3-only.mp4']) {
   })
 }
 
+/** 鳴って補正する、鳴るが解析できない、鳴らない、のどれになるか。 */
+type Result = 'corrected' | 'unsupported' | 'unplayable'
+/**
+ * 形式とコンテナごとの結果(research.md の R5)。Firefox の `null` は、開けないか、雑音として鳴らすため確かめない。
+ * `codec` は、通知に示す形式。
+ */
+const formats: Record<string, { codec: string; chromium: Result; firefox: Result | null }> = {
+  'alaw.mov': { codec: 'alaw', chromium: 'corrected', firefox: 'unplayable' },
+  'ulaw.mov': { codec: 'ulaw', chromium: 'corrected', firefox: 'unplayable' },
+  'pcm-u8.mov': { codec: 'pcm-u8', chromium: 'corrected', firefox: 'unplayable' },
+  'pcm-s32be.mov': { codec: 'pcm-s32be', chromium: 'unplayable', firefox: null },
+  'vorbis.mov': { codec: 'vorbis', chromium: 'unsupported', firefox: 'unplayable' },
+  'pcm-s32be.mp4': { codec: 'pcm-s32be', chromium: 'unplayable', firefox: 'unplayable' },
+  'vorbis.mp4': { codec: 'vorbis', chromium: 'corrected', firefox: 'unplayable' },
+  'alaw.mkv': { codec: 'alaw', chromium: 'corrected', firefox: 'unplayable' },
+  'ulaw.mkv': { codec: 'ulaw', chromium: 'corrected', firefox: 'unplayable' },
+  // 形式を特定できないため、拡張子を示す。
+  'mp2.mkv': { codec: 'mkv', chromium: 'unplayable', firefox: 'unplayable' },
+  'pcm-u8.mkv': { codec: 'pcm-u8', chromium: 'corrected', firefox: 'corrected' },
+  'pcm-s16.mkv': { codec: 'pcm-s16', chromium: 'corrected', firefox: 'corrected' },
+  'pcm-s16be.mkv': { codec: 'pcm-s16be', chromium: 'unsupported', firefox: null },
+  'pcm-s24.mkv': { codec: 'pcm-s24', chromium: 'corrected', firefox: 'corrected' },
+  'pcm-s24be.mkv': { codec: 'pcm-s24be', chromium: 'unsupported', firefox: null },
+  'pcm-s32.mkv': { codec: 'pcm-s32', chromium: 'corrected', firefox: 'unplayable' },
+  'pcm-f32.mkv': { codec: 'pcm-f32', chromium: 'corrected', firefox: 'unplayable' },
+  'pcm-f64.mkv': { codec: 'pcm-f64', chromium: 'unplayable', firefox: 'unplayable' },
+  'loud-s32.wav': { codec: 'pcm-s32', chromium: 'corrected', firefox: 'corrected' },
+  'loud-f32.wav': { codec: 'pcm-f32', chromium: 'corrected', firefox: 'corrected' },
+}
+
+for (const [name, { codec, ...results }] of Object.entries(formats)) {
+  test(`FR-010、FR-045: ${name} の音声が鳴るかどうかに合わせて、補正か通知をする`, async ({
+    page,
+    browserName,
+  }) => {
+    const result = results[browserName === 'firefox' ? 'firefox' : 'chromium']
+    test.skip(result === null, 'このブラウザでは確かめない')
+    expect((await playRaw(page, media(name))) !== null).toBe(result !== 'unplayable')
+
+    await page.reload()
+    await chooseFiles(page, media(name))
+    await expectPlaying(page)
+    const played = result !== 'unplayable'
+    expect(await workerRequests(page)).toEqual(played ? ['inspect', 'analyze'] : ['inspect'])
+    const volume = (await playback(page))?.volume
+    if (result === 'corrected') {
+      expect(volume).toBeCloseTo(gainFor(20 * Math.log10(0.3)), 2)
+      await expect(page.getByTestId('notice')).toHaveCount(0)
+      return
+    }
+    expect(volume).toBe(1)
+    const message = played ? messages.unsupportedCodec(codec) : messages.unplayableAudio(codec)
+    await expect(notice(page, message)).toBeVisible()
+    await expect(page.getByTestId('notice')).toHaveCount(1)
+  })
+}
+
 for (const codec of ['mp3', 'flac']) {
   test(`FR-010、FR-017: 単体の ${codec} だけに対応するブラウザでも解析し、次は記録を使う`, async ({
     page,

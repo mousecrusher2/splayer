@@ -23,7 +23,8 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 | `failed` | `reason`(`no-webcodecs` / `unsupported` / `error`)、`codec`(分かる場合)、`sampleRate`(周波数が原因の場合)、`channels`(チャンネル数が原因の場合) |
 
 `inspect` は WebCodecs がなくても行い、ファイルの構造と動画本体のフレームレート([R10](../research.md) の求め方)を調べる。
-構造を読めなければ `failed` を返す。`reason` は、`AudioDecoder` がなければ `no-webcodecs`、あれば `unsupported` とする。
+構造を読めないか、映像も音声も見つからなければ `failed` を返す。`reason` は、`AudioDecoder` がなければ `no-webcodecs`、
+あれば `unsupported` とする。
 
 Worker の起動に失敗したとき、または `inspect` か `analyze` の結果を待つ間に Worker で `error` か `messageerror` が
 発生したときは、画面側が `failed`(`error`)を受け取ったものとして扱い、Worker を終了する。終了した Worker からの
@@ -33,13 +34,14 @@ Worker の起動に失敗したとき、または `inspect` か `analyze` の結
 オプトアウトで解析をやめた後も、`duration` を受け取るまでは Worker を終了しない。セッションが終わったら、待たずに終了する。
 解析は、ファイル全体を2回読まないよう、`duration` が決まってから復号を始める。
 
-`inspected` の組み合わせは以下の3通りに限る。
+`inspect` への返事は以下の4通りに限る。初めの3つは `inspected` である。
 
 | ファイルとブラウザの状態 | `track` | `unplayable` | 画面側の動作 |
 |---|---|---|---|
-| 音声が入っていない | `null` | `null` | `none`。通知なし |
+| 映像だけで、音声が入っていない | `null` | `null` | `none`。通知なし |
 | 音声はあるが、ブラウザは映像しか再生しない | `null` | `{ codec }` | `unplayable`。オプトアウト中も形式と音声が再生されないことを通知する(FR-045) |
 | ブラウザが再生する音声がある | `AudioTrackInfo` | `null` | その音声の記録を照合する |
+| 構造を読めないか、映像も音声も見つからない(Ogg の FLAC など) | — | — | `failed`。開けたなら音声が鳴っているので、補正されないことを通知する(FR-015) |
 
 `unplayable.codec` には最初の有効な音声の形式、有効なものがなければ先頭の音声の形式を入れる。
 形式を特定できなければ拡張子を表示に使う。`failed`(`unsupported`)に `codec` がないときも同じとし、画面側が
@@ -74,7 +76,8 @@ Worker の起動に失敗したとき、または `inspect` か `analyze` の結
 
 [research.md の R5](../research.md) に従う。画面側でブラウザの選択を確認できたときは、`nativeIndex` に
 ファイル内での音声の順番(0始まり)を入れ、どの音声も選択されていないと確認できたときだけ `null` を渡す。
-取得できなければ `chromium` または `first-supported` と `playable` から推定する。
+取得できなければ `chromium` または `first-supported` と `playable` から推定する。`playable` は `canPlayType` の答えに、
+実測した形式を加えたものとする。Mediabunny が形式を答えない音声のうち、鳴るブラウザがあるものは、ファイルから形式を求める。
 映像の入っていないファイルでは、`playable` に当てはまる音声がなくても、最初の有効な音声(なければ先頭の音声)を選ぶ。
 ブラウザが開けた時点で、音声が再生されると分かっているためである。
 `AudioDecoder` の対応だけで再生対象を追加しない。選択結果を変えたり、別の音声の記録で代用したりしない。

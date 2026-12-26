@@ -16,11 +16,19 @@ const codecStrings: Readonly<Record<string, string>> = {
 const otherContainers = ['audio/x-matroska', 'audio/webm', 'audio/ogg']
 
 /**
- * PCM は `canPlayType` の答えと実際が合わないため、実測した結果を使う(Chrome 159、Edge 159、Firefox 162)。
- * MP4/MOV の PCM は、Chromium だけが再生する。
+ * `canPlayType` の答えと実際が合わない形式は、実測した結果を使う(Chrome 159、Edge 159、Firefox 162。
+ * research.md の R5)。`other` の PCM は、映像と一緒に入れられる Matroska で鳴るもの。音声だけの WAV は、
+ * ここになくても鳴るものとして扱う(select-track.ts)。
  */
-const wavePcm = ['pcm-u8', 'pcm-s16', 'pcm-s24', 'pcm-s32', 'pcm-f32', 'ulaw', 'alaw']
-const chromiumMp4Pcm = ['pcm-s16', 'pcm-s16be', 'pcm-s24', 'pcm-s24be', 'pcm-s32', 'pcm-s32be', 'pcm-f32']
+const chromiumPcm = [
+  ...['pcm-u8', 'pcm-s16', 'pcm-s16be', 'pcm-s24', 'pcm-s24be', 'pcm-s32', 'pcm-f32'],
+  ...['alaw', 'ulaw'],
+]
+const measuredCodecs = {
+  chromium: { mp4: [...chromiumPcm, 'vorbis'], other: chromiumPcm },
+  // Firefox は、Matroska のビッグエンディアンの PCM を雑音として鳴らすため、鳴らないものとして扱う。
+  firefox: { mp4: [], other: ['pcm-u8', 'pcm-s16', 'pcm-s24'] },
+} as const satisfies Record<string, PlayableCodecs>
 
 const isFirefox = () => navigator.userAgent.includes('Firefox/')
 
@@ -34,13 +42,10 @@ export function playableCodecs(video: HTMLVideoElement): PlayableCodecs {
     Object.entries(codecStrings)
       .filter(([, name]) => containers.some((container) => canPlay(`${container}; codecs="${name}"`)))
       .map(([codec]) => codec)
+  const measured = measuredCodecs[isFirefox() ? 'firefox' : 'chromium']
   return {
-    mp4: [...supported(['audio/mp4']), ...(isFirefox() ? [] : chromiumMp4Pcm)],
-    other: [
-      ...supported(otherContainers),
-      ...(canPlay('audio/wav; codecs="1"') ? wavePcm : []),
-      ...(canPlay('audio/wav; codecs="3"') ? ['pcm-f64'] : []),
-    ],
+    mp4: [...supported(['audio/mp4']), ...measured.mp4],
+    other: [...supported(otherContainers), ...measured.other],
   }
 }
 

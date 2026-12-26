@@ -56,6 +56,30 @@ describe('ファイルの調査', () => {
     )
   })
 
+  it.each([
+    ['alaw.mkv', 'alaw'],
+    ['ulaw.mkv', 'ulaw'],
+  ])('%s の、Mediabunny が答えない形式と復号の設定を求める', async (name, codec) => {
+    const file = new File([await readFile(new URL(name, directory))], name)
+    const codecs: PlayableCodecs = { mp4: [], other: ['alaw', 'ulaw'] }
+    const { response, source } = await inspect({ type: 'inspect', file, rule: 'chromium', playable: codecs })
+    expect(response).toMatchObject(inspected({ track: { index: 0, codec }, unplayable: null }))
+    expect(await source?.decoderConfig()).toEqual({ codec, sampleRate: 48000, numberOfChannels: 2 })
+  })
+
+  it('MOV に入った Vorbis の形式を求める', async () => {
+    const vorbis: PlayableCodecs = { mp4: ['vorbis'], other: [] }
+    expect(await inspectFixture('vorbis.mov', 'chromium', vorbis)).toMatchObject(
+      inspected({ track: { index: 0, codec: 'vorbis' }, unplayable: null }),
+    )
+  })
+
+  it('形式が分からなければ、拡張子を示す', async () => {
+    expect(await inspectFixture('mp2.mkv')).toMatchObject(
+      inspected({ track: null, unplayable: { codec: 'mkv' } }),
+    )
+  })
+
   it('音声だけのファイルでは、フレームレートを null にする', async () => {
     expect(await inspectFixture('surround-7.1.flac')).toEqual(
       inspected({ track: { index: 0, codec: 'flac' }, unplayable: null, videoFps: null }),
@@ -80,11 +104,14 @@ describe('ファイルの調査', () => {
     expect(await source?.duration()).toBeCloseTo(seconds, 1)
   })
 
-  it('構造を読めなければ、AudioDecoder の有無で理由を分ける', async () => {
+  it.each([
+    ['構造を読めなければ', 'broken.mp4'],
+    ['映像も音声も見つからなければ', 'loud-flac.ogg'],
+  ])('%s、AudioDecoder の有無で理由を分ける', async (_, name) => {
     vi.stubGlobal('AudioDecoder', undefined)
-    expect(await inspectFixture('broken.mp4')).toEqual({ type: 'failed', reason: 'no-webcodecs' })
+    expect(await inspectFixture(name)).toEqual({ type: 'failed', reason: 'no-webcodecs' })
     vi.stubGlobal('AudioDecoder', class {})
-    expect(await inspectFixture('broken.mp4')).toEqual({ type: 'failed', reason: 'unsupported' })
+    expect(await inspectFixture(name)).toEqual({ type: 'failed', reason: 'unsupported' })
   })
 })
 

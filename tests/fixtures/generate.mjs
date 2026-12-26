@@ -80,6 +80,17 @@ const twoAudioMp4 = (codecs, enabled) => async (path) => {
 const ac3First = ['-c:a:0', 'ac3', '-b:a:0', '192k', '-c:a:1', 'aac', '-b:a:1', '96k']
 const aacFirst = ['-c:a:0', 'aac', '-b:a:0', '96k', '-c:a:1', 'ac3', '-b:a:1', '192k']
 
+/**
+ * 指定した形式の音声を持つ動画。1000 Hz の大きな音なので、鳴って解析できれば補正される。ffmpeg は、8秒以上の
+ * Vorbis を MP4 に書き込めない。
+ */
+const loudVideo = (codec) => [
+  ...video({ seconds: 6 }),
+  ...signal({ seconds: 6, channels: stereo(1000, 0.3) }),
+  ...h264,
+  ...['-c:a', codec],
+]
+
 /** 番号を表す帯の数。tests/e2e/frame-number.ts と揃える。 */
 const frameBits = 16
 /**
@@ -228,6 +239,10 @@ const recipes = {
     ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
     ...['-c:a', 'libvorbis', '-b:a', '192k'],
   ],
+  'loud-s32.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), '-c:a', 'pcm_s32le'],
+  'loud-f32.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), '-c:a', 'pcm_f32le'],
+  // Mediabunny は、この音声を見つけられない(T165)。
+  'loud-flac.ogg': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), '-c:a', 'flac'],
   'long.webm': [...longAudio, ...['-c:a', 'libopus', '-b:a', '96k', '-application', 'lowdelay']],
   // フレームレートの確認用。最後の 13 fps は、標準の値にない。
   'fps-23.976.webm': [
@@ -289,6 +304,25 @@ const recipes = {
     ...ac3,
     ...faststart,
   ],
+  // `canPlayType` の答えだけでは、鳴るかどうかが分からない形式(T164、T166)。
+  'alaw.mov': loudVideo('pcm_alaw'),
+  'ulaw.mov': loudVideo('pcm_mulaw'),
+  'pcm-u8.mov': loudVideo('pcm_u8'),
+  'pcm-s32be.mov': loudVideo('pcm_s32be'),
+  'vorbis.mov': loudVideo('libvorbis'),
+  'pcm-s32be.mp4': loudVideo('pcm_s32be'),
+  'vorbis.mp4': loudVideo('libvorbis'),
+  'alaw.mkv': loudVideo('pcm_alaw'),
+  'ulaw.mkv': loudVideo('pcm_mulaw'),
+  'mp2.mkv': loudVideo('mp2'),
+  'pcm-u8.mkv': loudVideo('pcm_u8'),
+  'pcm-s16.mkv': loudVideo('pcm_s16le'),
+  'pcm-s16be.mkv': loudVideo('pcm_s16be'),
+  'pcm-s24.mkv': loudVideo('pcm_s24le'),
+  'pcm-s24be.mkv': loudVideo('pcm_s24be'),
+  'pcm-s32.mkv': loudVideo('pcm_s32le'),
+  'pcm-f32.mkv': loudVideo('pcm_f32le'),
+  'pcm-f64.mkv': loudVideo('pcm_f64le'),
   'broken.mp4': (path) => writeFile(path, Buffer.from('これは動画ではありません。'.repeat(100))),
 }
 

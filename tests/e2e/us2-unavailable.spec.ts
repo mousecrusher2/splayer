@@ -19,8 +19,8 @@ import {
 const dismissed = { timeout: 15_000 }
 
 /**
- * 埋め込んだ Worker のコードの先頭に、どの形式にも対応していないと答える処理を差し込む。再生できて解析できない
- * 形式は、試した範囲になかったため(research.md の R2)。
+ * 埋め込んだ Worker のコードの先頭に、どの形式にも対応していないと答える処理を差し込む。Firefox には、再生できて
+ * 復号できない形式が、試した範囲になかったため(research.md の R2 と R5)。
  */
 async function rejectEveryCodec(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -70,6 +70,13 @@ test('FR-010: 表にないチャンネル数では、チャンネル数も伝え
   await expectUncorrected(page, message)
 })
 
+test('FR-015: 音声を見つけられなくても、鳴っていれば補正されないことを伝える', async ({ page }) => {
+  await openApp(page)
+  await chooseFiles(page, media('loud-flac.ogg'))
+  await expectUncorrected(page, messages.unsupportedCodec('ogg'))
+  expect(await workerRequests(page)).toEqual(['inspect'])
+})
+
 test('FR-015: 通知は全画面でも見え、自動で消える', async ({ page }) => {
   await openApp(page)
   await chooseFiles(page, media('video.mp4'))
@@ -111,7 +118,7 @@ test('FR-015: オプトアウト中は、補正されないことの通知を出
   await rejectEveryCodec(page)
   await openApp(page)
   await setAnalysis(page, false)
-  for (const name of ['loud.mp4', 'rate-37800.flac', 'surround-7.1.flac']) {
+  for (const name of ['loud.mp4', 'rate-37800.flac', 'surround-7.1.flac', 'loud-flac.ogg']) {
     await chooseFiles(page, media(name))
     await expectPlaying(page)
     expect((await playback(page))?.volume).toBe(1)
