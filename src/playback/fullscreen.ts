@@ -1,7 +1,8 @@
 /** iPhone の Safari が持つ、映像だけの全画面。 */
 type NativeFullscreenVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
 
-export const isFullscreen = (): boolean => document.fullscreenElement !== null
+/** 標準の API がない環境(iPhone)では `fullscreenElement` もなく、`undefined` になる。 */
+export const isFullscreen = (): boolean => document.fullscreenElement != null
 
 export function subscribeFullscreen(listener: () => void): () => void {
   document.addEventListener('fullscreenchange', listener)
