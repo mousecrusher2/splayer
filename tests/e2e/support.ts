@@ -42,10 +42,6 @@ export const test = base.extend<{ watch: Watch }>({
 export function watchPage(page: Page, { problems }: Watch, baseURL: string): void {
   let fetching = false
   let loaded = false
-  page.on('framenavigated', () => {
-    fetching = false
-    loaded = false
-  })
   page.on('load', () => {
     // Firefox は、遷移する前の空のページの `load` を、遷移した後に知らせることがある。
     loaded = fetching
@@ -56,8 +52,13 @@ export function watchPage(page: Page, { problems }: Watch, baseURL: string): voi
     // タブのアイコンは、ページの読み込みと関係なくブラウザが取りに行く。
     if (url.pathname === '/favicon.svg') return
     if (url.origin !== new URL(baseURL).origin) problems.push(`外部への通信: ${url}`)
-    else if (request.isNavigationRequest()) return
-    else if (loaded) problems.push(`開いた後のリクエスト: ${url}`)
+    if (request.isNavigationRequest()) {
+      // 画面の通知と通信の通知は順序が入れ替わることがあるため、通信だけで区切る。
+      fetching = false
+      loaded = false
+      return
+    }
+    if (loaded) problems.push(`開いた後のリクエスト: ${url}`)
     fetching = true
   })
   page.on('console', (message) => {
@@ -140,6 +141,9 @@ export async function expectPlaying(page: Page): Promise<void> {
 
 export async function expectPaused(page: Page): Promise<void> {
   await expect.poll(() => read(page, 'paused')).toBe(true)
+  // 一時停止すると、表示中のフレームの中央へ位置を揃える。
+  await page.waitForTimeout(150)
+  await page.waitForFunction(() => document.querySelector('video')?.seeking !== true)
   const before = await read(page, 'currentTime')
   await page.waitForTimeout(300)
   expect(await read(page, 'currentTime')).toBe(before)
