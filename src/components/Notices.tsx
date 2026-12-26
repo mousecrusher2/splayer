@@ -1,12 +1,14 @@
 import { Toast } from '@base-ui/react/toast'
 import { XIcon } from 'lucide-react'
-import { useEffect } from 'react'
+import { type ComponentProps, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { store, usePlayer } from '@/session/store'
 import { labels } from './messages'
 
 const manager = Toast.createToastManager()
 const visibleMilliseconds = 8000
+/** 一度に見せる数。これを超えると、古いものから隠れる。 */
+const visibleCount = 5
 let lastShown = 0
 
 /** 再生を止めずに重ねて表示し、一定時間で消える通知。`body` の直下に描くため、全画面でも見える。 */
@@ -18,12 +20,17 @@ export function Notices() {
       // 番号は増えていくだけなので、消えかけの通知をもう一度出すことはない。
       if (id <= lastShown) continue
       lastShown = id
-      manager.add({ id: String(id), title: message, onRemove: () => store.removeNotice(id) })
+      manager.add({
+        id: String(id),
+        title: message,
+        timeout: visibleMilliseconds,
+        onRemove: () => store.removeNotice(id),
+      })
     }
   }, [notices])
 
   return (
-    <Toast.Provider toastManager={manager} timeout={visibleMilliseconds} limit={5}>
+    <Toast.Provider toastManager={manager} limit={visibleCount}>
       <Toast.Portal>
         <Toast.Viewport className="pointer-events-none fixed top-4 right-4 left-4 z-60 flex flex-col items-end gap-2 outline-none">
           <NoticeList />
@@ -35,9 +42,20 @@ export function Notices() {
 
 function NoticeList() {
   const { toasts } = Toast.useToastManager()
-  return toasts.map((toast) => (
+  return toasts.map((toast) => <NoticeItem key={toast.id} toast={toast} />)
+}
+
+function NoticeItem({ toast }: Pick<ComponentProps<typeof Toast.Root>, 'toast'>) {
+  const { update } = Toast.useToastManager()
+  const { id, timeout } = toast
+  // 部品は、隠れている間も時間を数える。読まれないまま消えないよう、見えてから数え始める(FR-027)。
+  const wanted = toast.limited ? 0 : visibleMilliseconds
+  useEffect(() => {
+    if (timeout !== wanted) update(id, { timeout: wanted })
+  }, [id, timeout, wanted, update])
+
+  return (
     <Toast.Root
-      key={toast.id}
       toast={toast}
       data-testid="notice"
       className="pointer-events-auto w-full max-w-md rounded-xl border bg-popover text-popover-foreground shadow-lg transition-opacity duration-200 data-ending-style:opacity-0 data-limited:hidden data-starting-style:opacity-0"
@@ -49,5 +67,5 @@ function NoticeList() {
         </Toast.Close>
       </Toast.Content>
     </Toast.Root>
-  ))
+  )
 }
