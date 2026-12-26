@@ -155,12 +155,22 @@ describe('ストーリーボードの配置', () => {
   it.each([
     ['列数が 0', { columns: 0 }],
     ['行数が整数でない', { rows: 1.5 }],
-    ['fps が 0', { fps: 0 }],
-    ['fps がない', { fps: null }],
     ['fragments がない', { fragments: null }],
     ['URL がない', { fragments: [{ path: 'a' }] }],
   ])('%sなら、その形式だけを捨てる', async (_, change) => {
     const reading = await read({ formats: [{ ...format, ...change }, format] })
     expect(reading).toMatchObject({ storyboardLayouts: [{ urls: ['a', 'b'] }] })
+  })
+
+  it.each([
+    ['ない', { fps: undefined }],
+    ['null', { fps: null }],
+    ['0', { fps: 0 }],
+    ['文字列', { fps: '0.2' }],
+  ])('fps が%sでも、列数と行数は使う', async (_, change) => {
+    const reading = await read({ formats: [{ ...format, ...change }] })
+    expect(reading).toMatchObject({
+      storyboardLayouts: [{ urls: ['a', 'b'], columns: 5, rows: 4, fps: null }],
+    })
   })
 })

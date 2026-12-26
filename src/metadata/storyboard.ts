@@ -93,18 +93,21 @@ const estimatedGrids: Readonly<Record<string, readonly [columns: number, rows: n
 
 /** 列数、行数、1場面の長さを決める。 */
 export const arrangeStoryboard: Arrange = (sheets, layouts) => {
+  const [first, second] = sheets
+  // 最後の画像は途中の場面で終わることがあるため、1枚だけのときは長さから求められない。
+  const averageDuration = (columns: number, rows: number) =>
+    first && second ? first.duration / (columns * rows) : null
+
   const layout = layouts.find(({ urls }) => sheets.some(({ url }) => urls.includes(url)))
   if (layout) {
     const { columns, rows, fps } = layout
-    return { columns, rows, frameDuration: 1 / fps }
+    return { columns, rows, frameDuration: fps === null ? averageDuration(columns, rows) : 1 / fps }
   }
-  const [first, second] = sheets
   const level = /storyboard3_L(\d+)/.exec(first?.url ?? '')?.[1]
   const grid = level === undefined ? undefined : estimatedGrids[level]
-  if (!first || !grid) return { columns: null, rows: null, frameDuration: null }
+  if (!grid) return { columns: null, rows: null, frameDuration: null }
   const [columns, rows] = grid
-  // 最後の画像は途中の場面で終わることがあるため、1枚だけのときは長さから求められない。
-  return { columns, rows, frameDuration: second ? first.duration / (columns * rows) : null }
+  return { columns, rows, frameDuration: averageDuration(columns, rows) }
 }
 
 /** 時刻に対応する画像と、その中の場面の位置。表示できる場面がなければ `null`。 */

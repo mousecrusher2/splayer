@@ -184,6 +184,23 @@ describe('配置の決め方', () => {
     })
   })
 
+  it('配置に fps がなければ、先頭の画像の長さから1場面の長さを求める', () => {
+    const sheets = [sheet(urlOf('L2'), 0, 120), sheet(urlOf('L2', 1), 120, 7)]
+    expect(arrangeStoryboard(sheets, [{ ...layout, fps: null }])).toEqual({
+      columns: 4,
+      rows: 6,
+      frameDuration: 5,
+    })
+  })
+
+  it('配置に fps がなく、画像が1枚だけなら、1場面の長さは決まらない', () => {
+    expect(arrangeStoryboard([sheet(urlOf('L2'))], [{ ...layout, fps: null }])).toEqual({
+      columns: 4,
+      rows: 6,
+      frameDuration: null,
+    })
+  })
+
   it('最初の画像を読み取れなくても、残りの画像の URL で照合する', () => {
     expect(arrangeStoryboard([sheet(urlOf('L2', 1))], [layout])).toMatchObject({ columns: 4, rows: 6 })
   })
@@ -218,6 +235,18 @@ describe('配置の決め方', () => {
   it('どちらもなければ決まらない', () => {
     expect(arrangeStoryboard([sheet('a'), sheet('b', 100)], [])).toEqual(undecided)
   })
+})
+
+it('fps のない .info.json でも、時刻に合う場面を選べる', async () => {
+  const info = JSON.parse(await (await sample('sample.info.json')).text())
+  for (const format of info.formats) delete format.fps
+  const withoutFps = new File([JSON.stringify(info)], 'sample.info.json')
+  let data = mergeReading(emptyVideoData, await readInfoJson(withoutFps), 0, arrangeStoryboard)
+  data = mergeReading(data, await readStoryboard(await sample('sample.mhtml')), 1, arrangeStoryboard)
+  const { storyboard } = data
+  expect(storyboard).toMatchObject({ columns: 3, rows: 2, frameDuration: 2 })
+  // 12 秒の画像に 3×2 の場面が並ぶ。9 秒は、5番目の場面(下の段の中央)になる。
+  expect(storyboard && storyboardFrameAt(storyboard, 9)).toMatchObject({ column: 1, row: 1 })
 })
 
 describe('複数ある場合の選び方', () => {

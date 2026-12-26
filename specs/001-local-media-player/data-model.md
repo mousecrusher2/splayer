@@ -175,7 +175,7 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 | `heatmap` | `{ start, end, value }[]` | `infoOrder` に従い、`.info.json` ごと置き換える |
 | `chapters` | `{ start, end, title }[]` | 同上 |
 | `fps` | number \| null | 同上。`Session.videoFps` が `null` のときだけ使う |
-| `storyboardLayouts` | `{ urls, columns, rows, fps }[]` | 同上 |
+| `storyboardLayouts` | `{ urls, columns, rows, fps }[]` | 同上。`fps` は書かれていなければ `null` とし、列数と行数だけを使う |
 | `infoOrder` | integer \| null | 使っている `.info.json` の指定順。なければ `null`。これより大きい指定順の `.info.json` を読み込めたときだけ置き換える |
 | `subtitles` | SubtitleTrack[] | `fileName` ごとに、読み込みに成功したうち `inputOrder` が最大の1件を残す |
 | `thumbnail` | `{ blob, width, height } \| null` | 解像度の高いほうを使う |

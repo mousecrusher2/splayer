@@ -38,7 +38,8 @@ const thumbnail = (width: number, height: number): Reading => ({
 const arrangeByUrl: Arrange = (sheets, layouts) => {
   const url = sheets[0]?.url ?? ''
   const layout = layouts.find(({ urls }) => urls.includes(url))
-  if (layout) return { columns: layout.columns, rows: layout.rows, frameDuration: 1 / layout.fps }
+  if (layout)
+    return { columns: layout.columns, rows: layout.rows, frameDuration: layout.fps && 1 / layout.fps }
   const match = /^(\d+)x(\d+)/.exec(url)
   if (!match) return { columns: null, rows: null, frameDuration: null }
   return { columns: Number(match[1]), rows: Number(match[2]), frameDuration: 1 }

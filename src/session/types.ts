@@ -31,7 +31,8 @@ export type StoryboardLayout = Readonly<{
   urls: readonly string[]
   columns: number
   rows: number
-  fps: number
+  /** 1秒あたりの場面の数。書かれていなければ `null`。 */
+  fps: number | null
 }>
 
 export type Cue = Readonly<{ start: number; end: number; text: string }>

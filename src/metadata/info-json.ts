@@ -40,7 +40,8 @@ function readLayout({ ext, columns, rows, fps: rate, fragments }: JsonObject): S
   if (ext !== 'mhtml' || !isPositiveInteger(columns) || !isPositiveInteger(rows)) return null
   const fps = finite(rate)
   const urls = collect(fragments, ({ url }) => (typeof url === 'string' ? url : null))
-  return fps !== null && fps > 0 && urls.length > 0 ? { urls, columns, rows, fps } : null
+  if (urls.length === 0) return null
+  return { urls, columns, rows, fps: fps !== null && fps > 0 ? fps : null }
 }
 
 /** ストーリーボードを選んで取得した `.info.json` では、`fps` が画像の間隔になる(research.md の R8)。 */
