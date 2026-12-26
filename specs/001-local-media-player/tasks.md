@@ -78,12 +78,12 @@
 
 ### Tests for User Story 1
 
-- [ ] T020 [P] [US1] FileId の単体テストを `tests/unit/input/file-id.test.ts` に書く。4つの条件を1つずつ変えると別のファイルになること、照合する範囲の外だけの違いは同じファイルになること、192 KiB ちょうどとその前後で読む範囲が `data-model.md` の「FileId」のとおりになること、読み取れないときに `null` になることを確かめる(FR-018)
-- [ ] T021 [P] [US1] 指定の扱いの単体テストを `tests/unit/input/validate-selection.test.ts` に書く。`contracts/input-files.md` の「2. 指定の扱い」の全行を対象にする
-- [ ] T022 [P] [US1] 状態の遷移の単体テストを `tests/unit/session/phase.test.ts` に書く。`data-model.md` の「Phase の遷移」の全経路と、許されない遷移を対象にする。末尾で `pause`、`ended` の順に届いた場合に `ended` になること、一時停止中に末尾へシークした場合に `paused` のままになることを含める
-- [ ] T023 [P] [US1] 再生と切り替えの E2E テストを `tests/e2e/us1-playback.spec.ts` に書く。対象は US1-1、US1-2、US1-7、US1-8、US1-11、US1-14(シークバー)、指定の扱いの通知(複数の動画、メディアなし)、対象外のファイルの無視、再生の途中のエラーで通知が出てファイルを開いていない状態に戻ること(FR-005)、全画面で途中のエラーが起きた後にボタンで全画面を終えられることとする。途中のエラーは、`<video>` に `error` イベントを送って再現する
-- [ ] T024 [P] [US1] 操作部の E2E テストを `tests/e2e/us1-controls.spec.ts` に書く。対象は US1-3〜US1-6、速度の一覧を開いている間は操作部が消えないこと(FR-009)、全画面のままの速度の変更(FR-040)、再生中に操作部のボタンから別のファイルを開けること(FR-001)とする
-- [ ] T025 [P] [US1] 引き継ぎと自動再生の拒否の E2E テストを `tests/e2e/us1-resume.spec.ts` に書く。対象は US1-9(字幕の言語を除く)、US1-10、US1-12 と、最後まで再生してからページを閉じたファイルが次は先頭から始まること、FileId の4条件を1つずつ変えると位置が使われず、照合範囲の外だけの違いでは使われること(FR-037)とする。Playwright の操作は利用者の操作とみなされ、ブラウザの設定を変えても自動再生が拒否されない(3ブラウザで実測)ため、`addInitScript` で最初の `play()` だけを `NotAllowedError` にして再現する
+- [X] T020 [P] [US1] FileId の単体テストを `tests/unit/input/file-id.test.ts` に書く。4つの条件を1つずつ変えると別のファイルになること、照合する範囲の外だけの違いは同じファイルになること、192 KiB ちょうどとその前後で読む範囲が `data-model.md` の「FileId」のとおりになること、読み取れないときに `null` になることを確かめる(FR-018)
+- [X] T021 [P] [US1] 指定の扱いの単体テストを `tests/unit/input/validate-selection.test.ts` に書く。`contracts/input-files.md` の「2. 指定の扱い」の全行を対象にする
+- [X] T022 [P] [US1] 状態の遷移の単体テストを `tests/unit/session/phase.test.ts` に書く。`data-model.md` の「Phase の遷移」の全経路と、許されない遷移を対象にする。末尾で `pause`、`ended` の順に届いた場合に `ended` になること、一時停止中に末尾へシークした場合に `paused` のままになることを含める
+- [X] T023 [P] [US1] 再生と切り替えの E2E テストを `tests/e2e/us1-playback.spec.ts` に書く。対象は US1-1、US1-2、US1-7、US1-8、US1-11、US1-14(シークバー)、指定の扱いの通知(複数の動画、メディアなし)、対象外のファイルの無視、再生の途中のエラーで通知が出てファイルを開いていない状態に戻ること(FR-005)、全画面で途中のエラーが起きた後にボタンで全画面を終えられることとする。途中のエラーは、`<video>` に `error` イベントを送って再現する
+- [X] T024 [P] [US1] 操作部の E2E テストを `tests/e2e/us1-controls.spec.ts` に書く。対象は US1-3〜US1-6、速度の一覧を開いている間は操作部が消えないこと(FR-009)、全画面のままの速度の変更(FR-040)、再生中に操作部のボタンから別のファイルを開けること(FR-001)とする
+- [X] T025 [P] [US1] 引き継ぎと自動再生の拒否の E2E テストを `tests/e2e/us1-resume.spec.ts` に書く。対象は US1-9(字幕の言語を除く)、US1-10、US1-12 と、最後まで再生してからページを閉じたファイルが次は先頭から始まること、FileId の4条件を1つずつ変えると位置が使われず、照合範囲の外だけの違いでは使われること(FR-037)とする。Playwright の操作は利用者の操作とみなされ、ブラウザの設定を変えても自動再生が拒否されない(3ブラウザで実測)ため、`addInitScript` で最初の `play()` だけを `NotAllowedError` にして再現する
 
 ### Implementation for User Story 1
 

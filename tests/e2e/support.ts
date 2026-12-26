@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, utimes, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 import { labels, messages } from '../../src/components/messages'
@@ -220,4 +223,50 @@ export async function releaseRead(page: Page, name: string, index = 0): Promise<
     ([target, position]) => window.heldReads.filter((read) => read.name === target)[position]?.release(),
     [name, index] as const,
   )
+}
+
+export const seekBar = (page: Page): Locator => page.getByRole('slider', { name: labels.seekBar })
+
+/** 要素の左端から `fraction`(0〜1)の位置。 */
+export async function pointAt(target: Locator, fraction: number): Promise<{ x: number; y: number }> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('要素が見えません')
+  return { x: box.x + box.width * fraction, y: box.y + box.height / 2 }
+}
+
+/** 照合の条件を1つずつ変えたファイル。 */
+export type FileVariation = {
+  name?: string
+  /** 末尾に足すバイト数。 */
+  extraBytes?: number
+  modified?: Date
+  /** `matched` は照合する範囲の中、`unmatched` は外の1バイトだけを変える。 */
+  edit?: 'matched' | 'unmatched'
+}
+
+const paddingBytes = 600_000
+
+/**
+ * `source` の後ろに、再生に影響しない `free` の箱を足した MP4 を作り、パスを返す。中身を変えるときは、
+ * この箱の中だけを書き換えるため、どの版も同じように再生できる。
+ */
+export async function writeVariation(
+  directory: string,
+  source: string,
+  { name = 'same.mp4', extraBytes = 0, modified = new Date(1_760_000_000_000), edit }: FileVariation = {},
+): Promise<string> {
+  const original = await readFile(source)
+  const padding = Buffer.alloc(paddingBytes + extraBytes)
+  padding.writeUInt32BE(padding.length)
+  padding.write('free', 4, 'latin1')
+  const bytes = Buffer.concat([original, padding])
+  // 末尾の 64 KiB は照合する範囲に入り、その直前は、中央の 64 KiB にも入らない。
+  const edited = edit === 'matched' ? bytes.length - 100 : bytes.length - 65536 - 100
+  if (edit) bytes[edited] = 1
+  const folder = join(directory, randomUUID())
+  await mkdir(folder, { recursive: true })
+  const path = join(folder, name)
+  await writeFile(path, bytes)
+  await utimes(path, modified, modified)
+  return path
 }
