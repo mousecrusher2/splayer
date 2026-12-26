@@ -50,6 +50,8 @@ export function watchPage(page: Page, { problems }: Watch, baseURL: string): voi
   page.on('request', (request) => {
     const url = new URL(request.url())
     if (url.protocol === 'blob:' || url.protocol === 'data:') return
+    // タブのアイコンは、ページの読み込みと関係なくブラウザが取りに行く。
+    if (url.pathname === '/favicon.svg') return
     if (url.origin !== new URL(baseURL).origin) problems.push(`外部への通信: ${url}`)
     else if (loaded && !request.isNavigationRequest()) problems.push(`開いた後のリクエスト: ${url}`)
   })
