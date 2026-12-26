@@ -1,0 +1,10 @@
+{
+  "title": "表示しない項目: ストーリーボードだけの情報",
+  "format_id": "sb0",
+  "ext": "mhtml",
+  "vcodec": "none",
+  "acodec": "none",
+  "fps": 0.2015151515151515,
+  "heatmap": null,
+  "chapters": [{ "start_time": 0, "end_time": 20, "title": "全体" }]
+}

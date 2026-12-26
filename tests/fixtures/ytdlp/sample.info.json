@@ -1,0 +1,96 @@
+{
+  "id": "hidden-id",
+  "title": "表示しない項目: タイトル",
+  "fulltitle": "表示しない項目: 完全なタイトル",
+  "description": "表示しない項目: 説明文\nhttps://example.invalid/hidden/description",
+  "channel": "表示しない項目: チャンネル名",
+  "uploader": "表示しない項目: 投稿者名",
+  "uploader_id": "@hidden-uploader",
+  "channel_url": "https://example.invalid/hidden/channel",
+  "webpage_url": "https://example.invalid/hidden/watch",
+  "thumbnail": "https://example.invalid/hidden/thumbnail.webp",
+  "track": "表示しない項目: 曲名",
+  "artist": "表示しない項目: 歌手名",
+  "album": "表示しない項目: アルバム名",
+  "categories": ["表示しない項目: 分類"],
+  "tags": ["表示しない項目: タグ"],
+  "comments": [{ "author": "表示しない項目: コメントの投稿者", "text": "表示しない項目: コメント" }],
+  "view_count": 987654321,
+  "like_count": 87654321,
+  "upload_date": "20010203",
+  "duration": 20,
+  "ext": "mp4",
+  "vcodec": "avc1.64000D",
+  "acodec": "mp4a.40.2",
+  "fps": 24,
+  "heatmap": [
+    { "start_time": 0, "end_time": 2, "value": 0.2 },
+    { "start_time": 2, "end_time": 4, "value": 0.1 },
+    { "start_time": 2, "end_time": 4, "value": 1.5 },
+    { "start_time": 4, "end_time": 6, "value": 0.15 },
+    { "start_time": 6, "end_time": 4, "value": 1 },
+    { "start_time": -2, "end_time": 2, "value": 1 },
+    { "start_time": 6, "end_time": 8, "value": 0.1 },
+    { "start_time": 8, "end_time": 10, "value": 0.2 },
+    { "start_time": 8, "end_time": 10, "value": null },
+    { "start_time": 10, "end_time": 12, "value": 0.4 },
+    { "start_time": 12, "end_time": 14, "value": 1 },
+    { "start_time": 14, "end_time": 16, "value": 0.35 },
+    { "start_time": 16, "end_time": 18, "value": 0.15 },
+    { "start_time": 18, "end_time": 21, "value": 0.1 },
+    { "start_time": 21, "end_time": 24, "value": 0.9 }
+  ],
+  "chapters": [
+    { "start_time": 0, "end_time": 4, "title": "はじまり" },
+    { "start_time": 4, "end_time": 8, "title": "準備" },
+    { "start_time": 8, "end_time": 12, "title": "本編" },
+    { "start_time": 10, "end_time": 10, "title": "不正な区間" },
+    { "start_time": 12, "end_time": 16, "title": "見どころ" },
+    { "start_time": 16, "end_time": 22, "title": "まとめ" },
+    { "start_time": 22, "end_time": 26, "title": "長さの外" }
+  ],
+  "formats": [
+    {
+      "format_id": "sb1",
+      "format_note": "storyboard",
+      "ext": "mhtml",
+      "vcodec": "none",
+      "acodec": "none",
+      "width": 32,
+      "height": 18,
+      "fps": 0.5,
+      "rows": 3,
+      "columns": 3,
+      "fragments": [
+        { "url": "https://example.invalid/hidden/sb/storyboard3_L3/M0.png", "duration": 18 },
+        { "url": "https://example.invalid/hidden/sb/storyboard3_L3/M1.png", "duration": 2 }
+      ]
+    },
+    {
+      "format_id": "sb0",
+      "format_note": "storyboard",
+      "ext": "mhtml",
+      "vcodec": "none",
+      "acodec": "none",
+      "width": 64,
+      "height": 36,
+      "fps": 0.5,
+      "rows": 2,
+      "columns": 3,
+      "fragments": [
+        { "url": "https://example.invalid/hidden/sb/M0.png", "duration": 12 },
+        { "url": "https://example.invalid/hidden/sb/M1.png", "duration": 8 }
+      ]
+    },
+    {
+      "format_id": "18",
+      "ext": "mp4",
+      "vcodec": "avc1.64000D",
+      "acodec": "mp4a.40.2",
+      "width": 320,
+      "height": 180,
+      "fps": 24,
+      "url": "https://example.invalid/hidden/video.mp4"
+    }
+  ]
+}
