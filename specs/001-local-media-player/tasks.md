@@ -305,7 +305,7 @@
 - [X] T136 yt-dlp で取得した実際のデータを使い、`specs/001-local-media-player/quickstart.md` の「実際のデータ」の5項目を Chrome、Edge、通常版の Firefox で確かめる(依存: T134)
 - [X] T137 利用者に、30分の Opus のファイルの4通りの待ち時間を評価してもらい、`specs/001-local-media-player/quickstart.md` の「待ち時間」の表を埋める(SC-002、SC-010)(依存: T134)
 - [X] T138 利用者に、`specs/001-local-media-player/quickstart.md` の「自動化できない操作」(メディアキー、タッチ、全画面での実際の `Esc`、開いた直後のドロップ)を試してもらう(SC-003、SC-004、US3-13)。使えない操作は `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に理由を書く(依存: T134)
-- [ ] T139 配信の準備をする。`cloudflare.config.ts` の `compatibilityDate` を配信する日付にし、`specs/001-local-media-player/quickstart.md` の「配信の確認」を行う。`dist/` にテスト用メディアやブラウザの保存状態がないことも見る。実際の配信は、利用者の指示と `cf auth login` を待って行い、配信後に応答ヘッダーが `public/_headers` のとおりか確かめる(依存: T132、T134、T135、T136、T137、T138)
+- [X] T139 配信の準備をする。`cloudflare.config.ts` の `compatibilityDate` を配信する日付にし、`specs/001-local-media-player/quickstart.md` の「配信の確認」を行う。`dist/` にテスト用メディアやブラウザの保存状態がないことも見る。実際の配信は、利用者の指示と `cf auth login` を待って行い、配信後に応答ヘッダーが `public/_headers` のとおりか確かめる(依存: T132、T134、T135、T136、T137、T138)
 
 ---
 

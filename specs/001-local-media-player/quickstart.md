@@ -174,3 +174,7 @@ pnpm cf:check
 
 「Preparing an assets-only deployment」と出て、エラーなく終わること。実際の配信は
 [contracts/deployment.md](./contracts/deployment.md) に従う。
+
+**配信の記録**(2026-12-26): <https://splayer.mousecrusher2.workers.dev> に配信した。公開された全ファイルの内容が `dist/` と、
+応答ヘッダーが `public/_headers` と一致した。`_headers` 自体は公開されない。この URL に対して、再生、シークバー、
+サムネイル、通信の切断、ライセンス表記の E2E を実行し、Chrome、Edge、Firefox とも 45 件すべて合格した。
