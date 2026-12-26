@@ -17,7 +17,8 @@ export function watchPointer(
   const press = new LongPress(commands)
   let touching = false
   let waitingClick: ReturnType<typeof setTimeout> | undefined
-  let lastTap: { time: number; side: 1 | -1 } | null = null
+  /** 直前のタップ。待っている間に始めたものは、ダブルタップに数えない(FR-044)。 */
+  let lastTap: { time: number; side: 1 | -1; session: number } | null = null
 
   const cancelClick = () => {
     clearTimeout(waitingClick)
@@ -43,12 +44,14 @@ export function watchPointer(
     }
   }
 
-  const tap = (clientX: number) => {
+  /** `session` は、始めたときからシークを受け付けているセッション。受け付けていなければ `null`。 */
+  const tap = (clientX: number, session: number | null) => {
     const { left, width } = surface.getBoundingClientRect()
     const side = clientX < left + width / 2 ? -1 : 1
     const time = performance.now()
-    const isDouble = lastTap?.side === side && time - lastTap.time <= doubleMilliseconds
-    lastTap = { time, side }
+    const isDouble =
+      lastTap?.session === session && lastTap.side === side && time - lastTap.time <= doubleMilliseconds
+    lastTap = session === null ? null : { time, side, session }
     if (isDouble) commands.seekBy(side * store.get().settings.doubleTapSeconds)
     else autoHide.toggle()
   }
@@ -71,7 +74,7 @@ export function watchPointer(
       if (!event.isPrimary || event.button !== 0) return
       const kind = press.release()
       if (kind === null || kind === 'long') return
-      if (touching) tap(event.clientX)
+      if (touching) tap(event.clientX, kind === 'short' ? commands.operable() : null)
       else if (kind === 'short') click()
     },
     options,
