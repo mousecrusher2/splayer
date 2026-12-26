@@ -61,14 +61,16 @@ pnpm test:e2e      # 通常の3ブラウザと解析機能を無効にした Fir
 
 | project | ブラウザ | 結果 |
 |---------|----------|------|
-| `chrome` | 通常版 Chrome 159.0.8154.113 | 202 件合格 |
-| `edge` | 通常版 Edge 159.0.4402.78 | 201 件合格、1件スキップ |
-| `firefox` | Playwright 版 Firefox 162.0.1 | 200 件合格、2件スキップ |
+| `chrome` | 通常版 Chrome 159.0.8154.113 | 209 件合格 |
+| `edge` | 通常版 Edge 159.0.4402.78 | 208 件合格、1件スキップ |
+| `firefox` | Playwright 版 Firefox 162.0.1 | 207 件合格、2件スキップ |
 | `firefox-no-webcodecs` | 同上(WebCodecs を無効にしたもの) | 5 件合格 |
 
 - スキップは2種類ある。オプトアウト中に音声が再生されない場合の確認は、素材の音声を Edge と Firefox が再生してしまう
   ため、Chrome だけで行う。タップで操作部が現れることの確認は、Playwright の Firefox が本物のタッチに対応しないため、
   Chrome と Edge だけで行う(Firefox では、合成した `PointerEvent` で別に確かめる)。
+- 再生開始を待つ間のシークバーの1件(FR-044、FR-031)は、通しの実行ではテスト側の待ち方の誤りで Chrome と Edge が失敗し、
+  直した後に3ブラウザで6回ずつ実行して合格した。件数にはこの結果を含めた。
 - 通常版の Firefox は、下記の「実際のデータ」で確かめる。
 - 並列数を上げて負荷を高くすると、ヘッドレスの Firefox が全画面でページ全体の描画を止め、操作部が消えるのを待つ
   テストがまれに失敗する。`requestAnimationFrame` も `document.timeline` も止まるため、splayer の動作ではない。
