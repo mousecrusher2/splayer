@@ -15,7 +15,7 @@
 | `muted` | boolean | `false` | |
 | `rate` | number | `1` | 0.25〜2、0.25 刻み |
 | `captionsOn` | boolean | `false` | |
-| `captionLang` | string \| null | `null` | BCP 47 の言語タグ。利用者が選んだときだけ変える |
+| `captionLang` | string \| null | `null` | BCP 47 の言語タグ。利用者が言語の分かる字幕を選んだときだけ変える |
 | `analyzeLoudness` | boolean | `true` | `false` がオプトアウト |
 | `doubleTapSeconds` | integer | `10` | 1 以上 |
 
@@ -64,8 +64,10 @@
 | `video` | HTMLVideoElement | このセッション専用の要素 |
 | `fileId` | FileId \| null | 計算できるまで `null` |
 | `track` | AudioTrackInfo \| null | 再生される音声。音声がない、またはどれも再生できなければ `null` |
+| `videoFps` | number \| null | 動画本体から求めたフレームレート(`inspected.videoFps`)。求められなければ `null` |
 | `loudness` | LoudnessState | 下記 |
 | `data` | VideoData | yt-dlp のデータ |
+| `selectedSubtitle` | string \| null | 利用者がこの動画で選んだ字幕の `fileName`。選ぶまで `null` |
 | `pendingData` | integer | 読み込み中の動画データの数 |
 | `phase` | Phase | 下記の状態のうち、`empty` を除くもの |
 
@@ -152,7 +154,7 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 
 **表示する字幕の決め方**(`captionsOn` のとき):
 
-1. 利用者がこの動画で選んだ字幕
+1. 利用者がこの動画で選んだ字幕(`Session.selectedSubtitle`)
 2. `captionLang` と言語タグが完全に一致する字幕
 3. `captionLang` と主言語が一致する字幕(例: `en` と `en-ja`)
 4. `order` が最も小さい字幕(一時表示。`captionLang` は変えない)
