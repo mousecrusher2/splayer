@@ -185,7 +185,7 @@
 - [X] T089 [US3] キー操作の一覧を `src/components/KeyHelpDialog.tsx` に実装する。内容は T086 の割り当ての表から作り、二重に書かない。閉じたときにボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T086)
 - [X] T090 [P] [US3] ダブルタップで移動する秒数の設定を `src/components/SettingsPanel.tsx` に加える。範囲は `data-model.md` の `Settings.doubleTapSeconds` に従い、マウスとタッチで1秒ずつ増減できるようにする(1秒のときは減らすボタンを無効にする)(FR-030)
 - [X] T091 [US3] キー操作、メディアキー、キー操作の一覧を `src/components/App.tsx` に組み込み、テスト T076〜T081 が3ブラウザで通ることを確かめる(依存: T076、T077、T078、T079、T080、T081、T084、T087、T088、T089、T090)
-- [ ] T092 [US3] Windows の Chrome と Edge でメディアキーが効く条件を確かめ、使えない操作と理由を `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に確定させる(FR-034、SC-004)(依存: T091)
+- [X] T092 [US3] Windows の Chrome と Edge でメディアキーが効く条件を確かめ、使えない操作と理由を `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に確定させる(FR-034、SC-004)(依存: T091)
 
 **Checkpoint**: 画面の操作部に触れずに、YouTube と同じ操作で使える
 
