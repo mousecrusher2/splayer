@@ -8,6 +8,22 @@ export type PhaseEvent =
   | Readonly<{ type: 'ended'; heldWhilePaused: boolean }>
 
 /** 次の状態を返す。`null` は、ファイルを開いていない状態(`empty`)を表す。 */
-export function nextPhase(_phase: Phase, _event: PhaseEvent): Phase | null {
-  throw new Error('未実装')
+export function nextPhase(phase: Phase, event: PhaseEvent): Phase | null {
+  switch (event.type) {
+    case 'error':
+      return null
+    case 'play':
+      return 'playing'
+    case 'play-rejected':
+      return phase === 'preparing' ? 'blocked' : phase
+    case 'pause':
+      // 末尾では `ended` の前に `pause` が届く。続く `ended` で判断する。
+      return phase === 'playing' && !event.atEnd ? 'paused' : phase
+    case 'ended':
+      // `paused` のまま末尾へシークしたときは、`paused` のままにする(FR-042)。
+      if (phase !== 'playing') return phase
+      return event.heldWhilePaused ? 'paused' : 'ended'
+    case 'step-back':
+      return phase === 'ended' ? 'paused' : phase
+  }
 }

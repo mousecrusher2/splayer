@@ -87,14 +87,14 @@
 
 ### Implementation for User Story 1
 
-- [ ] T026 [P] [US1] ファイルの識別子を `src/input/file-id.ts` に実装する。要素と読む範囲は `data-model.md` の定義に従う: `FileId.名前`、`FileId.大きさ`、`FileId.更新日時(ミリ秒)`、`FileId.中身の一部の SHA-256`(FR-018)
-- [ ] T027 [P] [US1] 指定の検証を `src/input/validate-selection.ts` に実装する。結果は「切り替え」「追加」「拒否(理由)」「無視」のいずれかで返す(FR-001)
-- [ ] T028 [P] [US1] IndexedDB `splayer` を開く処理を `src/storage/db.ts` に実装する。後から版を上げずに済むよう、最初の版で `loudness` と `positions` の両方のストアを作る。開けないときは例外を出さず、保存先がないものとして扱う
-- [ ] T029 [P] [US1] 状態の遷移を `src/session/phase.ts` に実装する。値と経路は `data-model.md` の `Session.phase` と「Phase の遷移」に従う(FR-005、FR-036、FR-042)
-- [ ] T030 [P] [US1] 候補のメディアの読み込みを `src/session/load-media.ts` に実装する。R6 のとおり、別の `<video>` 要素で読み込み、受け入れか拒否を返す。捨てるときは object URL と要素を解放する
-- [ ] T031 [P] [US1] 音量の適用を `src/playback/volume.ts` に実装する。「利用者の音量 × 補正の倍率」とミュートを要素に設定する。補正の倍率は、US2 が渡すまで 1 とする(FR-013)
-- [ ] T032 [P] [US1] 全画面を `src/playback/fullscreen.ts` に実装する。R10 のとおり、対象はページ全体とし、使えない環境では `webkitEnterFullscreen` を使う(FR-008)。表示状態は `fullscreenchange` に合わせ、ブラウザが先に全画面を終えても、開いているメニューや一覧には触れない
-- [ ] T033 [P] [US1] 操作部の表示と消去を `src/controls/auto-hide.ts` に実装する。条件は `contracts/ui-operations.md` の「4. 操作部」に従う(FR-009)
+- [X] T026 [P] [US1] ファイルの識別子を `src/input/file-id.ts` に実装する。要素と読む範囲は `data-model.md` の定義に従う: `FileId.名前`、`FileId.大きさ`、`FileId.更新日時(ミリ秒)`、`FileId.中身の一部の SHA-256`(FR-018)
+- [X] T027 [P] [US1] 指定の検証を `src/input/validate-selection.ts` に実装する。結果は「切り替え」「追加」「拒否(理由)」「無視」のいずれかで返す(FR-001)
+- [X] T028 [P] [US1] IndexedDB `splayer` を開く処理を `src/storage/db.ts` に実装する。後から版を上げずに済むよう、最初の版で `loudness` と `positions` の両方のストアを作る。開けないときは例外を出さず、保存先がないものとして扱う
+- [X] T029 [P] [US1] 状態の遷移を `src/session/phase.ts` に実装する。値と経路は `data-model.md` の `Session.phase` と「Phase の遷移」に従う(FR-005、FR-036、FR-042)
+- [X] T030 [P] [US1] 候補のメディアの読み込みを `src/session/load-media.ts` に実装する。R6 のとおり、別の `<video>` 要素で読み込み、受け入れか拒否を返す。捨てるときは object URL と要素を解放する
+- [X] T031 [P] [US1] 音量の適用を `src/playback/volume.ts` に実装する。「利用者の音量 × 補正の倍率」とミュートを要素に設定する。補正の倍率は、US2 が渡すまで 1 とする(FR-013)
+- [X] T032 [P] [US1] 全画面を `src/playback/fullscreen.ts` に実装する。R10 のとおり、対象はページ全体とし、使えない環境では `webkitEnterFullscreen` を使う(FR-008)。表示状態は `fullscreenchange` に合わせ、ブラウザが先に全画面を終えても、開いているメニューや一覧には触れない
+- [X] T033 [P] [US1] 操作部の表示と消去を `src/controls/auto-hide.ts` に実装する。条件は `contracts/ui-operations.md` の「4. 操作部」に従う(FR-009)
 - [ ] T034 [US1] 再生位置の保存を `src/storage/positions.ts` に、記録するタイミングの制御を `src/playback/position-tracker.ts` に実装する。項目と規則は `data-model.md` の定義に従う: `PositionRecord.key`、`PositionRecord.time`。位置が末尾にあるときと `preparing` の間に保存しない規則は、一時停止とページを離れるときにも守る(FR-037)(依存: T026、T028)
 - [ ] T035 [US1] `<video>` のイベントを状態の遷移につなぐ処理を `src/session/media-events.ts` に実装する。`pause` を受けた時点で `video.ended` なら `paused` に移さない。受け入れた後の `error` と、拒否と中断以外の `play()` の失敗は、`data-model.md` の「メディアのエラー」に従う(FR-005、FR-042)(依存: T029)
 - [ ] T036 [US1] 再生の開始を `src/session/start.ts` に実装する。位置、速度、音量を設定してから、初回の `play()` を1回だけ呼ぶ。拒否されたら準備済みのまま待ち、再生ボタンか再生の操作で `play()` だけを呼ぶ(R11、FR-003)(依存: T031、T034、T035)
