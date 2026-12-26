@@ -474,3 +474,8 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 - [X] T152 シーク後に `src/components/SeekBar.tsx` の `dragTarget` が古い `SessionContext` とその動画要素やファイルを保持し続けないようにする。ドラッグの終了、取り消し、セッションの終了で参照を解放するか、`src/controls/commands.ts` から識別子だけを渡す。待機中や切り替え前に始めたドラッグが新たなシークにならないことも確かめる per plan: Storage、T037、T140 (contradicts)
 - [X] T153 `tests/e2e/support.ts` の CSP 違反、外部通信、ファイル指定後の HTTP リクエスト、未捕捉例外の検査を `us1-controls.spec.ts` と `us4-cache.no-webcodecs.spec.ts` が別途作る全ページにも適用する。`/favicon.svg` の除外は同一オリジンに限り、追加ページでの違反もテストの失敗になることを確かめる per T019、FR-004 (partial)
 - [X] T154 `tests/e2e/us2-loudness.spec.ts` の解析進捗の文と `tests/e2e/us3-keyboard.spec.ts` の10秒移動の説明を `src/components/messages.ts` から読む。進捗が割合で表示されることも引き続き検査する per T011、tasks.md 共通の決まり (partial)
+
+## Phase 13: Convergence
+
+- [ ] T155 通知の「閉じる」ボタンを `src/components/Notices.tsx` でマウスやタップで押しても、フォーカスを移さないようにする。今は押した時点でフォーカスが移り、Chrome ではボタンの外に出してから離すと、次の `Space` が再生を切り替えずに通知を閉じる。この手順で `Space` が再生を切り替えること、クリックで通知が閉じること、`Tab` キーで選べば `Space` で閉じられることを `tests/e2e/us3-keyboard.spec.ts` で確かめる per FR-020、contracts/ui-operations.md の「2. キー操作」 (partial)
+- [ ] T156 `tests/e2e/us3-keyboard.spec.ts` の「12秒」と `tests/e2e/us3-pointer.spec.ts` の「1秒」「30秒」を、`src/components/messages.ts` の `formatSeconds` から読む per T011、tasks.md 共通の決まり (partial)
