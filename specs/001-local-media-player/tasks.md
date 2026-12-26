@@ -221,18 +221,18 @@
 
 ### Tests for User Story 5
 
-- [ ] T099 [P] [US5] `.info.json` と `.mhtml` の見本を `tests/fixtures/ytdlp/` に手で書く。FR-025 で表示しない項目、`null` の項目、不正な区間、ストーリーボードの間隔になった `fps`、整数の `fps`、各場面を色で見分けられる画像を含める。YouTube から取得したものは入れない
-- [ ] T100 [US5] `.info.json` の読み取りの単体テストを `tests/unit/metadata/info-json.test.ts` に書く。`contracts/input-files.md` の「3. `.info.json`」を対象にする(依存: T099)
-- [ ] T101 [US5] ストーリーボードの単体テストを `tests/unit/metadata/storyboard.test.ts` に書く。`contracts/input-files.md` の「5. ストーリーボード」の、配置の決め方の全段階、複数ある場合の選び方、時刻から場面を求める計算、手順7の「読み取れない条件」の全部を対象にする。画像の復号は差し替える(依存: T099)
+- [X] T099 [P] [US5] `.info.json` と `.mhtml` の見本を `tests/fixtures/ytdlp/` に手で書く。FR-025 で表示しない項目、`null` の項目、不正な区間、ストーリーボードの間隔になった `fps`、整数の `fps`、各場面を色で見分けられる画像を含める。YouTube から取得したものは入れない
+- [X] T100 [US5] `.info.json` の読み取りの単体テストを `tests/unit/metadata/info-json.test.ts` に書く。`contracts/input-files.md` の「3. `.info.json`」を対象にする(依存: T099)
+- [X] T101 [US5] ストーリーボードの単体テストを `tests/unit/metadata/storyboard.test.ts` に書く。`contracts/input-files.md` の「5. ストーリーボード」の、配置の決め方の全段階、複数ある場合の選び方、時刻から場面を求める計算、手順7の「読み取れない条件」の全部を対象にする。画像の復号は差し替える(依存: T099)
 - [ ] T102 [US5] 移動の E2E テストを `tests/e2e/us5-navigation.spec.ts` に書く。対象は US5-1〜US5-6、操作部に現在のチャプター名が表示され再生やシークに合わせて更新されること(FR-024)、チャプターを移動するキー(開始から3秒未満と3秒以上での前への移動を含む)、末尾で止まった後のチャプターの移動で再生が再開すること、チャプターの一覧を開いている間は操作部が消えないこと(FR-009)、全画面でチャプターの一覧を開いたときの `Esc` が1回目は全画面だけを終え、2回目で一覧を閉じること(FR-019)、メディアの長さを超えるデータ、`.info.json` を後から加えたときのストーリーボード、整数の `fps` を加えてもフレーム送りが変わらないこと(R10)とする(依存: T099)
 
 ### Implementation for User Story 5
 
-- [ ] T103 [P] [US5] `.info.json` の読み取りを `src/metadata/info-json.ts` に実装し、使わない項目は読み捨てる(FR-025)。検証は `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`
-- [ ] T104 [P] [US5] ストーリーボードの読み取り、`.info.json` の `VideoData.storyboardLayouts` と `Storyboard.sheets` の URL から配置を決め直す処理、および時刻から場面を求める計算を `src/metadata/storyboard.ts` に実装する。項目は `data-model.md` の定義に従う: `Storyboard.sheets`、`Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration`(`Storyboard.inputOrder` は T018 で添える)(FR-031)
+- [X] T103 [P] [US5] `.info.json` の読み取りを `src/metadata/info-json.ts` に実装し、使わない項目は読み捨てる(FR-025)。検証は `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`
+- [X] T104 [P] [US5] ストーリーボードの読み取り、`.info.json` の `VideoData.storyboardLayouts` と `Storyboard.sheets` の URL から配置を決め直す処理、および時刻から場面を求める計算を `src/metadata/storyboard.ts` に実装する。項目は `data-model.md` の定義に従う: `Storyboard.sheets`、`Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration`(`Storyboard.inputOrder` は T018 で添える)(FR-031)
 - [ ] T105 [US5] T103 と T104 の読み取りを `src/metadata/readers.ts` に加え、`src/metadata/video-data.ts` に T104 の配置決定処理を接続する。`.mhtml` の後に `.info.json` を追加したとき `Storyboard.columns`、`Storyboard.rows`、`Storyboard.frameDuration` が決め直されることを `tests/unit/metadata/video-data.test.ts` でも確かめる(FR-023、FR-031)(依存: T103、T104)
 - [ ] T106 [US5] `src/controls/commands.ts` の `chapter(±1)` を実装する。移動先は `contracts/ui-operations.md` の「1. コマンド」に従う。キーの割り当ては US3 にある(依存: T103)
-- [ ] T107 [P] [US5] heatmap のグラフを `src/components/Heatmap.tsx` に実装する。横位置はシークバーと同じ「時刻 ÷ 全体の長さ」とする(FR-024)
+- [X] T107 [P] [US5] heatmap のグラフを `src/components/Heatmap.tsx` に実装する。横位置はシークバーと同じ「時刻 ÷ 全体の長さ」とする(FR-024)
 - [ ] T108 [US5] シークバーを指した位置の表示を `src/components/SeekPreview.tsx` に実装する。時刻とチャプター名を先に出し、画像は用意できたときに加える(FR-031)(依存: T104)
 - [ ] T109 [US5] チャプターの一覧を `src/components/ChapterMenu.tsx` に実装する。開いている間は操作部を消さず(FR-009)、閉じたときに開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T106)
 - [ ] T110 [US5] `src/components/SeekBar.tsx` に heatmap、チャプターの区切り、T108 の表示を、`src/components/ControlBar.tsx` に現在のチャプター名と一覧を組み込み、テスト T100〜T102 が3ブラウザで通ることを確かめる(SC-006)(依存: T100、T101、T102、T105、T107、T108、T109)
@@ -249,21 +249,21 @@
 
 ### Tests for User Story 6
 
-- [ ] T111 [P] [US6] 字幕の見本を `tests/fixtures/ytdlp/subtitles/` に手で書く。同じ内容を7形式で用意し、二重の実体参照、追記、改行だけの追記、色と位置の指定、重なる表示時刻を含める。言語の判定のため、`-orig` と、`contracts/input-files.md` の「言語」の表にある名前のものも作る。同名の字幕の確認のため、同じ時刻で文だけが違う版と、読み取れない版も用意する
-- [ ] T112 [US6] 字幕の読み取りの単体テストを `tests/unit/metadata/subtitles/parse.test.ts` に書く(`jsdom` 環境)。`contracts/input-files.md` の「4. 字幕」の「検証の基準」、「読み取れない条件」の全形式、キューが0件のファイルを読み取れたものとして扱うこと、言語の決め方(表の全行と、`vtt` の `Language:` と `ttml` の `xml:lang` による補完)を対象にする(依存: T111)
-- [ ] T113 [P] [US6] 表示する字幕の決定の単体テストを `tests/unit/metadata/subtitles/select.test.ts` に書く。`data-model.md` の「表示する字幕の決め方」の4段階、一時表示で希望言語が変わらないこと、同名の置き換えで選択と一時表示の対象が変わらないことを確かめる
+- [X] T111 [P] [US6] 字幕の見本を `tests/fixtures/ytdlp/subtitles/` に手で書く。同じ内容を7形式で用意し、二重の実体参照、追記、改行だけの追記、色と位置の指定、重なる表示時刻を含める。言語の判定のため、`-orig` と、`contracts/input-files.md` の「言語」の表にある名前のものも作る。同名の字幕の確認のため、同じ時刻で文だけが違う版と、読み取れない版も用意する
+- [X] T112 [US6] 字幕の読み取りの単体テストを `tests/unit/metadata/subtitles/parse.test.ts` に書く(`jsdom` 環境)。`contracts/input-files.md` の「4. 字幕」の「検証の基準」、「読み取れない条件」の全形式、キューが0件のファイルを読み取れたものとして扱うこと、言語の決め方(表の全行と、`vtt` の `Language:` と `ttml` の `xml:lang` による補完)を対象にする(依存: T111)
+- [X] T113 [P] [US6] 表示する字幕の決定の単体テストを `tests/unit/metadata/subtitles/select.test.ts` に書く。`data-model.md` の「表示する字幕の決め方」の4段階、一時表示で希望言語が変わらないこと、同名の置き換えで選択と一時表示の対象が変わらないことを確かめる
 - [ ] T114 [US6] 字幕の E2E テストを `tests/e2e/us6-captions.spec.ts` に書く。対象は US6-1〜US6-6、字幕のメニューを開いている間は操作部が消えないこと(FR-009)、全画面のままの字幕の変更(FR-040)、全画面で字幕のメニューを開いたときの `Esc`(US3-13)、閉じて開き直した後も選んだ言語が引き継がれること(US1-9)、時刻のずれが一時表示も含めて 0.5 秒以内であること(SC-008)、一覧の「オフ」、同じ言語の字幕の見分け、「言語不明」を選んでも希望言語が変わらないこととする(依存: T111)
 - [ ] T115 [US6] 同名の字幕の E2E テストを `tests/e2e/us6-same-name.spec.ts` に書く。対象は US6-7、US6-8、修正版が読み取れない場合に通知が出て元の字幕と選択が残ること(FR-027)、字幕がオフのときに追加してもオフのままになること、一時停止中でも読み込めた時点で現在位置の文に変わることとする。読み込みの順は T019 の仕組みで入れ替える(依存: T111)
 - [ ] T116 [US6] ほかのストーリーと組み合わせた E2E テストを `tests/e2e/us6-combined.spec.ts` に書く。対象は US1-13、US2-10、読み取れない字幕を解析中に加えた場合、US2-13 のうち解析が終わって字幕の読み込みだけを待っている間とする。`quickstart.md` の「待機中の競合」のとおり、解析と読み込みのどちらが先でも1回だけ再生が始まること、読み込み待ちの間のオプトアウトで補正されて直ちに始まること、切り替えた後に古い字幕の読み込みが終わっても新しい動画が変わらないことも確かめる(FR-014、FR-038、FR-044)(依存: T111)
 
 ### Implementation for User Story 6
 
-- [ ] T117 [P] [US6] `vtt` と `srt` の読み取りを `src/metadata/subtitles/vtt.ts` と `src/metadata/subtitles/srt.ts` に実装する
-- [ ] T118 [P] [US6] `ttml` の読み取りを `src/metadata/subtitles/ttml.ts` に実装する
-- [ ] T119 [P] [US6] `srv1` `srv2` `srv3` `json3` の読み取りを `src/metadata/subtitles/timedtext.ts` に実装する。追記の扱いは1か所にまとめる
-- [ ] T120 [P] [US6] ファイル名とファイルの中身から言語を求める処理を `src/metadata/subtitles/language.ts` に実装する。規則は `contracts/input-files.md` の「言語」に従う
+- [X] T117 [P] [US6] `vtt` と `srt` の読み取りを `src/metadata/subtitles/vtt.ts` と `src/metadata/subtitles/srt.ts` に実装する
+- [X] T118 [P] [US6] `ttml` の読み取りを `src/metadata/subtitles/ttml.ts` に実装する
+- [X] T119 [P] [US6] `srv1` `srv2` `srv3` `json3` の読み取りを `src/metadata/subtitles/timedtext.ts` に実装する。追記の扱いは1か所にまとめる
+- [X] T120 [P] [US6] ファイル名とファイルの中身から言語を求める処理を `src/metadata/subtitles/language.ts` に実装する。規則は `contracts/input-files.md` の「言語」に従う
 - [ ] T121 [US6] 形式ごとの読み取りを `src/metadata/subtitles/index.ts` でまとめ、`src/metadata/readers.ts` に加える。返す項目は `data-model.md` の定義に従う: `SubtitleTrack.fileName`、`SubtitleTrack.lang`、`SubtitleTrack.cues`(`inputOrder` は T018 で添え、`order` は T016 の統合で割り当てて維持する)(FR-023)(依存: T117、T118、T119、T120)
-- [ ] T122 [P] [US6] 表示する字幕の決定を `src/metadata/subtitles/select.ts` に実装する。第1段階は `data-model.md` の `Session.selectedSubtitle` を使う。希望言語は `data-model.md` の `Settings.captionLang` に従い、利用者が選んだときだけ変える(FR-035)
+- [X] T122 [P] [US6] 表示する字幕の決定を `src/metadata/subtitles/select.ts` に実装する。第1段階は `data-model.md` の `Session.selectedSubtitle` を使う。希望言語は `data-model.md` の `Settings.captionLang` に従い、利用者が選んだときだけ変える(FR-035)
 - [ ] T123 [US6] 字幕の時刻の管理を `src/playback/captions.ts` に実装する。R9 のとおり `TextTrack` に登録し、iPhone の全画面でだけブラウザに描かせる。表示中の字幕が同名の版に置き換わったら、古いキューを取り除き、次の `cuechange` を待たずに現在位置の文に更新する(FR-024)(依存: T122)
 - [ ] T124 [US6] `src/controls/commands.ts` に `selectCaptions` を加え、`toggleCaptions` を実際の表示につなげる。`selectCaptions` は、選んだ字幕を `data-model.md` の `Session.selectedSubtitle` に記録する。設定の変え方は `contracts/ui-operations.md` の「字幕の一覧」に従う(依存: T123)
 - [ ] T125 [US6] 字幕の表示を `src/components/CaptionsOverlay.tsx` に実装し、`src/components/VideoSurface.tsx` に重ねる。操作部が出ている間は、その高さのぶん上に動かす(FR-029)(依存: T123)
