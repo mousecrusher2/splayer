@@ -8,7 +8,8 @@
   `dist/` にテスト用メディア、個人のファイル、ブラウザの保存状態を入れない。
 - `cloudflare.config.ts` に `entrypoint`、バインディング、コンテナを書かない。
 - 動的 `import` を使わない。解析 Worker は本体の JavaScript に、WASM は base64 で Worker に埋め込む(SC-005)。
-- Mediabunny(MPL-2.0)などのライセンス表記を含める。
+- ライセンス表記を含める。本体の分は Vite が `licenses.md` に、Worker に埋め込む Mediabunny(MPL-2.0)の分は
+  `vite.config.ts` のプラグインが `licenses-worker.md` に書き出す。Rust のクレートの分は `public/licenses-wasm.txt` に置く。
 
 ## 設定
 

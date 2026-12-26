@@ -40,8 +40,46 @@ function previewHeaders(): Plugin {
   }
 }
 
+/**
+ * Worker は本体と別にまとめられ、そこに入ったパッケージは Vite の一覧(licenses.md)に載らない。同じ形の一覧を
+ * licenses-worker.md に書き出す。
+ */
+function workerLicenses(): { collect: Plugin; emit: Plugin } {
+  const packages = new Set<string>()
+  return {
+    collect: {
+      name: 'splayer:collect-worker-packages',
+      generateBundle(_options, bundle) {
+        const modules = Object.values(bundle).flatMap((item) => (item.type === 'chunk' ? item.moduleIds : []))
+        for (const id of modules) {
+          const directory = /^.*\/node_modules\/(?:@[^/]+\/)?[^/]+/.exec(id.replaceAll('\\', '/'))?.[0]
+          if (directory) packages.add(directory)
+        }
+      },
+    },
+    emit: {
+      name: 'splayer:worker-licenses',
+      apply: 'build',
+      generateBundle() {
+        if (packages.size === 0) this.error('Worker に入ったパッケージを調べられません')
+        const sections = [...packages].sort().map((directory) => {
+          const { name, version, license, repository } = JSON.parse(
+            readFileSync(`${directory}/package.json`, 'utf8'),
+          )
+          const text = readFileSync(`${directory}/LICENSE`, 'utf8').trim()
+          return `## ${name} - ${version} (${license})\n\nSource code: ${repository.url}\n\n${text}\n`
+        })
+        const source = `# Licenses\n\nThe loudness worker bundles the following packages, unmodified.\n\n${sections.join('\n')}`
+        this.emitFile({ type: 'asset', fileName: 'licenses-worker.md', source })
+      },
+    },
+  }
+}
+
+const { collect, emit } = workerLicenses()
+
 export default defineConfig({
-  plugins: [react({ compiler: { logDiagnostics: true } }), tailwindcss(), previewHeaders()],
+  plugins: [react({ compiler: { logDiagnostics: true } }), tailwindcss(), previewHeaders(), emit],
   resolve: {
     alias: { '@': fromRoot('./src') },
   },
@@ -51,6 +89,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
+    plugins: () => [collect],
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],

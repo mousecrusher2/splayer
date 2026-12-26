@@ -297,9 +297,9 @@
 
 **Purpose**: 複数のストーリーにまたがる確認と、配信の準備
 
-- [ ] T131 [P] 切断後の動作の E2E テストを `tests/e2e/offline.spec.ts` に書いて通す。開いた後に通信を切り、解析、中止、再解析、シーク、各データの追加、同じファイルの再指定ができることを確かめる(SC-005)
-- [ ] T132 [P] 配信物のライセンス表記を確かめる。Vite が出力する一覧に Mediabunny(MPL-2.0)、React、Base UI などが含まれることを見て、一覧に載らない Rust のクレートの分を `public/licenses-wasm.txt` に書く
-- [ ] T133 `pnpm build` の React Compiler の診断を見て、`src/components/`(`ui/` を除く)に最適化の見送りがあれば直す
+- [X] T131 [P] 切断後の動作の E2E テストを `tests/e2e/offline.spec.ts` に書いて通す。開いた後に通信を切り、解析、中止、再解析、シーク、各データの追加、同じファイルの再指定ができることを確かめる(SC-005)
+- [X] T132 [P] 配信物のライセンス表記を確かめる。Vite が出力する一覧に Mediabunny(MPL-2.0)、React、Base UI などが含まれることを見て、一覧に載らない Rust のクレートの分を `public/licenses-wasm.txt` に書く
+- [X] T133 `pnpm build` の React Compiler の診断を見て、`src/components/`(`ui/` を除く)に最適化の見送りがあれば直す
 - [ ] T134 `pnpm check`、`pnpm test`、`pnpm test:e2e` を全 project で実行し、`specs/001-local-media-player/quickstart.md` の「自動テスト」の表の全行が確かめられていることを照らし合わせる。足りない行があればテストを加える(SC-007、SC-009、FR-033)(依存: T131、T133)
 - [ ] T135 [P] EBU Tech 3341 のケース 7 と 8 を、配布されている音声で手動で確かめる。音声はリポジトリに入れず、結果を `specs/001-local-media-player/contracts/loudness-worker.md` の「検証の基準」に書く
 - [ ] T136 yt-dlp で取得した実際のデータを使い、`specs/001-local-media-player/quickstart.md` の「実際のデータ」の5項目を Chrome、Edge、通常版の Firefox で確かめる(依存: T134)

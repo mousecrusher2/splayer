@@ -100,6 +100,19 @@ yt-dlp -f sb0 $videoUrl
 2つ目のコマンドで `.info.json` を書き直さないこと。書き直すと `fps` が画像の間隔に変わる
 ([research.md の R8](./research.md))。
 
+### EBU Tech 3341 のケース 7 と 8
+
+[EBU の Loudness test set](https://tech.ebu.ch/publications/ebu_loudness_test_set) をブラウザで取得して、リポジトリの外に
+展開する(自動の取得は拒否される)。`seq-3341-7…wav` と `seq-3341-…8…wav` のあるフォルダーを指定して実行する。
+
+```powershell
+$env:EBU_LOUDNESS_DIR = "C:\path\to\ebu-loudness-test-set"
+pnpm exec vitest run tests/unit/loudness/ebu-files.test.ts --reporter=default
+```
+
+どちらも -23.0 LUFS ±0.1 LU になること。測った値を
+[検証の基準](./contracts/loudness-worker.md#検証の基準)に書く。
+
 ### 待ち時間(SC-002、SC-010)
 
 利用者本人の Windows 端末で、音声が Opus の同じ30分のファイルを使う。初回は未解析の状態で、
