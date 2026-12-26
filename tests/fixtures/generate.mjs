@@ -26,11 +26,73 @@ const tone = ({ seconds, frequency = 440, volume = 0.02 }) => [
     `sine=frequency=${frequency}:sample_rate=48000:duration=${seconds},volume=${volume}`,
   ],
 ]
+/** チャンネルごとの `[周波数, 振幅]` から、大きさの分かっている音を作る。両チャンネル同じなら、振幅の dB がほぼ LUFS になる。 */
+const signal = ({ seconds, channels, rate = 48000, layout }) => {
+  const expressions = channels.map(([frequency, amplitude]) => `${amplitude}*sin(2*PI*${frequency}*t)`)
+  const channelLayout = layout ? `:channel_layout=${layout}` : ''
+  return [
+    ...['-f', 'lavfi', '-i'],
+    `aevalsrc=exprs='${expressions.join('|')}':sample_rate=${rate}:duration=${seconds}${channelLayout}`,
+  ]
+}
+const stereo = (frequency, amplitude) => [
+  [frequency, amplitude],
+  [frequency, amplitude],
+]
 const h264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-g', '15']
 const vp9 = ['-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '200k', '-g', '15']
 const aac = ['-c:a', 'aac', '-b:a', '96k']
 const opus = ['-c:a', 'libopus', '-b:a', '64k']
+const ac3 = ['-c:a', 'ac3', '-b:a', '192k']
 const faststart = ['-movflags', '+faststart']
+
+/** `tkhd` の有効フラグを、トラックの順に書き換える。ffmpeg では作れない組み合わせを作るため(research.md の R5)。 */
+async function setTrackEnabled(path, enabled) {
+  const bytes = await readFile(path)
+  let offset = 0
+  for (const value of enabled) {
+    offset = bytes.indexOf('tkhd', offset, 'latin1')
+    if (offset < 0) throw new Error(`${path} のトラックの数が足りません`)
+    // 種類の4文字の後に、版の1バイトとフラグの3バイトが並ぶ。
+    const flags = offset + 7
+    bytes[flags] = value ? bytes[flags] | 1 : bytes[flags] & ~1
+    offset += 4
+  }
+  await writeFile(path, bytes)
+}
+
+/** 音程と大きさの異なる2音声。1番目は 400 Hz、2番目は 1000 Hz。 */
+const firstAudio = { frequency: 400, amplitude: 0.35 }
+const secondAudio = { frequency: 1000, amplitude: 0.15 }
+const twoAudioInputs = (seconds) => [
+  ...video({ seconds }),
+  ...signal({ seconds, channels: stereo(firstAudio.frequency, firstAudio.amplitude) }),
+  ...signal({ seconds, channels: stereo(secondAudio.frequency, secondAudio.amplitude) }),
+  ...['-map', '0:v', '-map', '1:a', '-map', '2:a'],
+]
+
+/** 2音声の MP4。`enabled` は、映像、1番目の音声、2番目の音声の順の有効フラグ。 */
+const twoAudioMp4 = (codecs, enabled) => async (path) => {
+  await ffmpeg([...twoAudioInputs(8), ...h264, ...codecs, ...faststart, path])
+  await setTrackEnabled(path, enabled)
+}
+const ac3First = ['-c:a:0', 'ac3', '-b:a:0', '192k', '-c:a:1', 'aac', '-b:a:1', '96k']
+const aacFirst = ['-c:a:0', 'aac', '-b:a:0', '96k', '-c:a:1', 'ac3', '-b:a:1', '192k']
+
+/** Windows の Media Foundation で HE-AAC を作る。ADTS を経ると、MP4 のメタデータの周波数が復号後の半分になる。 */
+async function heAac(path) {
+  const adts = `${path}.aac`
+  const input = signal({ seconds: 10, channels: stereo(440, 0.3), rate: 44100 })
+  await ffmpeg([...input, '-c:a', 'aac_mf', '-profile:a', '4', '-b:a', '48k', '-f', 'adts', adts])
+  await ffmpeg(['-i', adts, '-c', 'copy', ...faststart, path])
+  await rm(adts)
+}
+
+/** 30分の音声。大きさが変わり続け、ゲートも働く。 */
+const longAudio = [
+  ...['-f', 'lavfi', '-i'],
+  "aevalsrc=exprs='0.4*sin(2*PI*330*t)*(0.55+0.45*sin(2*PI*t/47))*gt(mod(t,61),4)|0.35*sin(2*PI*523*t)*(0.55+0.45*cos(2*PI*t/31))*gt(mod(t,61),4)':sample_rate=48000:duration=1800",
+]
 
 /**
  * ファイル名と作り方。配列なら ffmpeg の引数で、出力先は最後に加える。関数なら、出力先のパスを受け取って作る。
@@ -59,10 +121,109 @@ const recipes = {
   'audio.m4a': [...tone({ seconds: 12 }), ...aac, ...faststart],
   // どのブラウザも再生できない。
   'alac.m4a': [...tone({ seconds: 3 }), '-c:a', 'alac'],
+  // ラウドネスの確認用(T045)。
+  'loud.mp4': [
+    ...video({ seconds: 12 }),
+    ...signal({ seconds: 12, channels: stereo(1000, 0.3) }),
+    ...h264,
+    ...aac,
+    ...faststart,
+  ],
+  'quiet.mp4': [
+    ...video({ seconds: 12 }),
+    ...signal({ seconds: 12, channels: stereo(1000, 0.03) }),
+    ...h264,
+    ...aac,
+    ...faststart,
+  ],
+  'silent.mp4': [
+    ...video({ seconds: 8 }),
+    ...signal({ seconds: 8, channels: stereo(1000, 0) }),
+    ...h264,
+    ...aac,
+    ...faststart,
+  ],
+  'no-audio.mp4': [...video({ seconds: 8 }), ...h264, ...faststart],
+  // チャンネルごとに信号が異なり、並びを取り違えると測定値が変わる。
+  'surround-5.0.m4a': [
+    ...signal({
+      seconds: 10,
+      layout: '5.0',
+      channels: [
+        [300, 0.05],
+        [400, 0.1],
+        [500, 0.15],
+        [600, 0.2],
+        [700, 0.25],
+      ],
+    }),
+    ...['-c:a', 'aac', '-b:a', '320k'],
+    ...faststart,
+  ],
+  'surround-5.1.m4a': [
+    ...signal({
+      seconds: 10,
+      layout: '5.1',
+      channels: [
+        [300, 0.05],
+        [400, 0.1],
+        [500, 0.15],
+        [60, 0.4],
+        [600, 0.2],
+        [700, 0.25],
+      ],
+    }),
+    ...['-c:a', 'aac', '-b:a', '384k'],
+    ...faststart,
+  ],
+  'surround-7.1.flac': [
+    ...signal({
+      seconds: 6,
+      layout: '7.1',
+      channels: Array.from({ length: 8 }, (_, i) => [300 + i * 100, 0.2]),
+    }),
+    ...['-c:a', 'flac'],
+  ],
+  'rate-37800.flac': [
+    ...signal({ seconds: 6, rate: 37800, channels: stereo(1000, 0.3) }),
+    ...['-c:a', 'flac'],
+  ],
+  'he-aac.m4a': heAac,
+  'long.webm': [...longAudio, ...['-c:a', 'libopus', '-b:a', '96k', '-application', 'lowdelay']],
+  // フレームレートの確認用。最後の 13 fps は、標準の値にない。
+  'fps-23.976.webm': [
+    ...video({ seconds: 10, rate: '24000/1001' }),
+    ...tone({ seconds: 10 }),
+    ...vp9,
+    ...opus,
+  ],
+  'fps-29.97.mp4': [...video({ seconds: 10, rate: '30000/1001' }), ...tone({ seconds: 10 }), ...h264, ...aac],
+  'fps-13.mp4': [...video({ seconds: 10, rate: 13 }), ...tone({ seconds: 10 }), ...h264, ...aac],
+  // 音声の選択の確認用(T046)。名前は、有効にした音声を表す。
+  'two-first.mp4': twoAudioMp4(aac, [true, true, false]),
+  'two-second.mp4': twoAudioMp4(aac, [true, false, true]),
+  'two-video-only.mp4': twoAudioMp4(aac, [true, false, false]),
+  'two-none.mp4': twoAudioMp4(aac, [false, false, false]),
+  'two.webm': [...twoAudioInputs(8), ...vp9, ...opus],
+  'ac3-on-aac-off.mp4': twoAudioMp4(ac3First, [true, true, false]),
+  'aac-on-ac3-off.mp4': twoAudioMp4(aacFirst, [true, true, false]),
+  'ac3-aac.mkv': [...twoAudioInputs(8), ...h264, ...ac3First],
+  'ac3-only.mp4': [
+    ...video({ seconds: 8 }),
+    ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
+    ...h264,
+    ...ac3,
+    ...faststart,
+  ],
   'broken.mp4': (path) => writeFile(path, Buffer.from('これは動画ではありません。'.repeat(100))),
 }
 
-const hash = (recipe) => createHash('sha256').update(String(recipe)).digest('hex')
+const source = await readFile(fileURLToPath(import.meta.url), 'utf8')
+/** 関数の作り方は引数が文字列に表れないため、このファイル全体が変わったら作り直す。 */
+const hash = (recipe) =>
+  createHash('sha256')
+    .update(typeof recipe === 'function' ? source : recipe.join('\0'))
+    .digest('hex')
 
 async function generate() {
   await mkdir(output, { recursive: true })

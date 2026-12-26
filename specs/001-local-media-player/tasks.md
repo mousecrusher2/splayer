@@ -119,8 +119,8 @@
 
 ### Tests for User Story 2
 
-- [ ] T045 [P] [US2] ラウドネス用の素材を `tests/fixtures/generate.mjs` に加える。大きい音と小さい音、無音、音声なし、5.0ch と 5.1ch(どちらもチャンネルごとに異なる信号)、7.1ch の FLAC、37.8 kHz の FLAC、30分の Opus、メタデータが 22.05 kHz で復号後が 44.1 kHz になる HE-AAC(Windows の `aac_mf` で `-profile:a 4` とし、ADTS を経て M4A に入れ直す)を作る。フレームレートの確認用に、10秒の 23.976 fps の WebM、29.97 fps の MP4、標準の値にない 13 fps の MP4 も作る
-- [ ] T046 [US2] 音声の選択の素材を `tests/fixtures/generate.mjs` に加える。音程と大きさの異なる2音声の MP4(有効フラグは、1番目だけ、2番目だけ、映像だけ、すべて無効の4通り)と WebM、有効な AC-3 と無効な AAC の MP4 とその逆、AC-3 と AAC の MKV、H.264 の映像に AC-3 の音声だけが付いた MP4 を作る。ffmpeg では作れない「映像だけ」と「すべて無効」は、`tkhd` のフラグの最下位ビットを書き換えて作る(R5)(依存: T045)
+- [X] T045 [P] [US2] ラウドネス用の素材を `tests/fixtures/generate.mjs` に加える。大きい音と小さい音、無音、音声なし、5.0ch と 5.1ch(どちらもチャンネルごとに異なる信号)、7.1ch の FLAC、37.8 kHz の FLAC、30分の Opus、メタデータが 22.05 kHz で復号後が 44.1 kHz になる HE-AAC(Windows の `aac_mf` で `-profile:a 4` とし、ADTS を経て M4A に入れ直す)を作る。フレームレートの確認用に、10秒の 23.976 fps の WebM、29.97 fps の MP4、標準の値にない 13 fps の MP4 も作る
+- [X] T046 [US2] 音声の選択の素材を `tests/fixtures/generate.mjs` に加える。音程と大きさの異なる2音声の MP4(有効フラグは、1番目だけ、2番目だけ、映像だけ、すべて無効の4通り)と WebM、有効な AC-3 と無効な AAC の MP4 とその逆、AC-3 と AAC の MKV、H.264 の映像に AC-3 の音声だけが付いた MP4 を作る。ffmpeg では作れない「映像だけ」と「すべて無効」は、`tkhd` のフラグの最下位ビットを書き換えて作る(R5)(依存: T045)
 - [ ] T047 [P] [US2] 検証用の実装を `tests/unit/loudness/reference.ts` に、EBU Tech 3341 のケース 1〜6 の信号を `tests/unit/loudness/signals.ts` に書く。検証用の実装は規格を直訳し、二乗和を使い回さない(`contracts/loudness-worker.md` の「検証の基準」)
 - [ ] T048 [P] [US2] 計算の Rust のテストを `crates/loudness/tests/bs1770.rs` に書く。係数の表が `specs/001-local-media-player/contracts/k-weighting/coefficients.json` とビット単位で一致すること(値の読み取りには、正しく丸める `str::parse::<f64>` を使う)、11.025 kHz のブロックの開始位置、末尾の足りないブロック、2つのゲートの境界、無音で値がないことを確かめる
 - [ ] T049 [US2] WASM の計算のテストを `tests/unit/loudness/meter.test.ts` に書く。`contracts/loudness-worker.md` の「検証の基準」のうち、ケース 1〜6、係数の特性と規格の特性の差、周波数による差、検証用の実装との差、かたまりの大きさによる差を、FR-043 の全周波数で確かめる。周波数ごとに並行して実行し、時間がかかりすぎないようにする(依存: T047)
