@@ -24,7 +24,10 @@ const chromiumMp4Pcm = ['pcm-s16', 'pcm-s16be', 'pcm-s24', 'pcm-s24be', 'pcm-s32
 
 const isFirefox = () => navigator.userAgent.includes('Firefox/')
 
-/** ブラウザが再生できるコーデック。どの音声が鳴るかを推定する手掛かりにする(research.md の R5)。 */
+/**
+ * ブラウザが再生できるコーデック。どの音声が鳴るかを推定する手掛かりにする(research.md の R5)。単体の MP3 や
+ * FLAC だけに対応するブラウザもあるため、ここにないだけで、再生されないとは決められない(select-track.ts)。
+ */
 export function playableCodecs(video: HTMLVideoElement): PlayableCodecs {
   const canPlay = (type: string) => video.canPlayType(type) !== ''
   const supported = (containers: readonly string[]) =>

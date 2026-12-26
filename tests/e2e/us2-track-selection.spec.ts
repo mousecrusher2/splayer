@@ -133,17 +133,19 @@ for (const codec of ['mp3', 'flac']) {
       }
     })
     await page.reload()
-    const loudGain = gainFor(20 * Math.log10(0.3))
     const [record] = await analyzeOnce(page, media(`loud.${codec}`))
     expect(record?.key[1]).toBe(`0:${codec}`)
-    expect((await playback(page))?.volume).toBeCloseTo(loudGain, 2)
+    const lufs = Number(record?.lufs)
+    // MP3 のエンコーダーは、音をわずかに小さくする。
+    expect(Math.abs(lufs - 20 * Math.log10(0.3))).toBeLessThan(0.5)
+    expect((await playback(page))?.volume).toBeCloseTo(gainFor(lufs), 3)
     await expect(page.getByTestId('notice')).toHaveCount(0)
 
     await page.reload()
     await chooseFiles(page, media(`loud.${codec}`))
     await expectPlaying(page)
     expect(await workerRequests(page)).toEqual(['inspect'])
-    expect((await playback(page))?.volume).toBeCloseTo(loudGain, 2)
+    expect((await playback(page))?.volume).toBeCloseTo(gainFor(lufs), 3)
     await expect(page.getByTestId('notice')).toHaveCount(0)
   })
 }

@@ -464,7 +464,7 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 ## Phase 12: Convergence
 
 - [X] T144 別のメディアを開くとき、`src/session/load-media.ts` で `loadedmetadata` から3秒経っただけで全ブラウザの候補を受け入れる処理を改める。再生前に `loadeddata` が届かない環境にだけ代替処理を使う。通常の環境で3秒を過ぎてから `error` が届いても、元の再生と字幕または解析が続くこと、遅れて `loadeddata` が届けばその時点で切り替わることをテストする per FR-005、US1-7、US2-14、T030 (partial)
-- [ ] T145 単体の音声ファイルの再生可否を `src/loudness/playable.ts`、`src/loudness/inspect.ts`、`src/loudness/select-track.ts` で判定するとき、Matroska、WebM、Ogg での対応だけから「音声が再生されない」と決めない。単体の MP3 や FLAC だけに対応する場合をテストし、再生される音声の記録を照合し、必要なら解析することを確かめる。映像だけが再生される動画の扱いは保つ per FR-010、FR-017、FR-045、T062 (partial)
+- [X] T145 単体の音声ファイルの再生可否を `src/loudness/playable.ts`、`src/loudness/inspect.ts`、`src/loudness/select-track.ts` で判定するとき、Matroska、WebM、Ogg での対応だけから「音声が再生されない」と決めない。単体の MP3 や FLAC だけに対応する場合をテストし、再生される音声の記録を照合し、必要なら解析することを確かめる。映像だけが再生される動画の扱いは保つ per FR-010、FR-017、FR-045、T062 (partial)
 - [ ] T146 待機中に始めたタップを `src/controls/pointer.ts` でダブルタップのシークに使わない。操作部の表示切り替えは保ち、同じセッションでシークを受け付ける間に始めた2回だけを組み合わせる。解析中や追加データの読み込み待ちに2回目を押し、再生開始後に離しても位置が飛ばないことを `tests/e2e/us3-pointer.spec.ts` で確かめる per FR-044、US2-13、T087 (partial)
 - [ ] T147 末尾や自動再生拒否時のクリックを `src/controls/pointer.ts` で300 ms 待って処理するとき、クリックしたセッションが終了していれば破棄する。待機中に別のファイルに切り替えたとき、新しいファイルの再生が止まらず、拒否された再生も勝手に始まらないことをテストする per FR-003、US1-7、T087 (partial)
 - [ ] T148 長押しを始めた操作だけがその倍速を終了できるよう、`src/controls/hold.ts` と `src/controls/commands.ts` で長押しとセッションの対応を確かめてから `endHold` を呼ぶ。`Space` の長押し中に別の動画に切り替え、新しい動画をマウスで長押ししてから古い `Space` を離しても、マウスを離すまで2倍速が続くことをテストする per FR-022、T078、T082 (partial)
