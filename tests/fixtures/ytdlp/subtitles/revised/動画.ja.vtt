@@ -1,0 +1,39 @@
+WEBVTT
+Kind: captions
+Language: ja
+
+STYLE
+::cue(c.colorCCCCCC) { color: rgb(204, 204, 204); }
+
+NOTE 自動生成の字幕と同じく、前の行を重ねて繰り返す
+
+00:00:01.000 --> 00:00:02.990 align:start position:0%
+ 
+明日は<00:00:01.500><c>「A &amp; B」</c><00:00:02.000><c>を見ます</c>
+
+00:00:02.990 --> 00:00:03.000 align:start position:0%
+明日は「A &amp; B」を見ます
+ 
+
+00:00:03.000 --> 00:00:04.990 align:start position:0%
+明日は「A &amp; B」を見ます
+Bob's<00:00:03.500><c.colorCCCCCC> "cat"</c><00:00:04.000><c> &lt;3</c>
+
+00:00:04.990 --> 00:00:05.000 align:start position:0%
+Bob's "cat" &lt;3
+ 
+
+00:00:05.000 --> 00:00:06.990 align:start position:0%
+Bob's "cat" &lt;3
+修正した3行目<00:00:05.500><c>の字幕</c>
+
+00:00:06.990 --> 00:00:09.000 align:start position:0%
+修正した3行目の字幕
+ 
+
+00:00:11.000 --> 00:00:14.000 position:20% line:10%
+<c.colorFFFF00>修正した上の行</c>
+<i>修正した下の行</i>
+
+00:00:15.000 --> 00:00:17.500
+「&lt;」は「&amp;lt;」と表します

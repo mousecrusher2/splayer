@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<tt xml:lang="ja" xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling">
+<head>
+<styling>
+<style xml:id="s1" tts:textAlign="center" tts:extent="90% 90%" tts:origin="5% 5%" tts:displayAlign="after"/>
+<style xml:id="s2" tts:fontSize=".72c" tts:backgroundColor="black" tts:color="white"/>
+</styling>
+<layout>
+<region xml:id="r1" style="s1"/>
+<region xml:id="r2" style="s1" tts:origin="20% 10%"/>
+</layout>
+</head>
+<body region="r1">
+<div>
+<p begin="00:00:01.000" end="00:00:05.000" style="s2">今日は「A &amp; B」を見ます</p>
+<p begin="00:00:03.000" end="00:00:07.000" style="s2">Tom&#39;s &quot;cat&quot; &lt;3</p>
+<p begin="00:00:05.000" end="00:00:09.000" style="s2">3行目の字幕</p>
+<p begin="00:00:11.000" end="00:00:14.000" style="s2" region="r2"><span tts:color="#FFFF00">上の行</span><br/><span tts:fontStyle="italic">下の行</span></p>
+<p begin="00:00:15.000" end="00:00:17.500" style="s2">「&lt;」は「&amp;lt;」と書きます</p>
+</div>
+</body>
+</tt>

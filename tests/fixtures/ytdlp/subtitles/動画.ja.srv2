@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?><timedtext>
+<window t="0" id="1" op="define" rc="15" cc="40" ap="6" ah="20" av="100"/>
+<window t="0" id="2" op="define" ap="0" ah="20" av="10"/>
+<text t="1000" d="4000" w="1">今日は</text>
+<text t="1500" d="3500" w="1" append="1">「A &amp;amp; B」</text>
+<text t="2000" d="3000" w="1" append="1">を見ます</text>
+<text t="2990" d="2010" w="1" append="1">
+</text>
+<text t="3000" d="4000" w="1">Tom&amp;#39;s</text>
+<text t="3500" d="3500" w="1" append="1"> &amp;quot;cat&amp;quot;</text>
+<text t="4000" d="3000" w="1" append="1"> &amp;lt;3</text>
+<text t="4990" d="2010" w="1" append="1">
+</text>
+<text t="5000" d="4000" w="1">3行目</text>
+<text t="5500" d="3500" w="1" append="1">の字幕</text>
+<text t="9500" w="1"></text>
+<text t="11000" d="3000" w="2">&lt;font color=&quot;#FFFF00&quot;&gt;上の行&lt;/font&gt;
+&lt;i&gt;下の行&lt;/i&gt;</text>
+<text t="15000" d="2500" w="2">「&amp;lt;」は「&amp;amp;lt;」と書きます</text>
+</timedtext>
