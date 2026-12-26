@@ -35,15 +35,15 @@
 
 **Purpose**: ビルド、テスト、配信の確認が、中身のない画面で一通り動く状態にする
 
-- [ ] T001 `package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`.gitignore`、`index.html` を作る。依存は `plan.md` の Technical Context と R13 のとおりに一度に導入し、`oxc-transform-react` は1つの版に固定する。字幕の単体テストで `DOMParser` を使うため、`jsdom` も devDependency に加える。`pnpm-workspace.yaml` の `allowBuilds` と Git に含めないものは `contracts/deployment.md` に、コマンド(`dev` `build` `build:wasm` `fixtures` `check` `test` `test:e2e`)は同文書と `quickstart.md` に従う。`index.html` は `lang="ja"` とする
-- [ ] T002 `tsconfig.json`(strict、`@/*` は `src/*`)と `vite.config.ts` を作る。`vite.config.ts` では、React Compiler(`logDiagnostics` を有効)、Tailwind、Vitest(T009 の時点ではテストが1件もないため、`passWithNoTests` を有効)、ライセンス一覧の出力(`build.license`)を設定し、`vite preview` が `public/_headers` を読んで同じ応答ヘッダーを付けるようにする(依存: T001)
-- [ ] T003 [P] 整形と静的検査の設定を `biome.json` に書く。`src/components/ui/` と生成物は対象から外す
-- [ ] T004 [P] `rust-toolchain.toml`、`Cargo.toml`、`Cargo.lock`、`.cargo/config.toml`(`wasm32-unknown-unknown` で `simd128` を有効)、`crates/loudness/Cargo.toml`、`crates/loudness/src/lib.rs`(空の公開関数だけ)を作り、`wasm-pack` で `crates/loudness/pkg/` に出力できるようにする
-- [ ] T005 [P] `cloudflare.config.ts` を `contracts/deployment.md` の「設定」の2項目だけで作る。`entrypoint` は書かない
-- [ ] T006 [P] `public/_headers` を `contracts/deployment.md` の「応答ヘッダー」のとおりに作る
-- [ ] T007 shadcn/ui(Base UI 版)を導入し、`components.json`、`src/index.css`、`src/lib/utils.ts`、`src/components/ui/` の `button.tsx` `popover.tsx` `dialog.tsx` `slider.tsx` `progress.tsx` `toast.tsx` を生成する。ひな型に付く `ThemeProvider` とフォントは使わない(R12)(依存: T001、T002)
-- [ ] T008 `playwright.config.ts` を作る。`vite preview` で配信した `dist/` を対象に、`chrome`、`edge`、`firefox` と、`dom.media.webcodecs.enabled` を `false` にした `firefox-no-webcodecs` の4つの project を定義する。最後の1つは `tests/e2e/*.no-webcodecs.spec.ts` だけを実行し、ほかの3つはそれを除く。実行したブラウザの種類と版が結果に残るようにする(依存: T002、T006)
-- [ ] T009 `src/main.tsx` と `src/components/App.tsx` を、`CSPProvider`(`disableStyleElements`)で包んだ空の画面として作り、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm exec cf deploy ./dist --dry-run` が成功することを確かめる(依存: T003、T004、T005、T006、T007、T008)
+- [X] T001 `package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`.gitignore`、`index.html` を作る。依存は `plan.md` の Technical Context と R13 のとおりに一度に導入し、`oxc-transform-react` は1つの版に固定する。字幕の単体テストで `DOMParser` を使うため、`jsdom` も devDependency に加える。`pnpm-workspace.yaml` の `allowBuilds` と Git に含めないものは `contracts/deployment.md` に、コマンド(`dev` `build` `build:wasm` `fixtures` `check` `test` `test:e2e`)は同文書と `quickstart.md` に従う。`index.html` は `lang="ja"` とする
+- [X] T002 `tsconfig.json`(strict、`@/*` は `src/*`)と `vite.config.ts` を作る。`vite.config.ts` では、React Compiler(`logDiagnostics` を有効)、Tailwind、Vitest(T009 の時点ではテストが1件もないため、`passWithNoTests` を有効)、ライセンス一覧の出力(`build.license`)を設定し、`vite preview` が `public/_headers` を読んで同じ応答ヘッダーを付けるようにする(依存: T001)
+- [X] T003 [P] 整形と静的検査の設定を `biome.json` に書く。`src/components/ui/` と生成物は対象から外す
+- [X] T004 [P] `rust-toolchain.toml`、`Cargo.toml`、`Cargo.lock`、`.cargo/config.toml`(`wasm32-unknown-unknown` で `simd128` を有効)、`crates/loudness/Cargo.toml`、`crates/loudness/src/lib.rs`(空の公開関数だけ)を作り、`wasm-pack` で `crates/loudness/pkg/` に出力できるようにする
+- [X] T005 [P] `cloudflare.config.ts` を `contracts/deployment.md` の「設定」の2項目だけで作る。`entrypoint` は書かない
+- [X] T006 [P] `public/_headers` を `contracts/deployment.md` の「応答ヘッダー」のとおりに作る
+- [X] T007 shadcn/ui(Base UI 版)を導入し、`components.json`、`src/index.css`、`src/lib/utils.ts`、`src/components/ui/` の `button.tsx` `popover.tsx` `dialog.tsx` `slider.tsx` `progress.tsx` `toast.tsx` を生成する。ひな型に付く `ThemeProvider` とフォントは使わない(R12)(依存: T001、T002)
+- [X] T008 `playwright.config.ts` を作る。`vite preview` で配信した `dist/` を対象に、`chrome`、`edge`、`firefox` と、`dom.media.webcodecs.enabled` を `false` にした `firefox-no-webcodecs` の4つの project を定義する。最後の1つは `tests/e2e/*.no-webcodecs.spec.ts` だけを実行し、ほかの3つはそれを除く。実行したブラウザの種類と版が結果に残るようにする(依存: T002、T006)
+- [X] T009 `src/main.tsx` と `src/components/App.tsx` を、`CSPProvider`(`disableStyleElements`)で包んだ空の画面として作り、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm exec cf deploy ./dist --dry-run` が成功することを確かめる(依存: T003、T004、T005、T006、T007、T008)
 
 **Checkpoint**: 空の画面が CSP の違反なしに開き、アセット専用の配信になることを確かめられる
 

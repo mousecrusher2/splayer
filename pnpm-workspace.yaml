@@ -1,0 +1,6 @@
+packages:
+  - .
+
+# cf が依存する workerd は、配信の試行にビルドスクリプトを必要としない(research.md の R1)。
+allowBuilds:
+  workerd: false

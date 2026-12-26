@@ -1,0 +1,25 @@
+# 依存と生成物
+node_modules/
+dist/
+target/
+crates/loudness/pkg/
+.cloudflare/
+*.tsbuildinfo
+
+# テスト
+tests/fixtures/generated/
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# 端末ごとのファイル
+.env*
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
