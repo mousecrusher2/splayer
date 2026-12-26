@@ -69,7 +69,7 @@
 | `video` | HTMLVideoElement | このセッション専用の要素 |
 | `fileId` | FileId \| null | 計算できるまで `null` |
 | `track` | AudioTrackInfo \| null | ブラウザが最初に再生する音声。確定前、音声のないファイル、どの音声も再生されない動画では `null` |
-| `videoFps` | number \| null | 動画本体から求めたフレームレート(`inspected.videoFps`)。求められなければ `null` |
+| `videoFps` | number \| null | 動画本体から求め、標準の値に揃えたフレームレート(`inspected.videoFps`、[R10](./research.md))。求められなければ `null` |
 | `loudness` | LoudnessState | 下記 |
 | `data` | VideoData | yt-dlp のデータ |
 | `selectedSubtitle` | string \| null | この動画で利用者が選んだ字幕の `fileName`。選ぶまで `null`。同名の置き換えでも維持する |
@@ -152,7 +152,7 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 |------|----|--------------------|
 | `heatmap` | `{ start, end, value }[]` | `.info.json` ごと置き換える |
 | `chapters` | `{ start, end, title }[]` | `.info.json` ごと置き換える |
-| `fps` | number \| null | `.info.json` ごと置き換える |
+| `fps` | number \| null | `.info.json` ごと置き換える。`Session.videoFps` が `null` のときだけ使う |
 | `storyboardLayouts` | `{ urls, columns, rows, fps }[]` | `.info.json` ごと置き換える |
 | `subtitles` | SubtitleTrack[] | `fileName` ごとに、読み込みに成功したうち `inputOrder` が最大の1件を残す |
 | `thumbnail` | `{ blob, width, height } \| null` | 解像度の高いほうを使う |

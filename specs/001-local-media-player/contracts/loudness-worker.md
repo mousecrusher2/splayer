@@ -20,7 +20,7 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 | `done` | `lufs`(number または `null`) |
 | `failed` | `reason`(`no-webcodecs` / `unsupported` / `error`)、`codec`(分かる場合)、`sampleRate`(周波数が原因の場合) |
 
-`inspect` は WebCodecs がなくても行い、ファイルの構造と動画本体のフレームレートを調べる。
+`inspect` は WebCodecs がなくても行い、ファイルの構造と動画本体のフレームレート([R10](../research.md) の求め方)を調べる。
 構造を読めなければ `failed` を返す。`reason` は、`AudioDecoder` がなければ `no-webcodecs`、あれば `unsupported` とする。
 `inspected` の組み合わせは以下の3通りに限る。
 

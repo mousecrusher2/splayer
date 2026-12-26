@@ -41,7 +41,7 @@
 |------|------|
 | `heatmap[]` の `start_time`、`end_time`、`value` | heatmap |
 | `chapters[]` の `start_time`、`end_time`、`title` | チャプター |
-| `fps` | フレーム送り。`vcodec` が `none` でなく、1 以上のときだけ使う |
+| `fps` | 動画本体からフレームレートを求められないときのフレーム送り。`vcodec` が `none` でなく、1 以上のときだけ使う |
 | `formats[]` のうち `ext` が `mhtml` のものの `columns`、`rows`、`fps`、`fragments[].url` | ストーリーボードの配置 |
 
 - `heatmap` と `chapters` は、項目がないことも `null` のこともある。どちらもエラーではない。
