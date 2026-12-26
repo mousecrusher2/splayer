@@ -81,8 +81,9 @@ describe('LoudnessMeter', () => {
     before.set(samples.subarray(0, 48000))
     meter.process(48000)
 
+    // 今のメモリの全体より大きい領域を求めて、必ず拡張させる
     const other = new LoudnessMeter(48000, [1])
-    other.channel(0, 10_000_000)
+    other.channel(0, before.buffer.byteLength / Float32Array.BYTES_PER_ELEMENT)
     expect(before.length).toBe(0)
 
     meter.channel(0, 48000).set(samples.subarray(48000))
