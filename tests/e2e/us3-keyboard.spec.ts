@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { setAnalysis } from './loudness-support'
 import {
   button,
@@ -12,11 +12,14 @@ import {
   keyDescriptions,
   labels,
   media,
+  messages,
+  notice,
   openApp,
   playback,
   seekBar,
   showControls,
   test,
+  textFile,
 } from './support'
 
 const settings = (page: Page) =>
@@ -28,6 +31,15 @@ const ended = async (page: Page) => (await playback(page))?.ended
 async function holdSpace(page: Page): Promise<void> {
   await page.keyboard.down(' ')
   await expect.poll(() => rate(page)).toBe(2)
+}
+
+/** 読み取れない字幕を加えて、通知を出す。`閉じる` は、通知を指すまで支援技術から隠れている。 */
+async function showNotice(page: Page): Promise<{ shown: Locator; close: Locator }> {
+  const name = '動画.ja.vtt'
+  await chooseFiles(page, textFile(name, '字幕ではない'))
+  const shown = notice(page, messages.unreadableData(name))
+  await expect(shown).toBeVisible()
+  return { shown, close: shown.getByRole('button', { name: labels.close, includeHidden: true }) }
 }
 
 /** 途中まで進めてから一時停止する。位置を比べるテストの準備。 */
@@ -309,6 +321,39 @@ test.describe('20秒の動画', () => {
     await page.keyboard.press(' ')
     await expectPaused(page)
     expect((await playback(page))?.muted).toBe(true)
+  })
+
+  test('FR-020: 通知の「閉じる」をマウスで押してもフォーカスが移らず、外で離した後の Space は再生を切り替える', async ({
+    page,
+  }) => {
+    const { shown, close } = await showNotice(page)
+    await close.hover()
+    await page.mouse.down()
+    await expect(close).not.toBeFocused()
+    await page.mouse.move(640, 240)
+    await page.mouse.up()
+    await expectPlaying(page)
+    await page.keyboard.press(' ')
+    await expectPaused(page)
+    await expect(shown).toBeVisible()
+
+    await close.click()
+    await expect(shown).toHaveCount(0)
+    await expectPaused(page)
+    await page.keyboard.press(' ')
+    await expectPlaying(page)
+  })
+
+  test('FR-020: 通知の「閉じる」を Tab キーで選ぶと、Space で閉じる', async ({ page }) => {
+    const { shown, close } = await showNotice(page)
+    for (let i = 0; i < 20; i += 1) {
+      await page.keyboard.press('Tab')
+      if (await close.evaluate((element) => element === document.activeElement)) break
+    }
+    await expect(close).toBeFocused()
+    await page.keyboard.press(' ')
+    await expect(shown).toHaveCount(0)
+    await expectPlaying(page)
   })
 
   test('FR-020: 設定画面の中にフォーカスがある間は、部品とブラウザに任せる', async ({ page }) => {
