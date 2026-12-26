@@ -114,13 +114,16 @@ yt-dlp -f sb0 $videoUrl
 4. `c` で字幕が出て、操作部が出ている間も隠れない。
 5. タイトルや説明文などは、画面に出ない。
 
+**実行の記録**(2026-12-26): 利用者が実施した。問題の報告はない。
+
 2つ目のコマンドで `.info.json` を書き直さないこと。書き直すと `fps` が画像の間隔に変わる
 ([research.md の R8](./research.md))。
 
 ### EBU Tech 3341 のケース 7 と 8
 
 [EBU の Loudness test set](https://tech.ebu.ch/publications/ebu_loudness_test_set) をブラウザで取得して、リポジトリの外に
-展開する(自動の取得は拒否される)。`seq-3341-7…wav` と `seq-3341-…8…wav` のあるフォルダーを指定して実行する。
+展開する(自動の取得は拒否される)。ケース 7 だけなら、[FFmpeg のテスト素材](https://fate-suite.ffmpeg.org/filter/)に
+同じ音声の FLAC があり、`ffmpeg -c:a pcm_s24le` で WAV に直して使える。`seq-3341-7…wav` と `seq-3341-…8…wav` のあるフォルダーを指定して実行する。
 
 ```powershell
 $env:EBU_LOUDNESS_DIR = "C:\path\to\ebu-loudness-test-set"
@@ -138,10 +141,11 @@ pnpm exec vitest run tests/unit/loudness/ebu-files.test.ts --reporter=default
 
 | ブラウザ | 初めて開く | 開き直す |
 |----------|------------|----------|
-| Chrome | | |
-| Edge | | |
+| Chrome | 気にならなかった | 気にならなかった |
+| Edge | 気にならなかった | 気にならなかった |
 
-4通りすべてで待ち時間が気にならなければ合格とする。
+4通りすべてで待ち時間が気にならなければ合格とする。2026-12-26 に、利用者から4通りをまとめて「気にならなかった」と
+回答を得た。秒数は記録していない。
 
 ### 自動化できない操作
 
@@ -154,6 +158,8 @@ Windows の Chrome と Edge で、以下を実機で確かめる。
   開いていたものが閉じる。自動テストの合成した入力は、Chrome と Edge 自身の `Esc` の処理を通らないため、実機でも試す。
 - 開いた直後にクリックせずドロップする。自動再生を拒否されたら、ボタン1回で予定の位置と音量で始まる。
 
+**実行の記録**(2026-12-26): 利用者が実施した。問題の報告はない。
+
 自動と手動の結果を合わせ、FR-019 と FR-021 の必須操作が例外を除き全件通ることを確認する。制約で使えない
 操作はブラウザ、端末、理由を[例外の表](./contracts/ui-operations.md#6-ブラウザの制約による例外)に残す(SC-004)。
 通常版 Firefox でも再生と補正を確認する。解析できない形式の例外は [SC-009](./spec.md#measurable-outcomes)
@@ -162,8 +168,7 @@ Windows の Chrome と Edge で、以下を実機で確かめる。
 ## 配信の確認
 
 ```sh
-pnpm build
-pnpm exec cf deploy ./dist --dry-run
+pnpm cf:check
 ```
 
 「Preparing an assets-only deployment」と出て、エラーなく終わること。実際の配信は

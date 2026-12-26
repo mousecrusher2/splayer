@@ -12,7 +12,10 @@
     "fixtures": "node tests/fixtures/generate.mjs",
     "check": "tsc --noEmit && biome check",
     "test": "vitest run && cargo test --workspace",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cf:login": "cf auth login",
+    "cf:check": "pnpm build && cf deploy ./dist --dry-run",
+    "cf:deploy": "pnpm build && cf deploy ./dist"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",

@@ -151,7 +151,7 @@
 - [X] T071 [US2] 解析の進み具合を `src/components/AnalysisProgress.tsx` に実装し、`src/components/VideoSurface.tsx` に重ねる(FR-015)(依存: T069)
 - [X] T072 [US2] 設定画面を `src/components/SettingsPanel.tsx` に作り、ラウドネスの解析のオプトアウトを置いて、`src/components/ControlBar.tsx` から開けるようにする。普通の部品として実装し、キーボードでも操作できるようにする。開いている間は操作部を消さず(FR-009)、閉じたときに開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(FR-038)(依存: T069)
 - [X] T073 [US2] テスト T048〜T057 が通ることを確かめる。続けて、30分の Opus のファイルが最後まで解析され、補正されて再生されることを `tests/e2e/us2-long-file.spec.ts` で3ブラウザについて確かめ、所要時間を記録する。Chrome では解析中のメモリの使用量も記録し、ファイルや復号した音声の全体(30分で約 690 MB)を載せていないことを確かめる(FR-039、SC-010)(依存: T048、T049、T050、T051、T052、T053、T054、T055、T056、T057、T070、T071、T072)
-- [ ] T074 [US2] 利用者に、30分の Opus のファイルを Chrome と Edge で初めて開いてもらい、待ち時間が気にならないか確かめてもらう。気になる場合は、結果が変わらない改善だけを行う。結果を `specs/001-local-media-player/quickstart.md` の「待ち時間」の表に書く(依存: T073)
+- [X] T074 [US2] 利用者に、30分の Opus のファイルを Chrome と Edge で初めて開いてもらい、待ち時間が気にならないか確かめてもらう。気になる場合は、結果が変わらない改善だけを行う。結果を `specs/001-local-media-player/quickstart.md` の「待ち時間」の表に書く(依存: T073)
 
 **Checkpoint**: 補正された音量で聴ける。US2-7(オプトアウト中のキャッシュの利用)は US4 で、US2-10(解析中の字幕と heatmap の追加)と US2-13 の残りは US3 と US6 で確かめる
 
@@ -302,9 +302,9 @@
 - [X] T133 `pnpm build` の React Compiler の診断を見て、`src/components/`(`ui/` を除く)に最適化の見送りがあれば直す
 - [X] T134 `pnpm check`、`pnpm test`、`pnpm test:e2e` を全 project で実行し、`specs/001-local-media-player/quickstart.md` の「自動テスト」の表の全行が確かめられていることを照らし合わせる。足りない行があればテストを加える(SC-007、SC-009、FR-033)(依存: T131、T133)
 - [ ] T135 [P] EBU Tech 3341 のケース 7 と 8 を、配布されている音声で手動で確かめる。音声はリポジトリに入れず、結果を `specs/001-local-media-player/contracts/loudness-worker.md` の「検証の基準」に書く
-- [ ] T136 yt-dlp で取得した実際のデータを使い、`specs/001-local-media-player/quickstart.md` の「実際のデータ」の5項目を Chrome、Edge、通常版の Firefox で確かめる(依存: T134)
-- [ ] T137 利用者に、30分の Opus のファイルの4通りの待ち時間を評価してもらい、`specs/001-local-media-player/quickstart.md` の「待ち時間」の表を埋める(SC-002、SC-010)(依存: T134)
-- [ ] T138 利用者に、`specs/001-local-media-player/quickstart.md` の「自動化できない操作」(メディアキー、タッチ、全画面での実際の `Esc`、開いた直後のドロップ)を試してもらう(SC-003、SC-004、US3-13)。使えない操作は `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に理由を書く(依存: T134)
+- [X] T136 yt-dlp で取得した実際のデータを使い、`specs/001-local-media-player/quickstart.md` の「実際のデータ」の5項目を Chrome、Edge、通常版の Firefox で確かめる(依存: T134)
+- [X] T137 利用者に、30分の Opus のファイルの4通りの待ち時間を評価してもらい、`specs/001-local-media-player/quickstart.md` の「待ち時間」の表を埋める(SC-002、SC-010)(依存: T134)
+- [X] T138 利用者に、`specs/001-local-media-player/quickstart.md` の「自動化できない操作」(メディアキー、タッチ、全画面での実際の `Esc`、開いた直後のドロップ)を試してもらう(SC-003、SC-004、US3-13)。使えない操作は `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に理由を書く(依存: T134)
 - [ ] T139 配信の準備をする。`cloudflare.config.ts` の `compatibilityDate` を配信する日付にし、`specs/001-local-media-player/quickstart.md` の「配信の確認」を行う。`dist/` にテスト用メディアやブラウザの保存状態がないことも見る。実際の配信は、利用者の指示と `cf auth login` を待って行い、配信後に応答ヘッダーが `public/_headers` のとおりか確かめる(依存: T132、T134、T135、T136、T137、T138)
 
 ---

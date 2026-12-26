@@ -37,11 +37,12 @@ Rust の版は `rust-toolchain.toml` で固定し、`Cargo.lock` をコミット
 | 開発 | `pnpm dev`(Vite) |
 | WASM のビルド | `pnpm build:wasm`(`wasm-pack`) |
 | ビルド | `pnpm build`(WASM、型検査、Vite の順にビルド) |
-| 配信の確認 | `pnpm build && pnpm exec cf deploy ./dist --dry-run` |
-| 配信 | `pnpm build && pnpm exec cf deploy ./dist` |
+| Cloudflare へのログイン | `pnpm cf:login` |
+| 配信の確認 | `pnpm cf:check`(ビルドして `cf deploy ./dist --dry-run`) |
+| 配信 | `pnpm cf:deploy`(ビルドして `cf deploy ./dist`) |
 
 Cloudflare に対する操作は `cf` だけで行い、Wrangler は使わない。`--dry-run` の出力で静的アセットだけが
-対象であることを確認する。実際の配信は利用者の指示と `cf auth login` の後に行う。
+対象であることを確認する。実際の配信は利用者の指示と `pnpm cf:login` の後に行う。
 
 ## 応答ヘッダー(`public/_headers`)
 
