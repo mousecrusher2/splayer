@@ -1,8 +1,8 @@
 import { Toast } from '@base-ui/react/toast'
 import { XIcon } from 'lucide-react'
 import { type ComponentProps, useEffect } from 'react'
-import { Button } from '@/components/ui/button'
 import { store, usePlayer } from '@/session/store'
+import { ControlButton } from './ControlButton'
 import { labels } from './messages'
 
 const manager = Toast.createToastManager()
@@ -62,7 +62,7 @@ function NoticeItem({ toast }: Pick<ComponentProps<typeof Toast.Root>, 'toast'>)
     >
       <Toast.Content className="flex items-start gap-3 p-3 pl-4">
         <Toast.Title className="min-w-0 flex-1 py-1 text-sm wrap-anywhere" />
-        <Toast.Close render={<Button variant="ghost" size="icon-sm" />} aria-label={labels.close}>
+        <Toast.Close render={<ControlButton label={labels.close} size="icon-sm" />}>
           <XIcon aria-hidden="true" />
         </Toast.Close>
       </Toast.Content>

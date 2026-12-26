@@ -477,5 +477,5 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 
 ## Phase 13: Convergence
 
-- [ ] T155 通知の「閉じる」ボタンを `src/components/Notices.tsx` でマウスやタップで押しても、フォーカスを移さないようにする。今は押した時点でフォーカスが移り、Chrome ではボタンの外に出してから離すと、次の `Space` が再生を切り替えずに通知を閉じる。この手順で `Space` が再生を切り替えること、クリックで通知が閉じること、`Tab` キーで選べば `Space` で閉じられることを `tests/e2e/us3-keyboard.spec.ts` で確かめる per FR-020、contracts/ui-operations.md の「2. キー操作」 (partial)
+- [X] T155 通知の「閉じる」ボタンを `src/components/Notices.tsx` でマウスやタップで押しても、フォーカスを移さないようにする。今は押した時点でフォーカスが移り、Chrome ではボタンの外に出してから離すと、次の `Space` が再生を切り替えずに通知を閉じる。この手順で `Space` が再生を切り替えること、クリックで通知が閉じること、`Tab` キーで選べば `Space` で閉じられることを `tests/e2e/us3-keyboard.spec.ts` で確かめる per FR-020、contracts/ui-operations.md の「2. キー操作」 (partial)
 - [ ] T156 `tests/e2e/us3-keyboard.spec.ts` の「12秒」と `tests/e2e/us3-pointer.spec.ts` の「1秒」「30秒」を、`src/components/messages.ts` の `formatSeconds` から読む per T011、tasks.md 共通の決まり (partial)
