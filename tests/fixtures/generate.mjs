@@ -79,6 +79,22 @@ const twoAudioMp4 = (codecs, enabled) => async (path) => {
 const ac3First = ['-c:a:0', 'ac3', '-b:a:0', '192k', '-c:a:1', 'aac', '-b:a:1', '96k']
 const aacFirst = ['-c:a:0', 'aac', '-b:a:0', '96k', '-c:a:1', 'ac3', '-b:a:1', '192k']
 
+/** 番号を表す帯の数。tests/e2e/frame-number.ts と揃える。 */
+const frameBits = 16
+/**
+ * フレーム番号を焼き込んだ映像。画面を縦に区切った帯の左から順に、番号の2進数の下の桁を白(1)と黒(0)で表す。
+ * Firefox が復号できるよう、高さは 64 px 以上にする(research.md の R10)。
+ */
+const numbered = ({ seconds, rate, filters = [] }) => {
+  const width = 16
+  const bars = Array.from(
+    { length: frameBits },
+    (_, bit) => `drawbox=x=${bit * width}:w=${width}:h=ih:t=fill:color=white:enable='bitand(n,${2 ** bit})'`,
+  )
+  const source = `color=black:size=${frameBits * width}x64:rate=${rate}:duration=${seconds}`
+  return ['-f', 'lavfi', '-i', [source, ...bars, ...filters].join(',')]
+}
+
 /** Windows の Media Foundation で HE-AAC を作る。ADTS を経ると、MP4 のメタデータの周波数が復号後の半分になる。 */
 async function heAac(path) {
   const adts = `${path}.aac`
@@ -199,6 +215,39 @@ const recipes = {
   ],
   'fps-29.97.mp4': [...video({ seconds: 10, rate: '30000/1001' }), ...tone({ seconds: 10 }), ...h264, ...aac],
   'fps-13.mp4': [...video({ seconds: 10, rate: 13 }), ...tone({ seconds: 10 }), ...h264, ...aac],
+  // フレーム送りの確認用(T075)。
+  'frames-23.976.webm': [
+    ...numbered({ seconds: 1800, rate: '24000/1001' }),
+    ...tone({ seconds: 1800 }),
+    ...vp9,
+    ...['-cpu-used', '8', '-row-mt', '1', '-g', '240'],
+    ...['-c:a', 'libopus', '-b:a', '16k'],
+  ],
+  'frames-29.97.mp4': [
+    ...numbered({ seconds: 20, rate: '30000/1001' }),
+    ...tone({ seconds: 20 }),
+    ...h264,
+    ...aac,
+    ...faststart,
+  ],
+  'frames-60.webm': [...numbered({ seconds: 20, rate: 60 }), ...tone({ seconds: 20 }), ...vp9, ...opus],
+  'frames-offset.mp4': [
+    ...numbered({ seconds: 20, rate: '30000/1001', filters: ['settb=1/30000', 'setpts=PTS+360'] }),
+    ...tone({ seconds: 20 }),
+    ...h264,
+    // エンコーダーの時間の単位が粗いと、12 ms のずれが丸められて消える。
+    ...['-fps_mode', 'passthrough', '-enc_time_base', '1/30000', '-video_track_timescale', '30000'],
+    ...aac,
+    ...faststart,
+  ],
+  // 60 番のフレームが5秒続く。
+  'frames-variable.webm': [
+    ...numbered({ seconds: 8, rate: 30, filters: ["setpts='(N+gt(N,60)*149)/30/TB'"] }),
+    ...tone({ seconds: 13 }),
+    ...['-fps_mode', 'vfr'],
+    ...vp9,
+    ...opus,
+  ],
   // 音声の選択の確認用(T046)。名前は、有効にした音声を表す。
   'two-first.mp4': twoAudioMp4(aac, [true, true, false]),
   'two-second.mp4': twoAudioMp4(aac, [true, false, true]),
