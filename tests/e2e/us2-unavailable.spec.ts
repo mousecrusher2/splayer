@@ -90,6 +90,23 @@ test('FR-015: 通知は全画面でも見え、自動で消える', async ({ pag
   await expect(shown).toBeHidden(dismissed)
 })
 
+test('FR-015: ウィンドウがフォーカスを失っている間も、通知は自動で消える', async ({ page }) => {
+  await openApp(page)
+  await chooseFiles(page, media('rate-37800.flac'))
+  const shown = notice(page, messages.unsupportedSampleRate('flac', 37800))
+  await expect(shown).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent('blur')))
+  await expect(shown).toBeHidden(dismissed)
+})
+
+test('FR-015: ポインターが通知の上で止まっている間も、通知は自動で消える', async ({ page }) => {
+  await openApp(page)
+  await chooseFiles(page, media('rate-37800.flac'))
+  const shown = notice(page, messages.unsupportedSampleRate('flac', 37800))
+  await shown.hover()
+  await expect(shown).toBeHidden(dismissed)
+})
+
 test('FR-015: オプトアウト中は、補正されないことの通知を出さない', async ({ page }) => {
   await rejectEveryCodec(page)
   await openApp(page)

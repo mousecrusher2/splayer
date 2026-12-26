@@ -23,7 +23,8 @@ export function Notices() {
       manager.add({
         id: String(id),
         title: message,
-        timeout: visibleMilliseconds,
+        // 時間は、`NoticeItem` で数える。
+        timeout: 0,
         onRemove: () => store.removeNotice(id),
       })
     }
@@ -46,13 +47,15 @@ function NoticeList() {
 }
 
 function NoticeItem({ toast }: Pick<ComponentProps<typeof Toast.Root>, 'toast'>) {
-  const { update } = Toast.useToastManager()
-  const { id, timeout } = toast
-  // 部品は、隠れている間も時間を数える。読まれないまま消えないよう、見えてから数え始める(FR-027)。
-  const wanted = toast.limited ? 0 : visibleMilliseconds
+  const { close } = Toast.useToastManager()
+  const { id, limited = false } = toast
+  // 部品に任せると、ウィンドウがフォーカスを失っている間と、ポインターが上にある間は消えず(FR-015)、隠れている間も
+  // 時間が進んで、読まれないまま消える(FR-027)。そのため、見えている間だけを自分で数える。
   useEffect(() => {
-    if (timeout !== wanted) update(id, { timeout: wanted })
-  }, [id, timeout, wanted, update])
+    if (limited) return
+    const timer = setTimeout(() => close(id), visibleMilliseconds)
+    return () => clearTimeout(timer)
+  }, [id, limited, close])
 
   return (
     <Toast.Root
