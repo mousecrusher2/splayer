@@ -204,7 +204,7 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 
 1. 利用者がこの動画で選んだ字幕(`Session.selectedSubtitle`)
 2. `captionLang` と言語タグが完全に一致する字幕
-3. `captionLang` と主言語が一致する字幕(例: `en` と `en-ja`)
+3. `captionLang` と主言語が一致する字幕(例: `en` と `en-US`)
 4. `order` が最も小さい字幕(一時表示。`captionLang` は変えない)
 
 同じ段階に複数あれば、`order` の小さいものを使う。
@@ -224,5 +224,10 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 
 ### Notice
 
-`kind`(種類)、`message`(日本語の文)、`detail`(ファイル名や音声形式)を持つ。再生を止めずに
-重ねて表示する。
+再生を止めずに Toast で重ねて表示する通知。
+
+| 項目 | 型 | 説明 |
+|------|----|------|
+| `kind` | `'unsupported-codec' \| 'unsupported-sample-rate' \| 'unsupported-channels' \| 'unavailable-webcodecs' \| 'analysis-failed' \| 'unplayable-audio' \| 'unplayable-media' \| 'playback-failed' \| 'unreadable-data' \| 'multiple-media' \| 'no-media'` | 通知の種類([画面と操作](./contracts/ui-operations.md#5-表示する文)に対応) |
+| `message` | string | 利用者に表示する日本語の文(`src/components/messages.ts` で生成) |
+| `detail` | string \| null | ファイル名や音声形式などの補助情報。詳細を持たない通知(`unavailable-webcodecs`、`analysis-failed`、`multiple-media`、`no-media`)では `null` |
