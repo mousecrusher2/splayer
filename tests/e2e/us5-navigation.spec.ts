@@ -55,15 +55,12 @@ async function pointToFraction(page: Page, fraction: number): Promise<void> {
   await page.mouse.move(x, y)
 }
 
-/** `middle` で分かれ、`end` で終わる2つのチャプターを持つ `.info.json`。 */
-const twoChapters = (middle: number, end: number) =>
+/** 開始、終了、名前で表したチャプターだけを持つ `.info.json`。 */
+const chapterFile = (...chapters: [number, number, string][]) =>
   textFile(
     '動画.info.json',
     JSON.stringify({
-      chapters: [
-        { start_time: 0, end_time: middle, title: '前半' },
-        { start_time: middle, end_time: end, title: '後半' },
-      ],
+      chapters: chapters.map(([start_time, end_time, title]) => ({ start_time, end_time, title })),
     }),
   )
 
@@ -386,7 +383,7 @@ test.describe('再生開始を待つ間', () => {
     await setAnalysis(page, true)
     await chooseFiles(page, media('long.webm'))
     await expect(progress(page)).toBeVisible()
-    await chooseFiles(page, twoChapters(900, 1800))
+    await chooseFiles(page, chapterFile([0, 900, '前半'], [900, 1800, '後半']))
     await showControls(page)
     await expect(marks(page)).toHaveCount(1)
     await pointToFraction(page, 0.25)
@@ -458,6 +455,8 @@ test.describe('再生開始を待つ間', () => {
 })
 
 for (const [name, extra] of [
+  // yt-dlp の最後のチャプターは、長さを整数の秒にした時刻で終わる。
+  ['より少し前に', -0.6],
   ['ちょうどで', 0],
   ['より後で', 3],
 ] as const) {
@@ -465,7 +464,7 @@ for (const [name, extra] of [
     await chooseFiles(page, media('video.mp4'))
     await expectPlaying(page)
     const duration = (await playback(page))?.duration ?? Number.NaN
-    await chooseFiles(page, twoChapters(10, duration + extra))
+    await chooseFiles(page, chapterFile([0, 10, '前半'], [10, duration + extra, '後半']))
     await showControls(page)
     await expect(currentChapter(page)).toHaveText('前半')
     // 一時停止中に末尾へ移動したときと、シークバーの右端を指したとき。

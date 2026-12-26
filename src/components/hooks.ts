@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { autoHide } from '@/controls/auto-hide'
 import { chapterAt } from '@/metadata/chapters'
 import { isFullscreen, subscribeFullscreen } from '@/playback/fullscreen'
+import { durationOf } from '@/playback/position'
 import { usePlayer } from '@/session/store'
 import type { Chapter } from '@/session/types'
 
@@ -71,10 +72,10 @@ export function useChapters(): readonly Chapter[] {
 /** 再生位置のチャプター。別のチャプターに移ったときだけ描き直す。 */
 export function useCurrentChapter(): Chapter | null {
   const video = usePlayer((state) => state.session?.video ?? null)
-  const chapters = usePlayer((state) => state.session?.data.chapters ?? noChapters)
+  const chapters = useChapters()
   return useSyncExternalStore(
     (listener) => (video ? followPosition(video, listener) : () => {}),
-    () => (video ? chapterAt(chapters, video.currentTime) : null),
+    () => (video ? chapterAt(chapters, video.currentTime, durationOf(video)) : null),
   )
 }
 

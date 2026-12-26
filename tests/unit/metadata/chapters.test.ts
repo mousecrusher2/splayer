@@ -14,11 +14,26 @@ describe('現在のチャプター', () => {
     [19.9, '14.3456789'],
     [20, undefined],
   ])('%s 秒では %s になる', (seconds, title) => {
-    expect(chapterAt(chapters, seconds)?.title).toBe(title)
+    expect(chapterAt(chapters, seconds, 30)?.title).toBe(title)
+  })
+
+  it.each([
+    [20, 20, '14.3456789'],
+    [20, 19.9995, '14.3456789'],
+    [18, 18, '14.3456789'],
+    // yt-dlp は長さを整数の秒で書くため、最後のチャプターは実際の末尾より少し先に終わることがある。
+    [20.9, 20.5, '14.3456789'],
+    [20.9, 20.9, '14.3456789'],
+    [21.1, 20.5, undefined],
+    [21.1, 21.1, undefined],
+    // 末尾の近くで終わるチャプターがあっても、後から始まるものを優先する。
+    [14.5, 14.4, '14.3456789'],
+  ])('長さ %s 秒のメディアの %s 秒では %s になる', (duration, seconds, title) => {
+    expect(chapterAt(chapters, seconds, duration)?.title).toBe(title)
   })
 
   it('開始時刻へ移動した位置がわずかに手前へ丸められても、移動先のチャプターになる', () => {
-    expect(chapterAt(chapters, 14.345678)?.title).toBe('14.3456789')
+    expect(chapterAt(chapters, 14.345678, 30)?.title).toBe('14.3456789')
   })
 })
 

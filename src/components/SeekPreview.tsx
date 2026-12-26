@@ -15,10 +15,9 @@ export function SeekPreview({ fraction, duration }: { fraction: number; duration
   const storyboard = usePlayer((state) => state.session?.data.storyboard ?? null)
   const chapters = useChapters()
   const seconds = fraction * duration
-  // 右端では、終わりの時刻を含む区間がないため、わずかに手前の場面を示す。
-  const inside = Math.min(seconds, duration - 0.001)
-  const chapter = chapterAt(chapters, inside)
-  const frame = storyboard && storyboardFrameAt(storyboard, inside)
+  const chapter = chapterAt(chapters, seconds, duration)
+  // 右端では、終わりの時刻を含む場面がないため、わずかに手前の場面を示す。
+  const frame = storyboard && storyboardFrameAt(storyboard, Math.min(seconds, duration - 0.001))
   // 最後の画像は小さいことがあるため、1場面の大きさは先頭の画像から求める。
   const first = storyboard?.sheets[0]
   const wide = chapter !== null || frame !== null
