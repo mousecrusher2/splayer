@@ -62,6 +62,7 @@ export class Store {
       fileId: null,
       track: null,
       videoFps: null,
+      measuredDuration: null,
       loudness: { kind: 'pending' },
       selectedSubtitle: null,
       phase: 'preparing',

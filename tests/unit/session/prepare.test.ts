@@ -23,10 +23,12 @@ const loud: Done = { type: 'done', lufs: -24 + 20 * Math.log10(2) }
 /** 結果を返す時機を、テストから決められる Worker。 */
 function fakeClient() {
   const inspection = Promise.withResolvers<Inspected | Failed>()
+  const measurement = Promise.withResolvers<number | null>()
   const analysis = Promise.withResolvers<Done | Failed>()
   let report: (ratio: number) => void = () => {}
   const client = {
     inspect: vi.fn(() => inspection.promise),
+    measureDuration: vi.fn(() => measurement.promise),
     analyze: vi.fn((onProgress: (ratio: number) => void) => {
       report = onProgress
       return analysis.promise
@@ -40,6 +42,10 @@ function fakeClient() {
       inspection.resolve(result)
       await settle()
     },
+    async measured(seconds: number | null) {
+      measurement.resolve(seconds)
+      await settle()
+    },
     async analyzed(result: Done | Failed) {
       analysis.resolve(result)
       await settle()
@@ -47,10 +53,10 @@ function fakeClient() {
   }
 }
 
-function setup(settings: Partial<Settings> = {}, pendingData = 0, name = 'video.mp4') {
+function setup(settings: Partial<Settings> = {}, pendingData = 0, name = 'video.mp4', duration = 100) {
   const store = createStore(settings)
   const play = vi.fn(async () => {})
-  const video = { play, duration: 100, currentTime: 0, volume: 1, muted: false, playbackRate: 1 }
+  const video = { play, duration, currentTime: 0, volume: 1, muted: false, playbackRate: 1 }
   const element = video as unknown as HTMLVideoElement
   const id = addCandidate(store, name, element)
   const session = store.acceptCandidate()
@@ -303,6 +309,55 @@ describe('待っている間のオプトアウト', () => {
     expect(t.client.analyze).not.toHaveBeenCalled()
     expect(t.play).toHaveBeenCalledTimes(1)
     expect(t.loudness()).toEqual({ kind: 'none' })
+  })
+})
+
+describe('長さが記録されていないファイル', () => {
+  const unknown = Number.POSITIVE_INFINITY
+  const measured = (t: ReturnType<typeof setup>) => t.store.get().session?.measuredDuration
+
+  it('長さが分かっていれば、調べない', async () => {
+    const t = setup()
+    await t.inspected(withTrack)
+    expect(t.client.measureDuration).not.toHaveBeenCalled()
+    expect(measured(t)).toBeNull()
+    await t.analyzed(loud)
+    expect(t.client.terminate).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['オプトアウト中', { analyzeLoudness: false }, withTrack],
+    ['音声がないとき', {}, withoutAudio],
+  ])('%sは、長さが決まるのを待たずに始め、分かってから Worker を終える', async (_, settings, result) => {
+    const t = setup(settings, 0, undefined, unknown)
+    await t.inspected(result)
+    expect(t.play).toHaveBeenCalledTimes(1)
+    expect(measured(t)).toBeNull()
+    expect(t.client.terminate).not.toHaveBeenCalled()
+    await t.measured(12)
+    expect(measured(t)).toBe(12)
+    expect(t.client.terminate).toHaveBeenCalled()
+    expect(t.play).toHaveBeenCalledTimes(1)
+  })
+
+  it('解析中にオプトアウトしたら、長さが決まる前でもすぐに始め、進み具合を示さない', async () => {
+    const t = setup({}, 0, undefined, unknown)
+    await t.inspected(withTrack)
+    t.progress(0.2)
+    await t.optOut()
+    expect(t.play).toHaveBeenCalledTimes(1)
+    t.progress(0.4)
+    expect(t.loudness()).toEqual({ kind: 'none' })
+    await t.measured(null)
+    expect(measured(t)).toBeNull()
+    expect(t.client.terminate).toHaveBeenCalled()
+  })
+
+  it('切り替えたら、長さが決まるのを待たずに Worker を終える', async () => {
+    const t = setup({ analyzeLoudness: false }, 0, undefined, unknown)
+    await t.inspected(withTrack)
+    t.lifetime.abort()
+    expect(t.client.terminate).toHaveBeenCalled()
   })
 })
 

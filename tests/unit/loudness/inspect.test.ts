@@ -70,6 +70,16 @@ describe('ファイルの調査', () => {
     expect(await inspectFixture(name)).toMatchObject({ videoFps })
   })
 
+  it.each([
+    ['no-duration.webm', 12],
+    ['short.mp4', 3],
+  ])('%s の全体の長さを求める', async (name, seconds) => {
+    const file = new File([await readFile(new URL(name, directory))], name)
+    const { source, measureDuration } = await inspect({ type: 'inspect', file, rule: 'chromium', playable })
+    expect(await measureDuration()).toBeCloseTo(seconds, 1)
+    expect(await source?.duration()).toBeCloseTo(seconds, 1)
+  })
+
   it('構造を読めなければ、AudioDecoder の有無で理由を分ける', async () => {
     vi.stubGlobal('AudioDecoder', undefined)
     expect(await inspectFixture('broken.mp4')).toEqual({ type: 'failed', reason: 'no-webcodecs' })

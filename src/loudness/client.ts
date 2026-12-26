@@ -1,9 +1,11 @@
 import { playableCodecs, selectionRule } from './playable'
-import type { Done, Failed, Inspected, WorkerRequest, WorkerResponse } from './protocol'
+import type { Done, Duration, Failed, Inspected, WorkerRequest, WorkerResponse } from './protocol'
 
 /** ファイル1つを扱う解析 Worker。 */
 export type LoudnessClient = Readonly<{
   inspect: (file: File, video: HTMLVideoElement) => Promise<Inspected | Failed>
+  /** 直前に `inspect` したファイルの全体の長さ(秒)。分からなければ `null`。`analyze` と並行して待てる。 */
+  measureDuration: () => Promise<number | null>
   /** 直前の `inspect` で決まった音声を解析する。 */
   analyze: (onProgress: (ratio: number) => void) => Promise<Done | Failed>
   /** 終了した後は、待っている結果も返らない。 */
@@ -14,23 +16,30 @@ const failed: Failed = { type: 'failed', reason: 'error' }
 
 /** Worker を起動する。起動できない場合と途中で落ちた場合は、`failed` を受け取ったものとして扱う。 */
 export function createLoudnessClient(startWorker: () => Worker): LoudnessClient {
-  let receive: (response: WorkerResponse) => void = () => {}
+  let receive: (response: Exclude<WorkerResponse, Duration>) => void = () => {}
+  let receiveDuration: (seconds: number | null) => void = () => {}
   let worker: Worker | null = null
 
   const terminate = () => {
     receive = () => {}
+    receiveDuration = () => {}
     worker?.terminate()
     worker = null
   }
   const crash = () => {
     const report = receive
+    const reportDuration = receiveDuration
     terminate()
     report(failed)
+    reportDuration(null)
   }
 
   try {
     worker = startWorker()
-    worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => receive(data)
+    worker.onmessage = ({ data }: MessageEvent<WorkerResponse>) => {
+      if (data.type === 'duration') receiveDuration(data.seconds)
+      else receive(data)
+    }
     worker.onerror = crash
     worker.onmessageerror = crash
   } catch {
@@ -61,6 +70,15 @@ export function createLoudnessClient(startWorker: () => Worker): LoudnessClient 
         file,
         rule: selectionRule(video),
         playable: playableCodecs(video),
+      }),
+    measureDuration: () =>
+      new Promise((resolve) => {
+        if (!worker) {
+          resolve(null)
+          return
+        }
+        receiveDuration = resolve
+        worker.postMessage({ type: 'measure-duration' } satisfies WorkerRequest)
       }),
     analyze: (onProgress) => request<Done>({ type: 'analyze' }, onProgress),
     terminate,

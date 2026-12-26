@@ -31,10 +31,11 @@ export function createCommands(store: Store, current: () => SessionContext | nul
 
   const seek = (context: SessionContext, seconds: number) => {
     const { id, video } = context
-    const ended = store.session(id)?.phase === 'ended'
-    video.currentTime = clampTime(video, seconds)
+    const session = store.session(id)
+    if (!session) return
+    video.currentTime = clampTime(session, seconds)
     // 末尾で止まった要素は、シークしても自動では再開しない(FR-042)。
-    if (ended && !isAtEnd(video)) void play(context)
+    if (session.phase === 'ended' && !isAtEnd(video)) void play(context)
   }
 
   /** 長押しの間に、再生の状態か速度を変えるときは、先に長押しを終える。 */
@@ -93,8 +94,9 @@ export function createCommands(store: Store, current: () => SessionContext | nul
 
     seekToFraction(fraction: number) {
       const context = ready()
-      if (!context) return
-      const duration = durationOf(context.video)
+      const session = context && store.session(context.id)
+      if (!context || !session) return
+      const duration = durationOf(session)
       if (Number.isFinite(duration)) seek(context, duration * fraction)
     },
 
@@ -111,7 +113,7 @@ export function createCommands(store: Store, current: () => SessionContext | nul
       const rates = { videoFps: session.videoFps, dataFps: session.data.fps }
       const target = stepTarget({ currentTime: video.currentTime, mediaTime }, rates, direction)
       transition(context, { type: 'step-back' })
-      video.currentTime = clampTime(video, target)
+      video.currentTime = clampTime(session, target)
     },
 
     chapter(direction: 1 | -1) {
@@ -119,7 +121,7 @@ export function createCommands(store: Store, current: () => SessionContext | nul
       const session = context && store.session(context.id)
       if (!context || !session) return
       const { video } = context
-      const chapters = session.data.chapters.filter(({ start }) => start < durationOf(video))
+      const chapters = session.data.chapters.filter(({ start }) => start < durationOf(session))
       const target = adjacentChapter(chapters, video.currentTime, direction)
       if (target) seek(context, target.start)
     },

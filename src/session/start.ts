@@ -18,8 +18,9 @@ export async function play(context: SessionContext): Promise<void> {
 
 /** 位置、速度、音量を設定してから、初回の `play()` を呼ぶ(research.md の R11)。 */
 export async function startPlayback(context: SessionContext, position: number | null): Promise<void> {
-  const { video } = context
-  if (position !== null && position < durationOf(video)) video.currentTime = position
+  const { store, id, video } = context
+  const session = store.session(id)
+  if (session && position !== null && position < durationOf(session)) video.currentTime = position
   applyOutput(context)
   await play(context)
 }

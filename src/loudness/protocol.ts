@@ -14,8 +14,9 @@ export type InspectRequest = Readonly<{
   rule: SelectionRule
   playable: PlayableCodecs
 }>
+export type MeasureDurationRequest = Readonly<{ type: 'measure-duration' }>
 export type AnalyzeRequest = Readonly<{ type: 'analyze' }>
-export type WorkerRequest = InspectRequest | AnalyzeRequest
+export type WorkerRequest = InspectRequest | MeasureDurationRequest | AnalyzeRequest
 
 /** 音声の選択の結果。どちらも `null` なら、音声が入っていない。 */
 export type TrackSelection =
@@ -23,6 +24,8 @@ export type TrackSelection =
   | Readonly<{ track: null; unplayable: Readonly<{ codec: string }> | null }>
 
 export type Inspected = Readonly<{ type: 'inspected'; videoFps: number | null }> & TrackSelection
+/** ファイル全体の長さ(秒)。分からなければ `null`。 */
+export type Duration = Readonly<{ type: 'duration'; seconds: number | null }>
 export type Progress = Readonly<{ type: 'progress'; ratio: number }>
 export type Done = Readonly<{ type: 'done'; lufs: number | null }>
 export type Failed = Readonly<{
@@ -32,4 +35,4 @@ export type Failed = Readonly<{
   sampleRate?: number
   channels?: number
 }>
-export type WorkerResponse = Inspected | Progress | Done | Failed
+export type WorkerResponse = Inspected | Duration | Progress | Done | Failed

@@ -9,6 +9,7 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 | メッセージ | 内容 |
 |------------|------|
 | `inspect` | `file`、`rule`(`chromium` / `first-supported` / `{ nativeIndex: number \| null }`)、`playable`(コンテナとコーデックごとの再生可否) |
+| `measure-duration` | `inspected` を受け取った後、`<video>` の `duration` が有限の値でない場合にだけ送る([R15](../research.md)) |
 | `analyze` | 直前の `inspected.track` がある場合に、その音声だけを解析する |
 
 ## Worker → 画面側
@@ -16,6 +17,7 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 | メッセージ | 内容 |
 |------------|------|
 | `inspected` | `track`(`AudioTrackInfo` または `null`)、`unplayable`(`{ codec }` または `null`)、`videoFps`(number または `null`) |
+| `duration` | `seconds`(ファイル全体の長さ。分からなければ `null`)。`measure-duration` への返事で、解析の結果とは別に受け取る |
 | `progress` | `ratio`(0〜1、減らない)。1秒に10回程度まで |
 | `done` | `lufs`(number または `null`) |
 | `failed` | `reason`(`no-webcodecs` / `unsupported` / `error`)、`codec`(分かる場合)、`sampleRate`(周波数が原因の場合)、`channels`(チャンネル数が原因の場合) |
@@ -26,6 +28,10 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 Worker の起動に失敗したとき、または `inspect` か `analyze` の結果を待つ間に Worker で `error` か `messageerror` が
 発生したときは、画面側が `failed`(`error`)を受け取ったものとして扱い、Worker を終了する。終了した Worker からの
 通知は無視する。
+
+`duration` を求めるにはファイル全体を読むことがあるため、再生の開始は `duration` を待たない。ラウドネスが決まった後や、
+オプトアウトで解析をやめた後も、`duration` を受け取るまでは Worker を終了しない。セッションが終わったら、待たずに終了する。
+解析は、ファイル全体を2回読まないよう、`duration` が決まってから復号を始める。
 
 `inspected` の組み合わせは以下の3通りに限る。
 

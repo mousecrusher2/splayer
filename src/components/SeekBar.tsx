@@ -23,7 +23,7 @@ export function SeekBar() {
   const preparing = usePlayer((state) => state.session?.phase === 'preparing')
   const heatmap = usePlayer((state) => state.session?.data.heatmap ?? noHeatmap)
   const chapters = useChapters()
-  const duration = useDuration(video)
+  const duration = useDuration()
   const empty = !video || duration === 0
   // 再生開始を待つ間は、指した位置の表示だけを受け付ける(FR-044)。
   const disabled = empty || preparing

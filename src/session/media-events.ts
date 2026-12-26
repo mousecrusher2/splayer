@@ -19,7 +19,7 @@ export function connectMediaEvents(context: SessionContext): void {
         { currentTime: video.currentTime, mediaTime: context.mediaTime },
         before.videoFps,
       )
-      if (target !== null) video.currentTime = clampTime(video, target)
+      if (target !== null) video.currentTime = clampTime(before, target)
     },
     options,
   )

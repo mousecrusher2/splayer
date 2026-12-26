@@ -390,6 +390,22 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   変わらずに引き継がれ、無効にした側の Worker に `AudioDecoder` がないことを確かめた(実測)。[Playwright の Firefox](https://playwright.dev/docs/browsers#firefox)
   と通常版は検証記録で区別する。自動化できない操作は [手動の確認](./quickstart.md#手動の確認) に分ける。
 
+## R15. 長さが記録されていない動画
+
+- **対象**: ブラウザの `MediaRecorder` や画面録画ソフトが作る WebM には、全体の長さが記録されていないものがある。
+  Chrome 159 と Edge 159 では `video.duration` が無限大になり、末尾まで再生するかシークして初めて、実際の長さに変わる。
+  Firefox 162 は、開いた時点で長さを求める(実測)。
+- **Decision**: `video.duration` が有限の値でないときだけ、Worker に長さを調べさせる(Mediabunny の `computeDuration`)。
+  結果はセッションに持ち、`video.duration` が有限の値になったら、そちらを使う。オプトアウト中も、解析結果の記録が
+  あるときも調べる。
+- **再生の開始を待たせない理由**: 長さを求めるには、ファイルを最後まで読む必要がある。30分の素材で、28 MB の Opus なら 0.06 秒、
+  2.3 GB の動画なら 2.8 秒かかった(Node.js で実測)。すぐに再生する場合(FR-014、FR-038)に遅らせないよう、構造の調査とは
+  別に求め、分かった時点で表示する。
+- **シーク(実測)**: Chrome と Edge は、`duration` が無限大の間も、`currentTime` を設定すればその位置に移る。末尾より先を
+  指定すると、末尾に移り、`duration` が実際の長さに変わる。
+- **Alternatives considered**: 末尾より先へシークして、ブラウザに長さを求めさせる(再生を始める前か再生中に位置が動き、
+  保存した位置への移動や状態の遷移と競合する)。
+
 ## 出典
 
 - [cf: Projects](https://developers.cloudflare.com/cf/projects/)

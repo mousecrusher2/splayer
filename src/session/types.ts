@@ -97,6 +97,8 @@ export type Session = Target &
     fileId: FileId | null
     track: AudioTrackInfo | null
     videoFps: number | null
+    /** ファイルを調べて求めた長さ。`video.duration` が有限の値でない間だけ使う(research.md の R15)。 */
+    measuredDuration: number | null
     loudness: LoudnessState
     selectedSubtitle: string | null
     phase: Phase

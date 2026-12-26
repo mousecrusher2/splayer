@@ -72,6 +72,7 @@
 | `fileId` | FileId \| null | 計算できるまで `null` |
 | `track` | AudioTrackInfo \| null | ブラウザが最初に再生する音声。確定前、音声のないファイル、どの音声も再生されない動画では `null` |
 | `videoFps` | number \| null | 動画本体から求め、標準の値に揃えたフレームレート(`inspected.videoFps`、[R10](./research.md))。求められなければ `null` |
+| `measuredDuration` | number \| null | ファイルを調べて求めた全体の長さ(`duration.seconds`、[R15](./research.md))。`video.duration` が有限の値でない間だけ使う。調べ終えるまでと、調べないファイルでは `null` |
 | `loudness` | LoudnessState | 下記 |
 | `data` | VideoData | yt-dlp のデータ |
 | `selectedSubtitle` | string \| null | この動画で利用者が選んだ字幕の `fileName`。選ぶまで `null`。同名の置き換えでも維持する |

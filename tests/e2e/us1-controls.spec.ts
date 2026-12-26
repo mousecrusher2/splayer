@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { formatRate } from '../../src/components/messages'
 import { createFinger } from './finger'
+import { setAnalysis } from './loudness-support'
 import {
   button,
   chooseFiles,
@@ -8,11 +9,13 @@ import {
   expect,
   expectPaused,
   expectPlaying,
+  expectTime,
   labels,
   media,
   openApp,
   playback,
   pointAt,
+  seekBar,
   showControls,
   test,
   ytdlp,
@@ -128,6 +131,25 @@ test('FR-006: 再生、音量、ミュート、時刻の表示が働く', async 
   await page.mouse.click(middle.x, middle.y)
   await expect.poll(async () => (await playback(page))?.volume).toBeCloseTo(0.5, 1)
 })
+
+for (const analyzed of [true, false]) {
+  test(`US1-2: 長さが記録されていない録画でも、長さを示し、シークできる(音量の解析: ${analyzed})`, async ({
+    page,
+  }) => {
+    await setAnalysis(page, analyzed)
+    await chooseFiles(page, media('no-duration.webm'))
+    await expectPlaying(page)
+    await showControls(page)
+    // 最後まで再生すれば、ブラウザも長さを知る。その前に分かることを確かめる。
+    await expect(page.getByTestId('duration')).toHaveText('0:12', { timeout: 5000 })
+    const middle = await pointAt(seekBar(page), 0.5)
+    await page.mouse.click(middle.x, middle.y)
+    await expectTime(page, 6)
+    await page.keyboard.press('2')
+    await expectTime(page, 2.4)
+    await expectPlaying(page)
+  })
+}
 
 test('マウスで押したボタンには、フォーカスを移さない', async ({ page }) => {
   await chooseFiles(page, media('video.mp4'))

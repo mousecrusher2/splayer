@@ -28,12 +28,15 @@ function subscribeMedia(video: HTMLVideoElement | null, listener: () => void): (
   }
 }
 
-/** 全体の長さ。分からなければ 0。 */
-export function useDuration(video: HTMLVideoElement | null): number {
-  return useSyncExternalStore(
+/** 開いているファイルの全体の長さ。分からなければ 0。 */
+export function useDuration(): number {
+  const video = usePlayer((state) => state.session?.video ?? null)
+  const measuredDuration = usePlayer((state) => state.session?.measuredDuration ?? null)
+  const duration = useSyncExternalStore(
     (listener) => subscribeMedia(video, listener),
-    () => (video && Number.isFinite(video.duration) ? video.duration : 0),
+    () => (video ? durationOf({ video, measuredDuration }) : 0),
   )
+  return Number.isFinite(duration) ? duration : 0
 }
 
 /** 映像があるか。音声だけのファイルでは `false` になる。 */
@@ -65,7 +68,7 @@ const noChapters: readonly Chapter[] = []
 /** 開いているファイルのチャプター。ファイルの長さを超えるものは含まない。 */
 export function useChapters(): readonly Chapter[] {
   const chapters = usePlayer((state) => state.session?.data.chapters ?? noChapters)
-  const duration = useDuration(usePlayer((state) => state.session?.video ?? null))
+  const duration = useDuration()
   return chapters.filter(({ start }) => start < duration)
 }
 
@@ -73,9 +76,10 @@ export function useChapters(): readonly Chapter[] {
 export function useCurrentChapter(): Chapter | null {
   const video = usePlayer((state) => state.session?.video ?? null)
   const chapters = useChapters()
+  const duration = useDuration()
   return useSyncExternalStore(
     (listener) => (video ? followPosition(video, listener) : () => {}),
-    () => (video ? chapterAt(chapters, video.currentTime, durationOf(video)) : null),
+    () => (video ? chapterAt(chapters, video.currentTime, duration) : null),
   )
 }
 

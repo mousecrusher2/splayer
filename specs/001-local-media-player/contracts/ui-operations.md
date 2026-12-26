@@ -11,7 +11,8 @@
 `setRate` `stepRate(±1)` `setVolume` `stepVolume(±5%)` `toggleMute` `toggleCaptions` `selectCaptions`
 `toggleFullscreen` `exitFullscreen` `beginHold` `endHold` `showKeyHelp`
 
-- シーク先は 0 から全体の長さまでに収める。
+- シーク先は 0 から全体の長さまでに収める。`video.duration` が有限の値でなければ、`Session.measuredDuration` を全体の長さと
+  する。どちらも分からない間は、長さを 0:00 と示し、`seekToFraction` を無視する([research.md の R15](../research.md))。
 - `stepFrame` は映像がある一時停止中に動く。動画を最後まで再生した後は `stepFrame(-1)` も受け付ける。音声だけなら何もしない。
 - メディアを開いていないときは、`showKeyHelp`、全画面の終了(`exitFullscreen` と、全画面中の `toggleFullscreen`)、
   音量・ミュート・字幕・速度の変更だけが動く。

@@ -87,11 +87,19 @@ export async function prepare(
   const identifying = identify(context, file)
   const position = identifying.then((fileId) => (fileId === null ? null : readPosition(fileId)))
 
+  /** 長さが記録されていないファイルの長さを求める。時間がかかることがあるため、再生の開始は待たせない。 */
+  const measureDuration = async () => {
+    if (Number.isFinite(video.duration)) return
+    store.updateSession(id, { measuredDuration: await client.measureDuration() })
+  }
+  let measuring = Promise.resolve()
+
   const determineLoudness = async (): Promise<Outcome> => {
     const inspected = await client.inspect(file, video)
     if (inspected.type === 'failed') return optedOut ? uncorrected : describeFailure(inspected, file)
     const { track, unplayable, videoFps } = inspected
     store.updateSession(id, { track, videoFps })
+    measuring = measureDuration()
     if (unplayable) {
       const { codec } = unplayable
       return {
@@ -107,9 +115,10 @@ export async function prepare(
     const record = key && (await readLoudness(key))
     if (record) return { loudness: describeLoudness(record.lufs), waitsForData: false }
     if (optedOut) return uncorrected
-    const analysis = client.analyze((progress) =>
-      store.updateSession(id, { loudness: { kind: 'analyzing', progress } }),
-    )
+    const analysis = client.analyze((progress) => {
+      // 長さを求め終えるまでは、オプトアウトした後も Worker が動いている。
+      if (!optedOut) store.updateSession(id, { loudness: { kind: 'analyzing', progress } })
+    })
     const result = await Promise.race([analysis, optOut])
     if (!result) return uncorrected
     if (result.type === 'failed') return describeFailure(result, file)
@@ -119,7 +128,7 @@ export async function prepare(
   }
 
   const { loudness, notice, waitsForData } = await determineLoudness()
-  client.terminate()
+  void measuring.then(client.terminate)
   if (signal.aborted) return
   store.updateSession(id, { loudness })
   if (notice) notify(store, notice)

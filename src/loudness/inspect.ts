@@ -17,6 +17,8 @@ export type Inspection = Readonly<{
   response: Inspected | Failed
   /** `response.track` に当たる、解析の対象。 */
   source: AudioSource | null
+  /** 全体の長さ(秒)を求める。最後まで読むことがある。分からなければ `null`。 */
+  measureDuration: () => Promise<number | null>
 }>
 
 /** フレームレートを求めるときに調べるフレームの数(research.md の R10)。 */
@@ -34,10 +36,20 @@ async function measureFrameRate(track: InputVideoTrack | undefined): Promise<num
   }
 }
 
-const audioSource = (track: InputAudioTrack, codec: string): AudioSource => ({
+const audioSource = (
+  track: InputAudioTrack,
+  codec: string,
+  measureDuration: Inspection['measureDuration'],
+): AudioSource => ({
   codec,
   decoderConfig: () => track.getDecoderConfig(),
-  duration: async () => (await track.getDurationFromMetadata()) ?? (await track.computeDuration()),
+  duration: async () => {
+    const recorded = await track.getDurationFromMetadata()
+    if (recorded !== null) return recorded
+    // 並行して調べると、ファイルの全体を2回読む。先に終えておけば、この音声の長さはすぐに求まる。
+    await measureDuration()
+    return track.computeDuration()
+  },
   packets: () => new EncodedPacketSink(track).packets(),
 })
 
@@ -63,11 +75,17 @@ async function inspectFile({ file, rule, playable }: InspectRequest): Promise<In
     playable,
   )
   const videoFps = await measureFrameRate(videoTracks[Math.max(videoFlags.indexOf(true), 0)])
+  let measuring: Promise<number | null> | null = null
+  const measureDuration = () => {
+    measuring ??= input.computeDuration().catch(() => null)
+    return measuring
+  }
   const { track } = selection
   const selected = track && audioTracks[track.index]
   return {
     response: { type: 'inspected', videoFps, ...selection },
-    source: selected ? audioSource(selected, track.codec) : null,
+    source: selected ? audioSource(selected, track.codec, measureDuration) : null,
+    measureDuration,
   }
 }
 
@@ -77,6 +95,6 @@ export async function inspect(request: InspectRequest): Promise<Inspection> {
     return await inspectFile(request)
   } catch {
     const reason = typeof AudioDecoder === 'undefined' ? 'no-webcodecs' : 'unsupported'
-    return { response: { type: 'failed', reason }, source: null }
+    return { response: { type: 'failed', reason }, source: null, measureDuration: async () => null }
   }
 }

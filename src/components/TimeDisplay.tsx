@@ -6,7 +6,7 @@ import { followPosition, useDuration } from './hooks'
 /** 現在位置と全体の長さ。 */
 export function TimeDisplay() {
   const video = usePlayer((state) => state.session?.video ?? null)
-  const duration = useDuration(video)
+  const duration = useDuration()
   const current = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {

@@ -42,7 +42,12 @@ async function run({
   store.acceptCandidate()
   store.updateSession(id, { pendingData })
   const analyze = vi.fn(async () => result)
-  const client: LoudnessClient = { inspect: async () => inspected, analyze, terminate: () => {} }
+  const client: LoudnessClient = {
+    inspect: async () => inspected,
+    measureDuration: async () => null,
+    analyze,
+    terminate: () => {},
+  }
   const context: SessionContext = {
     store,
     id,

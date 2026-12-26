@@ -119,6 +119,14 @@ const recipes = {
   // 再生と操作の確認用。どれも -24 LUFS より小さく、補正されない。
   'video.mp4': [...video({ seconds: 20 }), ...tone({ seconds: 20 }), ...h264, ...aac, ...faststart],
   'other.webm': [...video({ seconds: 12 }), ...tone({ seconds: 12, frequency: 880 }), ...vp9, ...opus],
+  // 長さが記録されていない録画(T162)。
+  'no-duration.webm': [
+    ...video({ seconds: 12 }),
+    ...tone({ seconds: 12, frequency: 880 }),
+    ...vp9,
+    ...opus,
+    ...['-live', '1'],
+  ],
   'short.mp4': [...video({ seconds: 3 }), ...tone({ seconds: 3 }), ...h264, ...aac, ...faststart],
   // 画面(16:9)と縦横比が異なり、全画面で上下または左右に余白ができる。
   'wide.mp4': [
