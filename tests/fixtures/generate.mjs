@@ -232,7 +232,8 @@ const recipes = {
   ],
   'frames-60.webm': [...numbered({ seconds: 20, rate: 60 }), ...tone({ seconds: 20 }), ...vp9, ...opus],
   'frames-offset.mp4': [
-    ...numbered({ seconds: 20, rate: '30000/1001', filters: ['settb=1/30000', 'setpts=PTS+360'] }),
+    ...['-itsoffset', '0.012'],
+    ...numbered({ seconds: 20, rate: '30000/1001' }),
     ...tone({ seconds: 20 }),
     ...h264,
     // エンコーダーの時間の単位が粗いと、12 ms のずれが丸められて消える。
