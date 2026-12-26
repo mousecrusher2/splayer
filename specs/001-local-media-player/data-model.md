@@ -48,25 +48,26 @@
 | `time` | number | 最後に再生していた時刻 |
 
 - 再生中は約5秒ごと、加えて一時停止、シーク、ページを離れるときに保存する。
-- 最後まで再生したら削除する。次は先頭から再生する。
+- 最後まで再生したら削除する。次は先頭から再生する。再生の途中のエラーでは削除しない。
 - 保存と読み出しの失敗は通知しない(ベストエフォート、FR-037)。
 
 ## 実行中のデータ
 
 ### Session
 
-再生中のメディア1つに関するすべてを持つ。切り替えるときは丸ごと入れ替える(FR-028)。
+再生中のメディア1つに関するすべてを持つ。切り替えるときは丸ごと入れ替える(FR-028)。ファイルを開いていない
+ときはセッションがなく、ストアは `null` を持つ。
 
 | 項目 | 型 | 説明 |
 |------|----|------|
 | `file` | File | メディアファイル |
 | `video` | HTMLVideoElement | このセッション専用の要素 |
 | `fileId` | FileId \| null | 計算できるまで `null` |
-| `track` | AudioTrackInfo \| null | 再生される音声。音声がなければ `null` |
+| `track` | AudioTrackInfo \| null | 再生される音声。音声がない、またはどれも再生できなければ `null` |
 | `loudness` | LoudnessState | 下記 |
 | `data` | VideoData | yt-dlp のデータ |
 | `pendingData` | integer | 読み込み中の動画データの数 |
-| `phase` | Phase | 下記 |
+| `phase` | Phase | 下記の状態のうち、`empty` を除くもの |
 
 ### AudioTrackInfo
 
@@ -82,6 +83,7 @@
 | `measured { lufs }` | `min(0, -24 - lufs)` dB | なし |
 | `unmeasurable` | 0 dB | なし(無音など) |
 | `none` | 0 dB | なし(音声がない、またはオプトアウト中で結果がない) |
+| `unplayable { codec }` | 0 dB | 音声形式と、このブラウザでは音声を再生できないこと。オプトアウト中も示す(FR-045) |
 | `unavailable` | 0 dB | このブラウザでは補正されないこと(WebCodecs がない) |
 | `unsupported { codec, sampleRate? }` | 0 dB | 音声形式(周波数が原因ならその値も)と、補正されないこと |
 | `failed` | 0 dB | 補正されないこと |
@@ -93,17 +95,30 @@
 ```text
 empty ──(メディアを受け入れた)──▶ preparing
 preparing ──(準備完了、play() 成功)──▶ playing
-preparing ──(準備完了、play() 拒否)──▶ blocked ──(再生ボタン)──▶ playing
+preparing ──(準備完了、play() 拒否)──▶ blocked ──(再生ボタン、再生の操作)──▶ playing
 playing ◀──(再生 / 一時停止)──▶ paused
 playing ──(末尾に到達)──▶ ended ──(再生の操作)──▶ playing(先頭から)
+ended ──(末尾より前へシーク)──▶ playing(その位置から)
+ended ──(1フレームの移動)──▶ paused
+empty 以外のすべて ──(メディアのエラー)──▶ empty
 ```
 
+- **`empty`**: セッションがない状態を指す。`Session.phase` の値としては持たない。
+- **`blocked`**: 再生の操作のほかは、`paused` と同じに扱う。
+- **末尾に到達**: 達したときに `playing` だったときだけ `ended` にする。`paused` のまま末尾へシークしたときは
+  `paused` のままとし、そこから再生の操作をすると先頭から再生する(FR-042)。
+- **長押し中に末尾に到達**: `HoldState.wasPaused` が `false` なら `ended`、`true` なら `paused` とする。離しても
+  再生を始めない(FR-042)。
+- **メディアのエラー**: 受け入れた後に `<video>` が `error` を出したら、再生できなくなったことを伝え、解析中なら
+  中止し、動画データごとセッションを破棄する(FR-005)。`play()` が `NotAllowedError` 以外で失敗したときも同じとする。
+  ただし、一時停止や切り替えによる中断(`AbortError`)は無視する。
 - **準備完了の条件**: 解析する場合は、解析が終わり、かつ `pendingData` が 0 であること(FR-014)。
   解析しない場合は、キャッシュの読み出しが済み次第とし、動画データを待たない(FR-038)。
 - **切り替え**: どの状態でも、新しいメディアは候補として別に読み込む。受け入れたら現在のセッションを
   終了し、解析中なら中止して、新しい `preparing` に入る。非対応なら、候補と一緒に指定されたデータごと
-  破棄し、現在のセッションには何もしない(FR-005)。
-- **解析中のオプトアウト**: 解析を中止して `none` とし、すぐに再生を始める。
+  破棄し、現在のセッションには何もしない。解析中だった場合も、解析を続ける(FR-005)。
+- **解析中のオプトアウト**: 解析を中止して `none` とし、すぐに再生を始める。解析が終わり、動画データだけを
+  待っているときは、結果を保ったまま、すぐに再生を始める(FR-038)。
 - **オプトアウトの解除**: 現在のセッションには影響しない(FR-038)。
 
 ### HoldState(長押し)
@@ -121,7 +136,7 @@ playing ──(末尾に到達)──▶ ended ──(再生の操作)──▶ 
 | `storyboardLayouts` | `{ urls, columns, rows, fps }[]` | `.info.json` ごと置き換える |
 | `subtitles` | SubtitleTrack[] | 追加する。同じファイル名なら置き換える |
 | `thumbnail` | `{ blob, width, height } \| null` | 解像度の高いほうを使う |
-| `storyboard` | Storyboard \| null | 解像度の高いほうを使う |
+| `storyboard` | Storyboard \| null | 1場面の画素数が多いほうを使う(比べ方は `contracts/input-files.md`) |
 
 **検証**: `start` は 0 以上、`end` は `start` より大きいこと、`value` は 0〜1 とする。不正な区間は
 その区間だけを捨てる。メディアの長さを超える部分は表示しない。
@@ -139,7 +154,7 @@ playing ──(末尾に到達)──▶ ended ──(再生の操作)──▶ 
 
 1. 利用者がこの動画で選んだ字幕
 2. `captionLang` と言語タグが完全に一致する字幕
-3. `captionLang` と主言語が一致する字幕(例: `ja` と `ja-orig`)
+3. `captionLang` と主言語が一致する字幕(例: `en` と `en-ja`)
 4. `order` が最も小さい字幕(一時表示。`captionLang` は変えない)
 
 同じ段階に複数あれば、`order` の小さいものを使う。
@@ -149,8 +164,10 @@ playing ──(末尾に到達)──▶ ended ──(再生の操作)──▶ 
 | 項目 | 型 | 説明 |
 |------|----|------|
 | `sheets` | `{ blob, start, duration, url }[]` | 複数の場面が並ぶ画像 |
-| `columns`、`rows` | integer | 1枚に並ぶ列数と行数 |
-| `frameDuration` | number | 1場面の長さ |
+| `columns`、`rows` | integer \| null | 1枚に並ぶ列数と行数。決まらなければ `null` |
+| `frameDuration` | number \| null | 1場面の長さ。決まらなければ `null` |
+
+`null` の項目がある間は、画像を表示しない。
 
 時刻から画像を求める方法は [contracts/input-files.md](./contracts/input-files.md) に定める。
 

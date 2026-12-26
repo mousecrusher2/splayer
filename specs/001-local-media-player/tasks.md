@@ -24,7 +24,8 @@
 - 画面の文とボタンの名前は `src/components/messages.ts` に置き、E2E テストもそこから読む。
 - 部品の描画中に `<video>` の状態や ref を直接読まない。`useMemo` と `useCallback` は原則として書かない(R13)。
 - 動的 `import` を使わない(`contracts/deployment.md`)。
-- タスクを1つ終えるごとに `pnpm check` と関係するテストを通し、コミットする。
+- タスクを1つ終えるごとに `pnpm check` と関係するテストを通し、コミットする。テストを先に書くタスクだけは例外とする。
+  対象の関数に、型と例外を投げるだけの仮の中身を置いて `pnpm check` を通し、テストは失敗したままコミットしてよい。
 
 ---
 
@@ -57,7 +58,7 @@
 - [ ] T012 [P] 設定の読み書きを `src/storage/settings.ts` に実装し、`tests/unit/storage/settings.test.ts` で確かめる。初期値と検証は `data-model.md` の定義に従う: `Settings.version`、`Settings.volume`、`Settings.muted`、`Settings.rate`、`Settings.captionsOn`、`Settings.captionLang`、`Settings.analyzeLoudness`、`Settings.doubleTapSeconds`。保存できない環境でも例外を出さず、その場の値で動かす(FR-035)
 - [ ] T013 [P] ファイルの種類の判別を `src/input/classify.ts` に実装し、`tests/unit/input/classify.test.ts` で確かめる。規則は `contracts/input-files.md` の「1. 種類の判別」に従う(FR-002)
 - [ ] T014 [P] テスト用メディアの生成を `tests/fixtures/generate.mjs` に書く(`pnpm fixtures`、出力は Git に含めない `tests/fixtures/generated/`)。まず、短い動画(画面と異なる縦横比のものを含む)、音声だけのファイル、再生できないファイル(ALAC の M4A と、壊れた MP4)を作る
-- [ ] T015 画面が読むストアを `src/session/store.ts` に作る。現在のセッション、設定、通知を持ち、`useSyncExternalStore` で読む。再生位置のように細かく変わる値は入れない(R13)(依存: T010、T012)
+- [ ] T015 画面が読むストアを `src/session/store.ts` に作る。現在のセッション(ファイルを開いていなければ `null`)、設定、通知を持ち、`useSyncExternalStore` で読む。再生位置のように細かく変わる値は入れない(R13)(依存: T010、T012)
 - [ ] T016 動画データの統合を `src/metadata/video-data.ts` に実装し、`tests/unit/metadata/video-data.test.ts` で確かめる。後から追加したときの扱いは `data-model.md` の定義に従う: `VideoData.heatmap`、`VideoData.chapters`、`VideoData.fps`、`VideoData.storyboardLayouts`、`VideoData.subtitles`、`VideoData.thumbnail`、`VideoData.storyboard`(依存: T010)
 - [ ] T017 通知を `src/session/notices.ts` と `src/components/Notices.tsx` に実装する。項目は `data-model.md` の定義に従う: `Notice.kind`、`Notice.message`、`Notice.detail`。Toast で表示し、一定時間で自動的に消す(依存: T010、T011、T015)
 - [ ] T018 動画データの読み込みを `src/metadata/load-data.ts` に実装する。種類ごとの読み取り処理を `src/metadata/readers.ts` の表から選び、読み込み中の数を `data-model.md` の `Session.pendingData` に反映し、結果を統合する。読み取れないファイルは名前を示して通知し、残りは使う(FR-027)。読み取り処理そのものは US5〜US7 で表に加える(依存: T016、T017)
@@ -78,24 +79,24 @@
 - [ ] T020 [P] [US1] FileId の単体テストを `tests/unit/input/file-id.test.ts` に書く。4つの要素のうち1つでも違えば別のファイルになること、192 KiB の前後で読む範囲が変わることを確かめる
 - [ ] T021 [P] [US1] 指定の扱いの単体テストを `tests/unit/input/validate-selection.test.ts` に書く。`contracts/input-files.md` の「2. 指定の扱い」の全行を対象にする
 - [ ] T022 [P] [US1] 状態の遷移の単体テストを `tests/unit/session/phase.test.ts` に書く。`data-model.md` の「Phase の遷移」の全経路と、許されない遷移を対象にする
-- [ ] T023 [P] [US1] 再生と切り替えの E2E テストを `tests/e2e/us1-playback.spec.ts` に書く。対象は US1-1、US1-2、US1-7、US1-8、US1-11、指定の扱いの通知(複数の動画、メディアなし)、対象外のファイルの無視とする
-- [ ] T024 [P] [US1] 操作部の E2E テストを `tests/e2e/us1-controls.spec.ts` に書く。対象は US1-3〜US1-6 と、全画面のままの速度の変更(FR-040)とする
-- [ ] T025 [P] [US1] 引き継ぎと自動再生の拒否の E2E テストを `tests/e2e/us1-resume.spec.ts` に書く。対象は US1-9、US1-10、US1-12 とする。Playwright の操作は利用者の操作とみなされ、ブラウザの設定を変えても自動再生が拒否されない(3ブラウザで実測)ため、`addInitScript` で最初の `play()` だけを `NotAllowedError` にして再現する
+- [ ] T023 [P] [US1] 再生と切り替えの E2E テストを `tests/e2e/us1-playback.spec.ts` に書く。対象は US1-1、US1-2、US1-7、US1-8、US1-11、US1-14、指定の扱いの通知(複数の動画、メディアなし)、対象外のファイルの無視、再生の途中のエラーで通知が出てファイルを開いていない状態に戻ること(FR-005)とする。途中のエラーは、`<video>` に `error` イベントを送って再現する
+- [ ] T024 [P] [US1] 操作部の E2E テストを `tests/e2e/us1-controls.spec.ts` に書く。対象は US1-3〜US1-6、速度の一覧を開いている間は操作部が消えないこと(FR-009)、全画面のままの速度の変更(FR-040)とする
+- [ ] T025 [P] [US1] 引き継ぎと自動再生の拒否の E2E テストを `tests/e2e/us1-resume.spec.ts` に書く。対象は US1-9(字幕の言語を除く)、US1-10、US1-12 とする。Playwright の操作は利用者の操作とみなされ、ブラウザの設定を変えても自動再生が拒否されない(3ブラウザで実測)ため、`addInitScript` で最初の `play()` だけを `NotAllowedError` にして再現する
 
 ### Implementation for User Story 1
 
 - [ ] T026 [P] [US1] ファイルの識別子を `src/input/file-id.ts` に実装する。要素は `data-model.md` の定義に従う: `FileId.名前`、`FileId.大きさ`、`FileId.更新日時(ミリ秒)`、`FileId.中身の一部の SHA-256`(FR-018)
 - [ ] T027 [P] [US1] 指定の検証を `src/input/validate-selection.ts` に実装する。結果は「切り替え」「追加」「拒否(理由)」のいずれかで返す(FR-001)
 - [ ] T028 [P] [US1] IndexedDB `splayer` を開く処理を `src/storage/db.ts` に実装する。後から版を上げずに済むよう、最初の版で `loudness` と `positions` の両方のストアを作る。開けないときは例外を出さず、保存先がないものとして扱う
-- [ ] T029 [P] [US1] 状態の遷移を `src/session/phase.ts` に実装する。値と経路は `data-model.md` の `Session.phase` と「Phase の遷移」に従う(FR-036、FR-042)
+- [ ] T029 [P] [US1] 状態の遷移を `src/session/phase.ts` に実装する。値と経路は `data-model.md` の `Session.phase` と「Phase の遷移」に従う(FR-005、FR-036、FR-042)
 - [ ] T030 [P] [US1] 候補のメディアの読み込みを `src/session/load-media.ts` に実装する。R6 のとおり、別の `<video>` 要素で読み込み、受け入れか拒否を返す。捨てるときは object URL と要素を解放する
 - [ ] T031 [P] [US1] 音量の適用を `src/playback/volume.ts` に実装する。「利用者の音量 × 補正の倍率」とミュートを要素に設定する。補正の倍率は、US2 が渡すまで 1 とする(FR-013)
 - [ ] T032 [P] [US1] 全画面を `src/playback/fullscreen.ts` に実装する。R10 のとおり、対象はページ全体とし、使えない環境では `webkitEnterFullscreen` を使う(FR-008)
 - [ ] T033 [P] [US1] 操作部の表示と消去を `src/controls/auto-hide.ts` に実装する。条件は `contracts/ui-operations.md` の「4. 操作部」に従う(FR-009)
 - [ ] T034 [US1] 再生位置の保存を `src/storage/positions.ts` に、記録するタイミングの制御を `src/playback/position-tracker.ts` に実装する。項目と規則は `data-model.md` の定義に従う: `PositionRecord.key`、`PositionRecord.time`(FR-037)(依存: T026、T028)
-- [ ] T035 [US1] 再生の開始を `src/session/start.ts` に実装する。位置、速度、音量を設定してから `play()` を呼ぶ。拒否されたら準備済みのまま待ち、再生ボタンが押されたら `play()` だけを呼ぶ(R11、FR-003)(依存: T029、T031、T034)
-- [ ] T036 [US1] ファイルを開く手順を `src/session/open-files.ts` に実装する。判別、検証、候補の読み込みの順に進め、受け入れたらセッションを丸ごと入れ替え、拒否なら元のセッションに触れない(FR-005、FR-028)。各項目は `data-model.md` の定義に従う: `Session.file`、`Session.video`、`Session.fileId`、`Session.data`。読み込みの途中で次の指定が来たら、古いほうの結果を捨てる(依存: T027、T030、T035)
-- [ ] T037 [US1] コマンドを `src/controls/commands.ts` に作る。このストーリーでは `togglePlay` `pause` `seekTo` `setRate` `setVolume` `toggleMute` `toggleCaptions` `toggleFullscreen` `exitFullscreen` を実装する。メディアを開いていないときの扱いとシーク先の範囲は `contracts/ui-operations.md` の「1. コマンド」に従う。`toggleCaptions` は設定を切り替えるだけとし、表示は US6 で加える(依存: T035、T032)
+- [ ] T035 [US1] 再生の開始を `src/session/start.ts` に実装する。位置、速度、音量を設定してから `play()` を呼ぶ。拒否されたら準備済みのまま待ち、再生ボタンか再生の操作で `play()` だけを呼ぶ(R11、FR-003)。拒否以外の失敗は `data-model.md` の「メディアのエラー」に従う(依存: T029、T031、T034)
+- [ ] T036 [US1] ファイルを開く手順を `src/session/open-files.ts` に実装する。判別、検証、候補の読み込みの順に進め、受け入れたらセッションを丸ごと入れ替え、拒否なら元のセッションに触れない(FR-005、FR-028)。各項目は `data-model.md` の定義に従う: `Session.file`、`Session.video`、`Session.fileId`、`Session.data`。候補の読み込みの途中で次の指定が来たときの扱いは `contracts/input-files.md` の「2. 指定の扱い」に、受け入れた後のエラーの扱いは `data-model.md` の「メディアのエラー」に従う(依存: T027、T030、T035)
+- [ ] T037 [US1] コマンドを `src/controls/commands.ts` に作る。このストーリーでは `togglePlay` `pause` `seekTo` `setRate` `setVolume` `toggleMute` `toggleCaptions` `toggleFullscreen` `exitFullscreen` を実装する。メディアを開いていないとき、再生ボタンの表示中、末尾で止まっているときの扱いと、シーク先の範囲は `contracts/ui-operations.md` の「1. コマンド」に従う。`toggleCaptions` は設定を切り替えるだけとし、表示は US6 で加える(依存: T035、T032)
 - [ ] T038 [US1] 映像の表示領域を `src/components/VideoSurface.tsx` に実装する。セッションの `<video>` を配置し、操作部の有無で映像の位置と大きさを変えない(依存: T036)
 - [ ] T039 [US1] ファイルを開いていない画面とファイル選択を `src/components/EmptyState.tsx` に、ドラッグ&ドロップを `src/components/DropTarget.tsx` に実装する。どちらも複数のファイルを受け付け、再生中にも別のファイルを指定できるようにする(FR-001、FR-026)(依存: T036)
 - [ ] T040 [US1] シークバーを `src/components/SeekBar.tsx` に自作する。クリック、タップ、ドラッグでシークし、指した位置の時刻を表示する。再生位置は React を通さず直接更新する(依存: T037)
@@ -103,7 +104,7 @@
 - [ ] T042 [US1] 操作部を `src/components/ControlBar.tsx` に組み立てる。FR-006 の操作と、現在位置、全体の長さを並べる。ボタンはマウスやタップで押してもフォーカスを移さない(FR-007)(依存: T040、T041、T033)
 - [ ] T043 [US1] `src/components/StartButton.tsx`(自動再生が拒否されたときの再生ボタン)を作り、`src/components/App.tsx` にこのストーリーの部品と通知を組み込む。テスト T023〜T025 が3ブラウザで通ることを確かめる(依存: T038、T039、T042)
 
-**Checkpoint**: ファイルを再生するだけのプレーヤーとして使える。US1-13(字幕付きの動画の再生中に非対応の動画を指定)は、字幕が要るため US6 で確かめる
+**Checkpoint**: ファイルを再生するだけのプレーヤーとして使える。US1-13(字幕付きの動画の再生中に非対応の動画を指定)は、字幕が要るため US6 で確かめる。US1-9 のうち字幕の言語の引き継ぎも、言語を選べるようになる US6 で確かめる
 
 ---
 
@@ -115,16 +116,16 @@
 
 ### Tests for User Story 2
 
-- [ ] T044 [P] [US2] ラウドネス用の素材を `tests/fixtures/generate.mjs` に加える。大きい音と小さい音、無音、音声なし、5.1ch(チャンネルごとに異なる信号)、異なる音程の2音声(MP4 の有効フラグ2通りと WebM)、37.8 kHz の FLAC、30分の Opus、メタデータが 22.05 kHz で復号後が 44.1 kHz になる HE-AAC(Windows の `aac_mf` で `-profile:a 4` とし、ADTS を経て M4A に入れ直す)を作る
+- [ ] T044 [P] [US2] ラウドネス用の素材を `tests/fixtures/generate.mjs` に加える。大きい音と小さい音、無音、音声なし、5.1ch(チャンネルごとに異なる信号)、異なる音程の2音声(MP4 の有効フラグ2通りと WebM)、37.8 kHz の FLAC、H.264 の映像に AC-3 の音声だけが付いた MP4、30分の Opus、メタデータが 22.05 kHz で復号後が 44.1 kHz になる HE-AAC(Windows の `aac_mf` で `-profile:a 4` とし、ADTS を経て M4A に入れ直す)を作る
 - [ ] T045 [P] [US2] 検証用の実装を `tests/unit/loudness/reference.ts` に、EBU Tech 3341 のケース 1〜6 の信号を `tests/unit/loudness/signals.ts` に書く。検証用の実装は規格を直訳し、二乗和を使い回さない(`contracts/loudness-worker.md` の「検証の基準」)
 - [ ] T046 [P] [US2] 計算の Rust のテストを `crates/loudness/tests/bs1770.rs` に書く。係数の表が `specs/001-local-media-player/contracts/k-weighting/coefficients.json` とビット単位で一致すること(値の読み取りには、正しく丸める `str::parse::<f64>` を使う)、11.025 kHz のブロックの開始位置、末尾の足りないブロック、2つのゲートの境界、無音で値がないことを確かめる
 - [ ] T047 [US2] WASM の計算のテストを `tests/unit/loudness/meter.test.ts` に書く。`contracts/loudness-worker.md` の「検証の基準」のうち、ケース 1〜6、係数の特性と規格の特性の差、周波数による差、検証用の実装との差、かたまりの大きさによる差を、FR-043 の全周波数で確かめる。周波数ごとに並行して実行し、時間がかかりすぎないようにする(依存: T045)
-- [ ] T048 [P] [US2] 音声の選択の単体テストを `tests/unit/loudness/select-track.test.ts` に書く。R5 の表の全規則と、「既知の限界」の組み合わせを対象にする
+- [ ] T048 [P] [US2] 音声の選択の単体テストを `tests/unit/loudness/select-track.test.ts` に書く。R5 の表の全規則、「既知の限界」の組み合わせ、音声はあるが対応トラックがない場合(FR-045)を対象にする
 - [ ] T049 [P] [US2] 解析の単体テストを `tests/unit/loudness/analyze.test.ts` に書く。復号器を差し替え、メタデータではなく `AudioData` の周波数を使うこと、`AudioDecoder` がない場合、非対応のコーデック、表にない周波数、途中での周波数とチャンネル数の変化、復号の失敗で、`failed` の `reason` `codec` `sampleRate` が契約どおりになることを確かめる
-- [ ] T050 [P] [US2] 準備の手順の単体テストを `tests/unit/session/prepare.test.ts` に書く。解析と動画データの両方を待つこと、オプトアウト中や解析しない場合は待たないこと、解析中のオプトアウトと切り替えで中止すること、オプトアウトの解除が現在のセッションに影響しないこと、通知の有無を確かめる
-- [ ] T051 [US2] 補正の E2E テストを `tests/e2e/us2-loudness.spec.ts` に書く。対象は US2-1〜US2-6、US2-13、無音、音声なし、5.1ch、HE-AAC とする。US2-13 には、解析に時間のかかる30分のファイルを使う。出力は `createMediaElementSource` で録り、T045 の実装で測って SC-001 の範囲に入ることを確かめる(依存: T044、T045)
+- [ ] T050 [P] [US2] 準備の手順の単体テストを `tests/unit/session/prepare.test.ts` に書く。解析と動画データの両方を待つこと、オプトアウト中や解析しない場合は待たないこと、解析中のオプトアウトと切り替えで中止すること、解析が終わって動画データだけを待つ間のオプトアウトでは結果を使ってすぐに始めること、再生できる音声がない場合は待たずに始めること、オプトアウトの解除が現在のセッションに影響しないこと、通知の有無を確かめる
+- [ ] T051 [US2] 補正の E2E テストを `tests/e2e/us2-loudness.spec.ts` に書く。対象は US2-1〜US2-6、US2-13、US2-14、無音、音声なし、5.1ch、HE-AAC、補正が必要なファイルで自動再生が拒否された場合(US1-12)とする。US2-13 と US2-14 には、解析に時間のかかる30分のファイルを使う。US1-12 は T025 と同じ方法で再現し、ボタンを1回押すと再解析せずに補正された音量で始まることを確かめる。出力は `createMediaElementSource` で録り、T045 の実装で測って SC-001 の範囲に入ることを確かめる(依存: T044、T045)
 - [ ] T052 [US2] 音声の選択の E2E テストを `tests/e2e/us2-track-selection.spec.ts` に書く。R5 の実験を再現し、実際に鳴る音声と解析した音声が各ブラウザで一致することを確かめる(US2-8、FR-010)(依存: T044)
-- [ ] T053 [US2] 補正できない場合の E2E テストを `tests/e2e/us2-unavailable.spec.ts` に書く。対象は US2-9、US2-11、US2-12 とし、通知が全画面でも見えて自動で消えること、オプトアウト中は出ないことも確かめる。再生できて解析できない形式は、試した範囲になかった(R2)。US2-9 は、埋め込んだ Worker のコードの先頭に、`AudioDecoder.isConfigSupported` が非対応を返す処理を差し込んで再現する。US2-11 は `firefox-no-webcodecs` で実行する(SC-011)(依存: T044)
+- [ ] T053 [US2] 補正できない場合の E2E テストを `tests/e2e/us2-unavailable.spec.ts` に書く。対象は US2-9、US2-11、US2-12 とし、通知が全画面でも見えて自動で消えること、オプトアウト中は出ないことも確かめる。再生できて解析できない形式は、試した範囲になかった(R2)。US2-9 は、埋め込んだ Worker のコードの先頭に、`AudioDecoder.isConfigSupported` が非対応を返す処理を差し込んで再現する。US2-11 は `firefox-no-webcodecs` で実行する(SC-011)。音声を再生できない動画の通知(FR-045)は、AC-3 の MP4 を使って、オプトアウト中も出ることを含めて Chrome で確かめる。Edge は AC-3 を再生できるため対象にせず、Firefox は映像を再生できる場合だけ対象にする(依存: T044)
 
 ### Implementation for User Story 2
 
@@ -132,16 +133,16 @@
 - [ ] T055 [US2] フィルター、ブロックの集計、ゲートを `crates/loudness/src/meter.rs` に実装する。`contracts/loudness-worker.md` の「計算」に従い、近似を加えない(FR-010)(依存: T054)
 - [ ] T056 [US2] WASM の入口を `crates/loudness/src/lib.rs` に実装し、読み込みを `src/loudness/wasm.ts` に書く。WASM は base64 で埋め込み、`fetch` を使わない(R12)。音声は WASM のメモリに直接書き、書く前に参照が有効か確かめる(依存: T055)
 - [ ] T057 [P] [US2] Worker とのメッセージの型を `src/loudness/protocol.ts` に書く。内容は `contracts/loudness-worker.md` の2つの表に従う
-- [ ] T058 [P] [US2] 解析する音声の選択を `src/loudness/select-track.ts` に実装する(R5)
-- [ ] T059 [P] [US2] チャンネルの重みを `src/loudness/channel-weights.ts` に実装する。`contracts/loudness-worker.md` の「チャンネルの重み」に従い、並び順の前提は 5.1ch の素材を各ブラウザで復号して確かめる
+- [ ] T058 [P] [US2] 解析する音声の選択を `src/loudness/select-track.ts` に実装する(R5)。対応トラックがなければ、最初の音声の形式を返す(FR-045)
+- [ ] T059 [US2] チャンネルの重みを `src/loudness/channel-weights.ts` に実装する。`contracts/loudness-worker.md` の「チャンネルの重み」に従い、並び順の前提は 5.1ch の素材を各ブラウザで復号して確かめる(依存: T044)
 - [ ] T060 [US2] 解析を `src/loudness/analyze.ts` に実装する。Mediabunny で音声だけを少しずつ読み、1つの `AudioDecoder` で先頭から順に復号して計算する。ファイルや復号した音声の全体をメモリに載せず、`AudioData` は使い終わるごとに閉じる(FR-039)(依存: T056、T057、T058、T059)
 - [ ] T061 [US2] 解析 Worker を `src/loudness/worker.ts` に、起動と終了を `src/loudness/client.ts` に実装する。Worker は本体に埋め込み、ファイルごとに起動して、中止するときは `terminate()` する。ブラウザごとの選択規則とコーデックごとの再生可否は、`client.ts` が求めて渡す(依存: T060)
 - [ ] T062 [P] [US2] 補正量の計算と適用を `src/playback/gain.ts` に実装し、`src/playback/volume.ts` に渡す。`volume` を変えられない環境でだけ `GainNode` を使う(R4、FR-011)
-- [ ] T063 [US2] 再生の準備を `src/session/prepare.ts` に実装し、`src/session/open-files.ts` と `src/session/start.ts` から使う。手順は `contracts/loudness-worker.md` の「手順」、準備完了の条件は `data-model.md` の「Phase の遷移」に従う。項目と状態は `data-model.md` の定義に従う: `Session.track`、`Session.loudness`、`LoudnessState.pending`、`LoudnessState.analyzing.progress`、`LoudnessState.measured.lufs`、`LoudnessState.unmeasurable`、`LoudnessState.none`、`LoudnessState.unavailable`、`LoudnessState.unsupported.codec`、`LoudnessState.unsupported.sampleRate`、`LoudnessState.failed`。補正量は再生を始めた後に変えない(FR-012、FR-014、FR-015、FR-038)(依存: T061、T062)
+- [ ] T063 [US2] 再生の準備を `src/session/prepare.ts` に実装し、`src/session/open-files.ts` と `src/session/start.ts` から使う。手順は `contracts/loudness-worker.md` の「手順」、準備完了の条件は `data-model.md` の「Phase の遷移」に従う。項目と状態は `data-model.md` の定義に従う: `Session.track`、`Session.loudness`、`LoudnessState.pending`、`LoudnessState.analyzing.progress`、`LoudnessState.measured.lufs`、`LoudnessState.unmeasurable`、`LoudnessState.none`、`LoudnessState.unplayable.codec`、`LoudnessState.unavailable`、`LoudnessState.unsupported.codec`、`LoudnessState.unsupported.sampleRate`、`LoudnessState.failed`。補正量は再生を始めた後に変えない(FR-012、FR-014、FR-015、FR-038、FR-045)(依存: T061、T062)
 - [ ] T064 [US2] 解析を待つ間に受け付けないコマンドの扱いを `src/controls/commands.ts` に加える。無視した操作を、再生開始後に実行しない(FR-044)(依存: T063)
 - [ ] T065 [US2] 解析の進み具合を `src/components/AnalysisProgress.tsx` に実装し、`src/components/VideoSurface.tsx` に重ねる(FR-015)(依存: T063)
 - [ ] T066 [US2] 設定画面を `src/components/SettingsPanel.tsx` に作り、ラウドネスの解析のオプトアウトを置いて、`src/components/ControlBar.tsx` から開けるようにする。普通の部品として実装し、キーボードでも操作できるようにする(FR-038)(依存: T063)
-- [ ] T067 [US2] テスト T046〜T053 が通ることを確かめる。続けて、30分の Opus のファイルが最後まで解析され、補正されて再生されることを `tests/e2e/us2-long-file.spec.ts` で3ブラウザについて確かめ、所要時間を記録する(FR-039、SC-010)(依存: T044、T064、T065、T066)
+- [ ] T067 [US2] テスト T046〜T053 が通ることを確かめる。続けて、30分の Opus のファイルが最後まで解析され、補正されて再生されることを `tests/e2e/us2-long-file.spec.ts` で3ブラウザについて確かめ、所要時間を記録する。Chrome では解析中のメモリの使用量も記録し、ファイルや復号した音声の全体(30分で約 690 MB)を載せていないことを確かめる(FR-039、SC-010)(依存: T044、T064、T065、T066)
 - [ ] T068 [US2] 利用者に、30分の Opus のファイルを Chrome と Edge で初めて開いてもらい、待ち時間が気にならないか確かめてもらう。気になる場合は、結果が変わらない改善だけを行う。結果を `specs/001-local-media-player/quickstart.md` の「待ち時間」の表に書く(依存: T067)
 
 **Checkpoint**: 補正された音量で聴ける。US2-7(オプトアウト中のキャッシュの利用)は US4 で、US2-10(解析中の字幕と heatmap の追加)は US6 で確かめる
@@ -158,12 +159,12 @@
 
 - [ ] T069 [P] [US3] キーの割り当ての単体テストを `tests/unit/controls/keyboard.test.ts` に書く。FR-019 の表の全行に加え、大文字と小文字、修飾キー、押しっぱなし、配列によらない `<` `>` `?`、Mac のチャプター移動を対象にする
 - [ ] T070 [P] [US3] フレーム送りの単体テストを `tests/unit/playback/frame-step.test.ts` に書く。フレームレートの採用順と、移動先がフレームの中央になることを確かめる(R10)
-- [ ] T071 [P] [US3] キー操作の E2E テストを `tests/e2e/us3-keyboard.spec.ts` に書く。対象は FR-019 の表のうちメディアキーを除く全行、US3-1、US3-2、US3-5〜US3-8、US3-12、設定画面の中にフォーカスがある場合、フォーカスを失ったときの長押しの終了とする。チャプターの移動は US5 で加える
+- [ ] T071 [P] [US3] キー操作の E2E テストを `tests/e2e/us3-keyboard.spec.ts` に書く。対象は FR-019 の表のうちメディアキーを除く全行、US3-1、US3-2、US3-5〜US3-8、US3-12、設定画面の中にフォーカスがある場合、フォーカスを失ったときの長押しの終了、長押し中に末尾へ達した場合、末尾で止まった後の `←` と `,`、メニューとキー操作の一覧を `Esc` で閉じることとする。チャプターの移動は US5 で加える
 - [ ] T072 [P] [US3] マウスとタッチの E2E テストを `tests/e2e/us3-pointer.spec.ts` に書く。対象は FR-021 の表の映像の表示領域とシークバーの各行、US3-3、US3-4、US3-9〜US3-11、一時停止中の長押しとする。タッチは、Chrome と Edge では CDP の `Input.dispatchTouchEvent`、Firefox では合成した PointerEvent で行う
 
 ### Implementation for User Story 3
 
-- [ ] T073 [P] [US3] 長押しの2倍速を `src/controls/hold.ts` に実装する。元に戻す値は `data-model.md` の定義に従う: `HoldState.rate`、`HoldState.wasPaused`。2倍速は設定に保存しない(FR-022)
+- [ ] T073 [P] [US3] 長押しの2倍速を `src/controls/hold.ts` に実装する。元に戻す値は `data-model.md` の定義に従う: `HoldState.rate`、`HoldState.wasPaused`。2倍速は設定に保存しない。末尾に達したときの扱いは `data-model.md` の「Phase の遷移」に従う(FR-022、FR-042)
 - [ ] T074 [P] [US3] フレーム送りを `src/playback/frame-step.ts` に実装する(R10)
 - [ ] T075 [US3] `src/controls/commands.ts` に `seekBy` `seekToFraction` `stepFrame` `stepRate` `stepVolume` `beginHold` `endHold` `showKeyHelp` を加える。`chapter` は、US5 まで何もしないコマンドとして置く(依存: T073、T074)
 - [ ] T076 [US3] キー操作を `src/controls/keyboard.ts` に実装する。受け取り方、`Space` の扱い、設定画面の中の扱いは `contracts/ui-operations.md` の「2. キー操作」に従う(FR-019、FR-020)(依存: T075)
@@ -207,7 +208,7 @@
 
 - [ ] T086 [P] [US5] `.info.json` と `.mhtml` の見本を `tests/fixtures/ytdlp/` に手で書く。FR-025 で表示しない項目、`null` の項目、不正な区間、ストーリーボードの間隔になった `fps`、各場面を色で見分けられる画像を含める。YouTube から取得したものは入れない
 - [ ] T087 [US5] `.info.json` の読み取りの単体テストを `tests/unit/metadata/info-json.test.ts` に書く。`contracts/input-files.md` の「3. `.info.json`」を対象にする(依存: T086)
-- [ ] T088 [US5] ストーリーボードの単体テストを `tests/unit/metadata/storyboard.test.ts` に書く。`contracts/input-files.md` の「5. ストーリーボード」の、配置の決め方の全段階と、時刻から場面を求める計算を対象にする(依存: T086)
+- [ ] T088 [US5] ストーリーボードの単体テストを `tests/unit/metadata/storyboard.test.ts` に書く。`contracts/input-files.md` の「5. ストーリーボード」の、配置の決め方の全段階、複数ある場合の選び方、時刻から場面を求める計算を対象にする(依存: T086)
 - [ ] T089 [US5] 移動の E2E テストを `tests/e2e/us5-navigation.spec.ts` に書く。対象は US5-1〜US5-6、チャプターを移動するキー、メディアの長さを超えるデータ、`.info.json` を後から加えたときのストーリーボードとする(依存: T086)
 
 ### Implementation for User Story 5
@@ -236,7 +237,7 @@
 - [ ] T098 [P] [US6] 字幕の見本を `tests/fixtures/ytdlp/subtitles/` に手で書く。同じ内容を7形式で用意し、二重の実体参照、追記、改行だけの追記、色と位置の指定、重なる表示時刻を含める。言語の判定のため、`-orig` と自動翻訳の名前のものも作る
 - [ ] T099 [US6] 字幕の読み取りの単体テストを `tests/unit/metadata/subtitles/parse.test.ts` に書く(`jsdom` 環境)。`contracts/input-files.md` の「4. 字幕」の「検証の基準」と、言語の決め方を対象にする(依存: T098)
 - [ ] T100 [P] [US6] 表示する字幕の決定の単体テストを `tests/unit/metadata/subtitles/select.test.ts` に書く。`data-model.md` の「表示する字幕の決め方」の4段階と、一時表示で希望言語が変わらないことを確かめる
-- [ ] T101 [US6] 字幕の E2E テストを `tests/e2e/us6-captions.spec.ts` に書く。対象は US6-1〜US6-6、全画面のままの字幕の変更(FR-040)、時刻のずれが 0.5 秒以内であること(SC-008)とする(依存: T098)
+- [ ] T101 [US6] 字幕の E2E テストを `tests/e2e/us6-captions.spec.ts` に書く。対象は US6-1〜US6-6、全画面のままの字幕の変更(FR-040)、閉じて開き直した後も選んだ言語が引き継がれること(US1-9)、時刻のずれが 0.5 秒以内であること(SC-008)とする(依存: T098)
 - [ ] T102 [US6] ほかのストーリーと組み合わせた E2E テストを `tests/e2e/us6-combined.spec.ts` に書く。対象は US1-13、US2-10、読み取れない字幕を解析中に加えた場合とする(依存: T098)
 
 ### Implementation for User Story 6
@@ -358,7 +359,7 @@ T030 load-media.ts / T031 volume.ts / T032 fullscreen.ts / T033 auto-hide.ts
 
 # US2: Rust の計算と TypeScript の周辺
 T054 → T055 → T056(crates/loudness)
-T057 protocol.ts / T058 select-track.ts / T059 channel-weights.ts / T062 gain.ts
+T057 protocol.ts / T058 select-track.ts / T062 gain.ts
 
 # US3
 T073 hold.ts / T074 frame-step.ts

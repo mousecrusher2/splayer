@@ -1,6 +1,6 @@
 # Contract: ラウドネス解析 Worker
 
-画面側と解析 Worker のやり取り。対象は FR-010、FR-014〜FR-017、FR-038、FR-039。
+画面側と解析 Worker のやり取り。対象は FR-010、FR-014〜FR-017、FR-038、FR-039、FR-043、FR-045。
 
 Worker はファイルを1つ扱うごとに起動し、中止するときは `terminate()` する。中止の要求は送らない。
 
@@ -15,13 +15,14 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 
 | メッセージ | 内容 |
 |------------|------|
-| `inspected` | `track`(`AudioTrackInfo` または `null`)、`videoFps`(number または `null`) |
+| `inspected` | `track`(`AudioTrackInfo` または `null`)、`unplayable`(`{ codec }` または `null`)、`videoFps`(number または `null`) |
 | `progress` | `ratio`(0〜1、減らない)。1秒に10回程度まで |
 | `done` | `lufs`(number または `null`) |
 | `failed` | `reason`(`no-webcodecs` / `unsupported` / `error`)、`codec`(分かる場合)、`sampleRate`(周波数が原因の場合) |
 
 `inspect` がファイルの構造を読めないときは、`failed`(`unsupported`)を返す。音声がないと確認できたとき
-だけ `track: null` を返す。`codec` が分からないときは、画面側がファイルの拡張子を形式として示す。
+と、音声はあるが対応トラックが1つもないときだけ `track: null` を返す。後者では、`unplayable` に最初の音声の
+形式を入れる。それ以外では `unplayable` を `null` とする。`codec` が分からないときは、画面側がファイルの拡張子を形式として示す。
 
 ## 手順
 
@@ -30,6 +31,9 @@ inspect ─▶ inspected ─▶ キャッシュを読む ─┬─ 結果あり 
                                           ├─ なし・オプトアウト中 ─▶ 元の音量で再生
                                           └─ なし・解析が有効 ─▶ analyze ─▶ progress… ─▶ done / failed
 ```
+
+`track` が `null` なら、キャッシュを読まず、解析もせずに再生する。`unplayable` があれば、オプトアウト中でも、
+音声を再生できないことを伝える(FR-045)。補正されないことの通知は出さない。
 
 オプトアウト中は、`inspect` やキャッシュの読み出しに失敗しても通知しない。
 
