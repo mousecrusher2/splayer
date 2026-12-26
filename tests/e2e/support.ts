@@ -40,12 +40,15 @@ export const test = base.extend<{ watch: Watch }>({
 
 /** CSP の違反、外部への通信、開いた後の HTTP リクエスト、捕まえていない例外を記録する(FR-004)。 */
 export function watchPage(page: Page, { problems }: Watch, baseURL: string): void {
+  let fetching = false
   let loaded = false
   page.on('framenavigated', () => {
+    fetching = false
     loaded = false
   })
   page.on('load', () => {
-    loaded = true
+    // Firefox は、遷移する前の空のページの `load` を、遷移した後に知らせることがある。
+    loaded = fetching
   })
   page.on('request', (request) => {
     const url = new URL(request.url())
@@ -53,7 +56,9 @@ export function watchPage(page: Page, { problems }: Watch, baseURL: string): voi
     // タブのアイコンは、ページの読み込みと関係なくブラウザが取りに行く。
     if (url.pathname === '/favicon.svg') return
     if (url.origin !== new URL(baseURL).origin) problems.push(`外部への通信: ${url}`)
-    else if (loaded && !request.isNavigationRequest()) problems.push(`開いた後のリクエスト: ${url}`)
+    else if (request.isNavigationRequest()) return
+    else if (loaded) problems.push(`開いた後のリクエスト: ${url}`)
+    fetching = true
   })
   page.on('console', (message) => {
     if (/Content[- ]Security[- ]Policy/i.test(message.text())) problems.push(`CSP: ${message.text()}`)

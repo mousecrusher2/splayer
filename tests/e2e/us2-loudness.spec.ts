@@ -101,7 +101,8 @@ test('US2-4、US2-5: シークと速度では補正量が変わらず、音量�
 test('US2-3: 解析が終わるまで再生せず、進み具合を示す', async ({ page }) => {
   test.slow()
   await chooseFiles(page, longFile)
-  await expect(progress(page)).toHaveText(/^音量を解析しています\(\d+%\)$/)
+  // 部品が、読み上げのために見えない文字を後ろに加える。
+  await expect(progress(page)).toHaveText(/^音量を解析しています\(\d+%\)/)
   expect(await playCalls(page)).toHaveLength(0)
   await expectPaused(page)
   await expect(progress(page)).toBeHidden(analysis)

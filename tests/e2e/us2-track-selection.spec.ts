@@ -19,10 +19,10 @@ import {
   test,
 } from './support'
 
-/** 素材の2音声(tests/fixtures/generate.mjs)。0 番目は 400 Hz、1 番目は 1000 Hz。 */
+/** 素材の2音声(tests/fixtures/generate.mjs)。大きさは、ffmpeg の `ebur128` で測った値。 */
 const tracks = [
-  { frequency: 400, lufs: 20 * Math.log10(0.35) },
-  { frequency: 1000, lufs: 20 * Math.log10(0.15) },
+  { frequency: 400, lufs: -9.8 },
+  { frequency: 1000, lufs: -16.5 },
 ]
 type Browser = 'chrome' | 'edge' | 'firefox'
 /** 鳴る音声の番号。`null` は、どの音声も再生されないことを表す(research.md の R5)。 */
