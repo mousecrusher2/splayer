@@ -24,9 +24,13 @@ export function SeekBar() {
   const heatmap = usePlayer((state) => state.session?.data.heatmap ?? noHeatmap)
   const chapters = useChapters()
   const duration = useDuration(video)
-  const disabled = !video || preparing || duration === 0
+  const empty = !video || duration === 0
+  // 再生開始を待つ間は、指した位置の表示だけを受け付ける(FR-044)。
+  const disabled = empty || preparing
   const [pointed, setPointed] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
+  /** ドラッグを始めたときに、シークを受け付けていたセッション。 */
+  const dragTarget = useRef<object | null>(null)
   const bar = useRef<HTMLDivElement>(null)
   const played = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
@@ -47,10 +51,12 @@ export function SeekBar() {
     return followPosition(video, show)
   }, [video, duration])
 
-  const point = (event: PointerEvent, seek: boolean) => {
+  const point = (event: PointerEvent, pressed: boolean) => {
     const fraction = fractionAt(event)
     setPointed(fraction)
-    if (seek) commands.seekToFraction(fraction)
+    // 待っている間に始めたドラッグは、途中で再生が始まってもシークにしない(FR-044)。
+    const accepted = dragTarget.current !== null && dragTarget.current === commands.operable()
+    if (pressed && accepted) commands.seekToFraction(fraction)
   }
   const finish = () => setDragging(false)
 
@@ -65,19 +71,20 @@ export function SeekBar() {
       aria-valuemax={Math.floor(duration)}
       aria-valuenow={0}
       className={cn(
-        'group relative flex h-5 w-full touch-none items-center outline-none select-none',
-        disabled ? 'opacity-50' : 'cursor-pointer',
+        'group relative h-5 w-full touch-none outline-none select-none',
+        !disabled && 'cursor-pointer',
       )}
       onMouseDown={(event) => event.preventDefault()}
       onPointerDown={(event) => {
-        if (disabled || event.button !== 0) return
+        if (empty || event.button !== 0) return
         // タッチでは、離すまで同じ要素に届く。
         if (event.pointerType !== 'touch') event.currentTarget.setPointerCapture(event.pointerId)
+        dragTarget.current = commands.operable()
         setDragging(true)
         point(event, true)
       }}
       onPointerMove={(event) => {
-        if (!disabled) point(event, dragging)
+        if (!empty) point(event, dragging)
       }}
       onPointerUp={(event) => {
         finish()
@@ -91,28 +98,31 @@ export function SeekBar() {
         if (!dragging) setPointed(null)
       }}
     >
-      <div className="pointer-events-none absolute inset-x-0 bottom-1/2 h-9">
-        <Heatmap segments={heatmap} duration={duration} />
+      {/* 指した位置の表示は、受け付けない間も薄くしない。 */}
+      <div className={cn('absolute inset-0 flex items-center', disabled && 'opacity-50')}>
+        <div className="pointer-events-none absolute inset-x-0 bottom-1/2 h-9">
+          <Heatmap segments={heatmap} duration={duration} />
+        </div>
+        <div className="relative h-1 w-full rounded-full bg-white/30 transition-[height] group-hover:h-1.5 group-focus-visible:h-1.5">
+          <div ref={played} className="absolute inset-y-0 left-0 rounded-full bg-red-500" />
+          {chapters.map(
+            ({ start }) =>
+              start > 0 && (
+                <div
+                  key={start}
+                  data-testid="chapter-mark"
+                  className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-black"
+                  style={{ left: `${(start / duration) * 100}%` }}
+                />
+              ),
+          )}
+        </div>
+        <div
+          ref={thumb}
+          className="pointer-events-none absolute size-3 -translate-x-1/2 rounded-full bg-red-500 group-focus-visible:ring-3 group-focus-visible:ring-ring"
+        />
       </div>
-      <div className="relative h-1 w-full rounded-full bg-white/30 transition-[height] group-hover:h-1.5 group-focus-visible:h-1.5">
-        <div ref={played} className="absolute inset-y-0 left-0 rounded-full bg-red-500" />
-        {chapters.map(
-          ({ start }) =>
-            start > 0 && (
-              <div
-                key={start}
-                data-testid="chapter-mark"
-                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-black"
-                style={{ left: `${(start / duration) * 100}%` }}
-              />
-            ),
-        )}
-      </div>
-      <div
-        ref={thumb}
-        className="pointer-events-none absolute size-3 -translate-x-1/2 rounded-full bg-red-500 group-focus-visible:ring-3 group-focus-visible:ring-ring"
-      />
-      {pointed !== null && !disabled && <SeekPreview fraction={pointed} duration={duration} />}
+      {pointed !== null && !empty && <SeekPreview fraction={pointed} duration={duration} />}
     </div>
   )
 }
