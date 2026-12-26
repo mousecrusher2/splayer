@@ -67,5 +67,25 @@ export const labels = {
   controls: '操作部',
 } as const
 
+/** キー操作の一覧に示す動作(FR-019)。 */
+export const keyDescriptions = {
+  space: '短く押すと再生 / 一時停止、押し続けている間は2倍速',
+  togglePlay: '再生 / 一時停止',
+  seek5: '5秒戻る / 5秒進む',
+  seek10: '10秒戻る / 10秒進む',
+  chapter: '前のチャプター / 次のチャプター',
+  start: '先頭に移動',
+  tenths: '全体の 10%〜90% の位置に移動',
+  startAndEnd: '先頭に移動 / 末尾に移動',
+  stepFrame: '一時停止中に1フレーム戻る / 1フレーム進む',
+  stepRate: '再生速度を下げる / 上げる',
+  stepVolume: '音量を上げる / 下げる',
+  toggleMute: 'ミュートの切り替え',
+  toggleCaptions: '字幕の表示の切り替え',
+  toggleFullscreen: '全画面の切り替え',
+  escape: '全画面を終了。全画面でなければ、開いているメニューや一覧を閉じる',
+  showKeyHelp: 'キー操作の一覧を表示',
+} as const
+
 export const formatRate = (rate: number) => `${rate}倍`
 export const formatSeconds = (seconds: number) => `${seconds}秒`

@@ -1,6 +1,7 @@
 import { validateSelection } from '@/input/validate-selection'
 import { type DataFile, loadData } from '@/metadata/load-data'
 import { emptyVideoData } from '@/metadata/video-data'
+import { trackFrames } from '@/playback/frame-step'
 import { trackPosition } from '@/playback/position-tracker'
 import type { SessionContext } from './context'
 import { loadMedia, releaseMedia } from './load-media'
@@ -81,6 +82,7 @@ export class Opener {
       video,
       signal: lifetime.signal,
       hold: null,
+      mediaTime: null,
       fail: () => {
         if (lifetime.signal.aborted) return
         this.#endCurrent()
@@ -91,6 +93,7 @@ export class Opener {
     // 位置の記録は、状態が変わる前の `phase` を見るため、先に登録する。
     const savePosition = trackPosition(context)
     connectMediaEvents(context)
+    trackFrames(context)
     this.#current = { context, lifetime, savePosition }
     void prepare(context, file, this.#options)
   }

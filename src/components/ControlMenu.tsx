@@ -9,12 +9,15 @@ export function ControlMenu({
   icon,
   disabled,
   className,
+  nativeKeys = false,
   children,
 }: {
   label: string
   icon: ReactNode
   disabled?: boolean
   className?: string
+  /** 中にフォーカスがある間、キーを部品とブラウザに任せるか。 */
+  nativeKeys?: boolean
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -25,6 +28,7 @@ export function ControlMenu({
       <PopoverTrigger render={<ControlButton label={label} disabled={disabled} />}>{icon}</PopoverTrigger>
       <PopoverContent
         aria-label={label}
+        data-native-keys={nativeKeys || undefined}
         side="top"
         align="end"
         sideOffset={12}

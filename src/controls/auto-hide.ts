@@ -35,6 +35,11 @@ export class AutoHide {
     if (this.#holds.size === 0) this.#update(false)
   }
 
+  toggle(): void {
+    if (this.#visible) this.hide()
+    else this.show()
+  }
+
   hold(reason: string): void {
     this.#holds.add(reason)
     this.#update(true)
@@ -47,13 +52,21 @@ export class AutoHide {
 
 export const autoHide = new AutoHide()
 
+/** 映像の表示領域のタッチでは、タップで表示と非表示を切り替えるため、触れただけでは表示しない(pointer.ts)。 */
+const togglesByTap = ({ pointerType, target }: PointerEvent) =>
+  pointerType === 'touch' &&
+  target instanceof Element &&
+  target.closest('[data-tap-toggles-controls]') !== null
+
 /** ポインターとキーの操作を見張る。 */
 export function watchActivity(target: AutoHide, signal: AbortSignal): void {
   const options = { capture: true, passive: true, signal }
   let last: { x: number; y: number } | null = null
   addEventListener(
     'pointermove',
-    ({ clientX: x, clientY: y }) => {
+    (event) => {
+      const { clientX: x, clientY: y } = event
+      if (togglesByTap(event)) return
       // 画面の変化だけでも、止まっているポインターに `pointermove` が届くことがある。
       if (last?.x === x && last.y === y) return
       last = { x, y }
@@ -61,7 +74,10 @@ export function watchActivity(target: AutoHide, signal: AbortSignal): void {
     },
     options,
   )
-  for (const type of ['pointerdown', 'pointerup', 'keydown', 'wheel']) {
+  for (const type of ['pointerdown', 'pointerup'] as const) {
+    addEventListener(type, (event) => togglesByTap(event) || target.show(), options)
+  }
+  for (const type of ['keydown', 'wheel']) {
     addEventListener(type, () => target.show(), options)
   }
   target.show()

@@ -14,6 +14,8 @@ export type SessionContext = {
   readonly fail: () => void
   /** 長押しの間だけ持つ。セッションと一緒に捨てられるため、次のセッションには引き継がれない。 */
   hold: HoldState | null
+  /** 最後に表示したフレームの時刻(秒)。まだ分からなければ `null`。 */
+  mediaTime: number | null
 }
 
 export function transition({ store, id, fail }: SessionContext, event: PhaseEvent): void {

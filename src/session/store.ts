@@ -9,6 +9,8 @@ export type PlayerState = Readonly<{
   candidate: Candidate | null
   settings: Settings
   notices: readonly Notice[]
+  /** キー操作の一覧を開いているか。 */
+  keyHelpOpen: boolean
 }>
 
 type DataFields = Pick<Candidate, 'data' | 'pendingData' | 'nextInputOrder'>
@@ -20,7 +22,7 @@ export class Store {
   readonly #save: (settings: Settings) => void
 
   constructor(settings: Settings, save: (settings: Settings) => void = () => {}) {
-    this.#state = { session: null, candidate: null, settings, notices: [] }
+    this.#state = { session: null, candidate: null, settings, notices: [], keyHelpOpen: false }
     this.#save = save
   }
 
@@ -98,6 +100,10 @@ export class Store {
     }
     const session = this.session(id)
     if (session) this.#set({ session: { ...session, ...update(session) } })
+  }
+
+  setKeyHelp(open: boolean): void {
+    this.#set({ keyHelpOpen: open })
   }
 
   addNotice(notice: Omit<Notice, 'id'>): void {

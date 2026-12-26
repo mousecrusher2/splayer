@@ -1,8 +1,14 @@
+import { stepTarget } from '@/playback/frame-step'
 import { enterFullscreen, exitFullscreen, isFullscreen } from '@/playback/fullscreen'
 import { clampTime, durationOf, isAtEnd } from '@/playback/position'
-import { applyOutput, type SessionContext } from '@/session/context'
+import { applyOutput, type SessionContext, transition } from '@/session/context'
 import { play } from '@/session/start'
 import type { Store } from '@/session/store'
+import { beginHold, endHold } from './hold'
+
+const rateStep = 0.25
+const minRate = 0.25
+const maxRate = 2
 
 /**
  * キー、ポインター、ボタン、メディアキーが呼ぶ操作(contracts/ui-operations.md の「1. コマンド」)。
@@ -29,12 +35,33 @@ export function createCommands(store: Store, current: () => SessionContext | nul
     if (ended && !isAtEnd(video)) void play(context)
   }
 
+  /** 長押しの間に、再生の状態か速度を変えるときは、先に長押しを終える。 */
+  const releaseHold = () => {
+    const context = current()
+    if (context) endHold(context)
+  }
+
+  const setRate = (rate: number) => {
+    releaseHold()
+    store.updateSettings({ rate })
+    applySettings()
+  }
+
+  const setVolume = (volume: number) => {
+    store.updateSettings({ volume: Math.min(Math.max(volume, 0), 1) })
+    applySettings()
+  }
+
   return {
+    /** 再生とシークの操作を受け付けるセッションを表す値。受け付けなければ `null`。 */
+    operable: (): object | null => ready(),
+
     togglePlay() {
       const context = ready()
       if (!context) return
-      const { id, video } = context
-      if (store.session(id)?.phase === 'playing') {
+      releaseHold()
+      const { video } = context
+      if (!video.paused) {
         video.pause()
         return
       }
@@ -43,7 +70,15 @@ export function createCommands(store: Store, current: () => SessionContext | nul
     },
 
     pause() {
-      ready()?.video.pause()
+      const context = ready()
+      if (!context) return
+      releaseHold()
+      context.video.pause()
+    },
+
+    seekBy(seconds: number) {
+      const context = ready()
+      if (context) seek(context, context.video.currentTime + seconds)
     },
 
     seekTo(seconds: number) {
@@ -58,14 +93,37 @@ export function createCommands(store: Store, current: () => SessionContext | nul
       if (Number.isFinite(duration)) seek(context, duration * fraction)
     },
 
-    setRate(rate: number) {
-      store.updateSettings({ rate })
-      applySettings()
+    /** 一時停止中に1フレーム動かす。最後まで再生した後は、戻すことだけができる(FR-019、FR-042)。 */
+    stepFrame(direction: 1 | -1) {
+      const context = ready()
+      const session = context && store.session(context.id)
+      if (!context || !session) return
+      const { video } = context
+      const stepsBackFromEnd = session.phase === 'ended' && direction === -1
+      if (video.videoWidth === 0 || !video.paused || (session.phase === 'ended' && !stepsBackFromEnd)) return
+      // シークの途中では、最後に表示したフレームは移動先と関係がない。
+      const mediaTime = video.seeking ? null : context.mediaTime
+      const rates = { videoFps: session.videoFps, dataFps: session.data.fps }
+      const target = stepTarget({ currentTime: video.currentTime, mediaTime }, rates, direction)
+      transition(context, { type: 'step-back' })
+      video.currentTime = clampTime(video, target)
     },
 
-    setVolume(volume: number) {
-      store.updateSettings({ volume: Math.min(Math.max(volume, 0), 1) })
-      applySettings()
+    /** 前後のチャプターへ移動する。US5 で実装する。 */
+    chapter(_direction: 1 | -1) {},
+
+    setRate,
+
+    stepRate(direction: 1 | -1) {
+      const { rate } = store.get().settings
+      setRate(Math.min(Math.max(rate + direction * rateStep, minRate), maxRate))
+    },
+
+    setVolume,
+
+    /** 音量を 5% 上げるか下げる。 */
+    stepVolume(direction: 1 | -1) {
+      setVolume(Math.round(store.get().settings.volume * 100 + direction * 5) / 100)
     },
 
     toggleMute() {
@@ -87,6 +145,17 @@ export function createCommands(store: Store, current: () => SessionContext | nul
     },
 
     exitFullscreen,
+
+    beginHold() {
+      const context = ready()
+      if (context) beginHold(context)
+    },
+
+    endHold: releaseHold,
+
+    showKeyHelp() {
+      store.setKeyHelp(true)
+    },
   }
 }
 

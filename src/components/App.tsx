@@ -1,11 +1,15 @@
 import { useEffect } from 'react'
 import { autoHide, watchActivity } from '@/controls/auto-hide'
+import { watchKeyboard } from '@/controls/keyboard'
 import { cn } from '@/lib/utils'
-import { usePlayer } from '@/session/store'
+import { connectMediaSession } from '@/playback/media-session'
+import { commands } from '@/session/player'
+import { store, usePlayer } from '@/session/store'
 import { ControlBar } from './ControlBar'
 import { DropTarget } from './DropTarget'
 import { EmptyState } from './EmptyState'
 import { useControlsVisible } from './hooks'
+import { KeyHelpDialog } from './KeyHelpDialog'
 import { Notices } from './Notices'
 import { StartButton } from './StartButton'
 import { VideoSurface } from './VideoSurface'
@@ -16,7 +20,10 @@ export function App() {
 
   useEffect(() => {
     const watching = new AbortController()
-    watchActivity(autoHide, watching.signal)
+    const { signal } = watching
+    watchActivity(autoHide, signal)
+    watchKeyboard({ commands, signal })
+    connectMediaSession(commands, store, signal)
     return () => watching.abort()
   }, [])
 
@@ -31,6 +38,7 @@ export function App() {
         <ControlBar />
         <DropTarget />
       </main>
+      <KeyHelpDialog />
       <Notices />
     </>
   )

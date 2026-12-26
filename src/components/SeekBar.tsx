@@ -64,7 +64,8 @@ export function SeekBar() {
       onMouseDown={(event) => event.preventDefault()}
       onPointerDown={(event) => {
         if (disabled || event.button !== 0) return
-        event.currentTarget.setPointerCapture(event.pointerId)
+        // タッチでは、離すまで同じ要素に届く。
+        if (event.pointerType !== 'touch') event.currentTarget.setPointerCapture(event.pointerId)
         setDragging(true)
         point(event, true)
       }}

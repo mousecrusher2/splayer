@@ -1,0 +1,102 @@
+import { isAtEnd } from '@/playback/position'
+import type { Store } from '@/session/store'
+import type { AutoHide } from './auto-hide'
+import type { Commands } from './commands'
+import { LongPress } from './hold'
+
+/** 2回目のクリックやタップを待つ時間。 */
+const doubleMilliseconds = 300
+
+type PointerOptions = Readonly<{ commands: Commands; store: Store; autoHide: AutoHide; signal: AbortSignal }>
+
+/** 映像の表示領域の操作(contracts/ui-operations.md の「3. 映像の表示領域の操作」)。 */
+export function watchPointer(
+  surface: HTMLElement,
+  { commands, store, autoHide, signal }: PointerOptions,
+): void {
+  const press = new LongPress(commands)
+  let touching = false
+  let waitingClick: ReturnType<typeof setTimeout> | undefined
+  let lastTap: { time: number; side: 1 | -1 } | null = null
+
+  const cancelClick = () => {
+    clearTimeout(waitingClick)
+    waitingClick = undefined
+  }
+
+  /** 先頭からの再生と、拒否された再生の開始は打ち消せないため、ダブルクリックでないと分かるまで待つ。 */
+  const mustWait = () => {
+    const { session } = store.get()
+    return session !== null && (session.phase === 'blocked' || isAtEnd(session.video))
+  }
+
+  const click = () => {
+    if (waitingClick !== undefined) {
+      cancelClick()
+    } else if (mustWait()) {
+      waitingClick = setTimeout(() => {
+        waitingClick = undefined
+        commands.togglePlay()
+      }, doubleMilliseconds)
+    } else {
+      commands.togglePlay()
+    }
+  }
+
+  const tap = (clientX: number) => {
+    const { left, width } = surface.getBoundingClientRect()
+    const side = clientX < left + width / 2 ? -1 : 1
+    const time = performance.now()
+    const isDouble = lastTap?.side === side && time - lastTap.time <= doubleMilliseconds
+    lastTap = { time, side }
+    if (isDouble) commands.seekBy(side * store.get().settings.doubleTapSeconds)
+    else autoHide.toggle()
+  }
+
+  const options = { signal }
+  surface.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (!event.isPrimary || event.button !== 0) return
+      touching = event.pointerType === 'touch'
+      // タッチでは、離すまで同じ要素に届く。
+      if (!touching) surface.setPointerCapture(event.pointerId)
+      press.start()
+    },
+    options,
+  )
+  surface.addEventListener(
+    'pointerup',
+    (event) => {
+      if (!event.isPrimary || event.button !== 0) return
+      const kind = press.release()
+      if (kind === null || kind === 'long') return
+      if (touching) tap(event.clientX)
+      else if (kind === 'short') click()
+    },
+    options,
+  )
+  surface.addEventListener(
+    'pointercancel',
+    (event) => {
+      if (event.isPrimary) press.cancel()
+    },
+    options,
+  )
+  surface.addEventListener(
+    'dblclick',
+    () => {
+      if (touching) return
+      cancelClick()
+      commands.toggleFullscreen()
+    },
+    options,
+  )
+  // タッチの長押しで出るメニューを抑える。
+  surface.addEventListener('contextmenu', (event) => touching && event.preventDefault(), options)
+  addEventListener('blur', () => press.cancel(), options)
+  signal.addEventListener('abort', () => {
+    press.cancel()
+    cancelClick()
+  })
+}

@@ -61,6 +61,7 @@ function setup(settings: Partial<Settings> = {}, pendingData = 0, name = 'video.
     signal: lifetime.signal,
     fail,
     hold: null,
+    mediaTime: null,
   }
   const worker = fakeClient()
   const finished = prepare(context, session.file, { createClient: () => worker.client })

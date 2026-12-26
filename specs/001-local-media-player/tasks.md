@@ -166,24 +166,24 @@
 ### Tests for User Story 3
 
 - [X] T075 [P] [US3] フレーム番号を焼き込んだ動画を `tests/fixtures/generate.mjs` に加える。23.976 fps の30分の WebM、29.97 fps の MP4、60 fps の WebM、映像の開始が 12 ms ずれた MP4、途中の1フレームが5秒続く可変フレームレートの WebM とする。番号は、画面を縦に区切った白黒の帯の2進数で表す。Firefox が復号できるよう、映像の高さは 64 px 以上にする(R10)
-- [ ] T076 [P] [US3] キーの割り当ての単体テストを `tests/unit/controls/keyboard.test.ts` に書く。FR-019 の表の全行に加え、大文字と小文字、修飾キー、押しっぱなし、配列によらない `<` `>` `?`、Mac のチャプター移動、全画面かどうかによる `Esc` の違い、設定画面の中にフォーカスがあるときは全画面でも `Esc` を処理しないことを対象にする
-- [ ] T077 [P] [US3] フレーム送りの単体テストを `tests/unit/playback/frame-step.test.ts` に書く。R10 の、フレームレートの採用順、番号の求め方(`mediaTime` がフレームの開始の場合とシーク先の場合)、移動先がフレームの中央になること、一時停止したときに揃える位置、`mediaTime` と `currentTime` の差が 0.25 秒を超えるときは揃えず番号を `currentTime` から求めること、動画本体から求められない場合の移動量を確かめる
+- [X] T076 [P] [US3] キーの割り当ての単体テストを `tests/unit/controls/keyboard.test.ts` に書く。FR-019 の表の全行に加え、大文字と小文字、修飾キー、押しっぱなし、配列によらない `<` `>` `?`、Mac のチャプター移動、全画面かどうかによる `Esc` の違い、設定画面の中にフォーカスがあるときは全画面でも `Esc` を処理しないことを対象にする
+- [X] T077 [P] [US3] フレーム送りの単体テストを `tests/unit/playback/frame-step.test.ts` に書く。R10 の、フレームレートの採用順、番号の求め方(`mediaTime` がフレームの開始の場合とシーク先の場合)、移動先がフレームの中央になること、一時停止したときに揃える位置、`mediaTime` と `currentTime` の差が 0.25 秒を超えるときは揃えず番号を `currentTime` から求めること、動画本体から求められない場合の移動量を確かめる
 - [ ] T078 [P] [US3] キー操作の E2E テストを `tests/e2e/us3-keyboard.spec.ts` に書く。対象は FR-019 の表のうちメディアキーとフレーム送りを除く全行、US3-1、US3-2、US3-5、US3-6、US3-8、US3-12、設定画面の中にフォーカスがある場合、フォーカスを失ったときの長押しの終了、長押し中に末尾へ達した場合、長押し中の `k` と `>`、長押し中に別のファイルへ切り替わった後に離しても新しい動画の速度と再生状態が変わらないこと、末尾での長押し、先頭と末尾を超えるシークが先頭と末尾で止まること、末尾で止まった後の `←`(US1-14)および `→` と `End`(末尾のままで先頭から再生されないこと)、一時停止中に末尾へ移動した後の `←` とする。解析中の `Space` の長押しが効かず、解析中に押し始めた長押しを再生開始後に離しても一時停止しないこと(US2-13)も確かめる。チャプターの移動は US5 で加える
-- [ ] T079 [P] [US3] 全画面と `Esc` の E2E テストを `tests/e2e/us3-escape.spec.ts` に書く。速度のメニューとキー操作の一覧のそれぞれで US3-13 を確かめる。全画面でないときは1回で閉じること、画面にキーが届く前にブラウザが全画面を終えた場合(`document.exitFullscreen()` で再現)もメニューや一覧が開いたままであることを含める。字幕のメニューは US6 で加える
-- [ ] T080 [US3] フレーム送りの E2E テストを `tests/e2e/us3-frame-step.spec.ts` に書く。T075 の固定フレームレートの素材(23.976 fps、29.97 fps、60 fps、開始が 12 ms ずれた MP4)で、末尾からの `,`、シークの後と一時停止の後の `,` と `.` を続けて押し、画面のスクリーンショットから番号を読んで、毎回ちょうど1フレーム動くことを確かめる(US3-7)。23.976 fps の素材では、整数の 24 fps で数えると誤差が半フレームになる 20.9 秒の付近と、終わり近くを含める。末尾で `,` を押した後は一時停止のままになること(FR-042)と、音声だけのファイルでは何も起こらないことも確かめる。1フレームが5秒続く素材では、そのフレームの途中で一時停止しても位置が戻らないことを確かめる(FR-019)。整数の `fps` を持つ `.info.json` を加えた場合は、US5 で確かめる(依存: T075)
+- [X] T079 [P] [US3] 全画面と `Esc` の E2E テストを `tests/e2e/us3-escape.spec.ts` に書く。速度のメニューとキー操作の一覧のそれぞれで US3-13 を確かめる。全画面でないときは1回で閉じること、画面にキーが届く前にブラウザが全画面を終えた場合(`document.exitFullscreen()` で再現)もメニューや一覧が開いたままであることを含める。字幕のメニューは US6 で加える
+- [X] T080 [US3] フレーム送りの E2E テストを `tests/e2e/us3-frame-step.spec.ts` に書く。T075 の固定フレームレートの素材(23.976 fps、29.97 fps、60 fps、開始が 12 ms ずれた MP4)で、末尾からの `,`、シークの後と一時停止の後の `,` と `.` を続けて押し、画面のスクリーンショットから番号を読んで、毎回ちょうど1フレーム動くことを確かめる(US3-7)。23.976 fps の素材では、整数の 24 fps で数えると誤差が半フレームになる 20.9 秒の付近と、終わり近くを含める。末尾で `,` を押した後は一時停止のままになること(FR-042)と、音声だけのファイルでは何も起こらないことも確かめる。1フレームが5秒続く素材では、そのフレームの途中で一時停止しても位置が戻らないことを確かめる(FR-019)。整数の `fps` を持つ `.info.json` を加えた場合は、US5 で確かめる(依存: T075)
 - [ ] T081 [P] [US3] マウスとタッチの E2E テストを `tests/e2e/us3-pointer.spec.ts` に書く。対象は FR-021 の表の映像の表示領域とシークバーの各行、US3-3、US3-4、US3-9〜US3-11、一時停止中の長押し、解析中のクリックと長押し(US2-13)、末尾で止まっているときと再生ボタンの表示中のダブルクリックで全画面だけが切り替わることとする。タッチは、Chrome と Edge では CDP の `Input.dispatchTouchEvent`、Firefox では合成した PointerEvent で行う
 
 ### Implementation for User Story 3
 
-- [ ] T082 [P] [US3] 長押しの2倍速を `src/controls/hold.ts` に実装する。元に戻す値と、セッションが終わったときの破棄は `data-model.md` の定義に従う: `HoldState.rate`、`HoldState.wasPaused`。2倍速は設定に保存しない。末尾に達したときの扱いは `data-model.md` の「Phase の遷移」に、末尾での長押し、解析を待つ間の長押し、長押し中のほかのコマンドの扱いは `contracts/ui-operations.md` の「1. コマンド」に従う(FR-022、FR-042、FR-044)
-- [ ] T083 [P] [US3] フレーム送りを `src/playback/frame-step.ts` に実装する。`requestVideoFrameCallback` で `mediaTime` を受け取り、番号の計算と、一時停止したときに揃える位置の計算を R10 に従って行う。フレームレートは `data-model.md` の `Session.videoFps`、`VideoData.fps` の順に使う
-- [ ] T084 [US3] 再生中から一時停止に移ったときにフレームの中央へ位置を揃える処理を `src/session/media-events.ts` に加える。長押しの終了で一時停止に戻ったときも揃え、`ended`、`Session.videoFps` がない動画、`mediaTime` と `currentTime` の差が 0.25 秒を超えるときは揃えない(`contracts/ui-operations.md` の「1. コマンド」)(依存: T082、T083)
-- [ ] T085 [US3] `src/controls/commands.ts` に `seekBy` `seekToFraction` `stepFrame` `stepRate` `stepVolume` `beginHold` `endHold` `showKeyHelp` を加える。`ended` での `stepFrame(-1)` は、シークによる再開を通さずに `paused` に移す(FR-042)。`chapter` は、US5 まで何もしないコマンドとして置く(依存: T082、T083)
-- [ ] T086 [US3] キー操作を `src/controls/keyboard.ts` に実装する。受け取り方、`Space` と `Esc` の扱い、設定画面の中の扱いは `contracts/ui-operations.md` の「2. キー操作」に従う。全画面中の `Esc` は、設定画面の中にフォーカスがあるときを除き、部品に渡さず `exitFullscreen` だけを呼ぶ(FR-019、FR-020)(依存: T085)
-- [ ] T087 [US3] 映像の表示領域の操作を `src/controls/pointer.ts` に実装し、`src/components/VideoSurface.tsx` に取り付ける。規則は `contracts/ui-operations.md` の「3. 映像の表示領域の操作」に従う(FR-021)(依存: T085)
-- [ ] T088 [US3] メディアキーを `src/playback/media-session.ts` に実装する。`stop` は一時停止とする(R10)(依存: T085)
-- [ ] T089 [US3] キー操作の一覧を `src/components/KeyHelpDialog.tsx` に実装する。内容は T086 の割り当ての表から作り、二重に書かない。閉じたときにボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T086)
-- [ ] T090 [P] [US3] ダブルタップで移動する秒数の設定を `src/components/SettingsPanel.tsx` に加える。範囲は `data-model.md` の `Settings.doubleTapSeconds` に従い、マウスとタッチで1秒ずつ増減できるようにする(1秒のときは減らすボタンを無効にする)(FR-030)
+- [X] T082 [P] [US3] 長押しの2倍速を `src/controls/hold.ts` に実装する。元に戻す値と、セッションが終わったときの破棄は `data-model.md` の定義に従う: `HoldState.rate`、`HoldState.wasPaused`。2倍速は設定に保存しない。末尾に達したときの扱いは `data-model.md` の「Phase の遷移」に、末尾での長押し、解析を待つ間の長押し、長押し中のほかのコマンドの扱いは `contracts/ui-operations.md` の「1. コマンド」に従う(FR-022、FR-042、FR-044)
+- [X] T083 [P] [US3] フレーム送りを `src/playback/frame-step.ts` に実装する。`requestVideoFrameCallback` で `mediaTime` を受け取り、番号の計算と、一時停止したときに揃える位置の計算を R10 に従って行う。フレームレートは `data-model.md` の `Session.videoFps`、`VideoData.fps` の順に使う
+- [X] T084 [US3] 再生中から一時停止に移ったときにフレームの中央へ位置を揃える処理を `src/session/media-events.ts` に加える。長押しの終了で一時停止に戻ったときも揃え、`ended`、`Session.videoFps` がない動画、`mediaTime` と `currentTime` の差が 0.25 秒を超えるときは揃えない(`contracts/ui-operations.md` の「1. コマンド」)(依存: T082、T083)
+- [X] T085 [US3] `src/controls/commands.ts` に `seekBy` `seekToFraction` `stepFrame` `stepRate` `stepVolume` `beginHold` `endHold` `showKeyHelp` を加える。`ended` での `stepFrame(-1)` は、シークによる再開を通さずに `paused` に移す(FR-042)。`chapter` は、US5 まで何もしないコマンドとして置く(依存: T082、T083)
+- [X] T086 [US3] キー操作を `src/controls/keyboard.ts` に実装する。受け取り方、`Space` と `Esc` の扱い、設定画面の中の扱いは `contracts/ui-operations.md` の「2. キー操作」に従う。全画面中の `Esc` は、設定画面の中にフォーカスがあるときを除き、部品に渡さず `exitFullscreen` だけを呼ぶ(FR-019、FR-020)(依存: T085)
+- [X] T087 [US3] 映像の表示領域の操作を `src/controls/pointer.ts` に実装し、`src/components/VideoSurface.tsx` に取り付ける。規則は `contracts/ui-operations.md` の「3. 映像の表示領域の操作」に従う(FR-021)(依存: T085)
+- [X] T088 [US3] メディアキーを `src/playback/media-session.ts` に実装する。`stop` は一時停止とする(R10)(依存: T085)
+- [X] T089 [US3] キー操作の一覧を `src/components/KeyHelpDialog.tsx` に実装する。内容は T086 の割り当ての表から作り、二重に書かない。閉じたときにボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T086)
+- [X] T090 [P] [US3] ダブルタップで移動する秒数の設定を `src/components/SettingsPanel.tsx` に加える。範囲は `data-model.md` の `Settings.doubleTapSeconds` に従い、マウスとタッチで1秒ずつ増減できるようにする(1秒のときは減らすボタンを無効にする)(FR-030)
 - [ ] T091 [US3] キー操作、メディアキー、キー操作の一覧を `src/components/App.tsx` に組み込み、テスト T076〜T081 が3ブラウザで通ることを確かめる(依存: T076、T077、T078、T079、T080、T081、T084、T087、T088、T089、T090)
 - [ ] T092 [US3] Windows の Chrome と Edge でメディアキーが効く条件を確かめ、使えない操作と理由を `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に確定させる(FR-034、SC-004)(依存: T091)
 
