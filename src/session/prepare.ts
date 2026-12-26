@@ -1,13 +1,14 @@
 import { extensionOf } from '@/input/classify'
 import { createFileId } from '@/input/file-id'
 import type { LoudnessClient } from '@/loudness/client'
-import type { Done, Failed } from '@/loudness/protocol'
+import type { Failed } from '@/loudness/protocol'
+import { loudnessKey, readLoudness, writeLoudness } from '@/storage/loudness-cache'
 import { readPosition } from '@/storage/positions'
 import type { SessionContext } from './context'
 import { type NoticeInput, notify } from './notices'
 import { startPlayback } from './start'
 import type { PlayerState } from './store'
-import type { LoudnessState } from './types'
+import type { FileId, LoudnessState } from './types'
 
 export type PrepareOptions = Readonly<{ createClient: () => LoudnessClient }>
 
@@ -55,19 +56,13 @@ function describeFailure({ reason, codec, sampleRate, channels }: Failed, file: 
   return { loudness, notice: describe(), waitsForData: true }
 }
 
-function describeResult(result: Done | Failed, file: File): Outcome {
-  if (result.type === 'failed') return describeFailure(result, file)
-  const { lufs } = result
-  return {
-    loudness: lufs === null ? { kind: 'unmeasurable' } : { kind: 'measured', lufs },
-    waitsForData: true,
-  }
-}
+const describeLoudness = (lufs: number | null): LoudnessState =>
+  lufs === null ? { kind: 'unmeasurable' } : { kind: 'measured', lufs }
 
-async function loadPosition({ store, id }: SessionContext, file: File): Promise<number | null> {
+async function identify({ store, id }: SessionContext, file: File): Promise<FileId | null> {
   const fileId = await createFileId(file)
   store.updateSession(id, { fileId })
-  return fileId === null ? null : readPosition(fileId)
+  return fileId
 }
 
 /**
@@ -89,6 +84,9 @@ export async function prepare(
     optedOut = true
   })
 
+  const identifying = identify(context, file)
+  const position = identifying.then((fileId) => (fileId === null ? null : readPosition(fileId)))
+
   const determineLoudness = async (): Promise<Outcome> => {
     const inspected = await client.inspect(file, video)
     if (inspected.type === 'failed') return optedOut ? uncorrected : describeFailure(inspected, file)
@@ -102,15 +100,24 @@ export async function prepare(
         waitsForData: false,
       }
     }
-    if (!track || optedOut) return uncorrected
+    if (!track) return uncorrected
+    // 記録があれば、解析の機能と設定によらず使う(FR-017)。
+    const fileId = await identifying
+    const key = fileId === null ? null : loudnessKey(fileId, track)
+    const record = key && (await readLoudness(key))
+    if (record) return { loudness: describeLoudness(record.lufs), waitsForData: false }
+    if (optedOut) return uncorrected
     const analysis = client.analyze((progress) =>
       store.updateSession(id, { loudness: { kind: 'analyzing', progress } }),
     )
     const result = await Promise.race([analysis, optOut])
-    return result ? describeResult(result, file) : uncorrected
+    if (!result) return uncorrected
+    if (result.type === 'failed') return describeFailure(result, file)
+    // 保存に失敗しても、今回の補正には影響しない。
+    if (key) void writeLoudness(key, result.lufs)
+    return { loudness: describeLoudness(result.lufs), waitsForData: true }
   }
 
-  const position = loadPosition(context, file)
   const { loudness, notice, waitsForData } = await determineLoudness()
   client.terminate()
   if (signal.aborted) return

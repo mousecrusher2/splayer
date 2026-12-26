@@ -199,15 +199,15 @@
 
 ### Tests for User Story 4
 
-- [ ] T093 [P] [US4] 記録の検証の単体テストを `tests/unit/storage/loudness-cache.test.ts` に書く。キーの3要素のどれかが違う記録、欠けた記録、有限数でない値を使わないこと、`null` の記録を再利用することを確かめる
-- [ ] T094 [P] [US4] 記録を使う手順の単体テストを `tests/unit/session/prepare-cache.test.ts` に書く。`contracts/loudness-worker.md` の「手順」の表のうち記録がある行を対象にし、`AudioDecoder` の有無、オプトアウト、読み出しの失敗、保存の失敗を組み合わせる。記録があれば `analyze` を送らず動画データも待たないこと、`track` が `null` なら別の音声の記録があっても使わないことを確かめる
-- [ ] T095 [P] [US4] キャッシュの E2E テストを `tests/e2e/us4-cache.spec.ts` に書く。対象は US4-1〜US4-4、US2-7、保存と読み出しの失敗(解析が有効な場合とオプトアウト中)、FileId の4条件を1つずつ変えると解析結果も位置も使われず、照合範囲の外だけの違いでは両方が使われること(FR-018)、別の音声の結果と古い計算方法の結果を使わないこと、記録のキーの音声が実際に鳴る音声と一致すること、キャッシュを使ったときも出力が SC-001 の範囲に入ることとする
-- [ ] T096 [P] [US4] 解析機能がない場合のキャッシュの E2E テストを `tests/e2e/us4-cache.no-webcodecs.spec.ts` に書く。同じテストの中で解析機能が有効な Firefox を起動して記録を作り、`storageState({ indexedDB: true })` で引き継ぐ。再解析も通知もなく、最初から補正された音量で始まることを確かめる(SC-011 の、読み出せる場合。US4-1)。手順は `quickstart.md` の「Firefox でのキャッシュの確認」に従う
+- [X] T093 [P] [US4] 記録の検証の単体テストを `tests/unit/storage/loudness-cache.test.ts` に書く。キーの3要素のどれかが違う記録、欠けた記録、有限数でない値を使わないこと、`null` の記録を再利用することを確かめる
+- [X] T094 [P] [US4] 記録を使う手順の単体テストを `tests/unit/session/prepare-cache.test.ts` に書く。`contracts/loudness-worker.md` の「手順」の表のうち記録がある行を対象にし、`AudioDecoder` の有無、オプトアウト、読み出しの失敗、保存の失敗を組み合わせる。記録があれば `analyze` を送らず動画データも待たないこと、`track` が `null` なら別の音声の記録があっても使わないことを確かめる
+- [X] T095 [P] [US4] キャッシュの E2E テストを `tests/e2e/us4-cache.spec.ts` に書く。対象は US4-1〜US4-4、US2-7、保存と読み出しの失敗(解析が有効な場合とオプトアウト中)、FileId の4条件を1つずつ変えると解析結果も位置も使われず、照合範囲の外だけの違いでは両方が使われること(FR-018)、別の音声の結果と古い計算方法の結果を使わないこと、記録のキーの音声が実際に鳴る音声と一致すること、キャッシュを使ったときも出力が SC-001 の範囲に入ることとする
+- [X] T096 [P] [US4] 解析機能がない場合のキャッシュの E2E テストを `tests/e2e/us4-cache.no-webcodecs.spec.ts` に書く。同じテストの中で解析機能が有効な Firefox を起動して記録を作り、`storageState({ indexedDB: true })` で引き継ぐ。再解析も通知もなく、最初から補正された音量で始まることを確かめる(SC-011 の、読み出せる場合。US4-1)。手順は `quickstart.md` の「Firefox でのキャッシュの確認」に従う
 
 ### Implementation for User Story 4
 
-- [ ] T097 [P] [US4] 解析結果の保存と検証を `src/storage/loudness-cache.ts` に、計算方法の版番号を `src/loudness/algorithm.ts` に実装する。項目とキーの構成要素(`trackKey`、`algorithm`)は `data-model.md` の定義に従う: `LoudnessRecord.key`、`LoudnessRecord.lufs`。版番号の近くに、計算か係数を変えたら増やすことを書く(FR-016、FR-017)
-- [ ] T098 [US4] `src/session/prepare.ts` で、WebCodecs や解析の設定を調べる前に記録を照合し、最後まで終わった結果だけを保存する。オプトアウト中の読み出しの失敗は通知しない。テスト T093〜T096 がすべての project で通ることを確かめる(SC-002、SC-011)(依存: T093、T094、T095、T096、T097)
+- [X] T097 [P] [US4] 解析結果の保存と検証を `src/storage/loudness-cache.ts` に、計算方法の版番号を `src/loudness/algorithm.ts` に実装する。項目とキーの構成要素(`trackKey`、`algorithm`)は `data-model.md` の定義に従う: `LoudnessRecord.key`、`LoudnessRecord.lufs`。版番号の近くに、計算か係数を変えたら増やすことを書く(FR-016、FR-017)
+- [X] T098 [US4] `src/session/prepare.ts` で、WebCodecs や解析の設定を調べる前に記録を照合し、最後まで終わった結果だけを保存する。オプトアウト中の読み出しの失敗は通知しない。テスト T093〜T096 がすべての project で通ることを確かめる(SC-002、SC-011)(依存: T093、T094、T095、T096、T097)
 
 **Checkpoint**: 同じファイルを開き直すと、待たずに補正された音量で始まる
 
