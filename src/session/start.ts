@@ -1,10 +1,10 @@
-import { createFileId } from '@/input/file-id'
+import { resumeOutput } from '@/playback/gain'
 import { durationOf } from '@/playback/position'
-import { readPosition } from '@/storage/positions'
 import { applyOutput, type SessionContext, transition } from './context'
 
 /** `play()` を呼び、失敗を状態に反映する。成功したことは `play` イベントで反映する。 */
 export async function play(context: SessionContext): Promise<void> {
+  resumeOutput()
   try {
     await context.video.play()
   } catch (error) {
@@ -22,13 +22,4 @@ export async function startPlayback(context: SessionContext, position: number | 
   if (position !== null && position < durationOf(video)) video.currentTime = position
   applyOutput(context)
   await play(context)
-}
-
-/** 保存した位置を読んで、再生を始める。 */
-export async function prepare(context: SessionContext, file: File): Promise<void> {
-  const { store, id, signal } = context
-  const fileId = await createFileId(file)
-  store.updateSession(id, { fileId })
-  const position = fileId === null ? null : await readPosition(fileId)
-  if (!signal.aborted) await startPlayback(context, position)
 }

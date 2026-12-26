@@ -91,7 +91,8 @@ describe('解析と動画データの待ち合わせ', () => {
     expect(t.loudness()).toEqual({ kind: 'pending' })
     await t.inspected(withTrack)
     expect(t.store.get().session).toMatchObject({ track: withTrack.track, videoFps: 30 })
-    expect(t.loudness()).toEqual({ kind: 'analyzing', progress: 0 })
+    // 実際に解析が始まるまで、進み具合は示さない。
+    expect(t.loudness()).toEqual({ kind: 'pending' })
     t.progress(0.4)
     expect(t.loudness()).toEqual({ kind: 'analyzing', progress: 0.4 })
     expect(t.play).not.toHaveBeenCalled()

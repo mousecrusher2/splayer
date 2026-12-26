@@ -16,10 +16,30 @@ export type FileSummary = Readonly<{
   extension: string
 }>
 
+/** ブラウザが最初に再生する音声の番号。どれも再生しなければ `null`(research.md の R5)。 */
+function playedIndex(file: FileSummary, rule: SelectionRule, playable: PlayableCodecs): number | null {
+  if (typeof rule === 'object') return rule.nativeIndex
+  const { audio, videoEnabled, isMp4 } = file
+  const codecs = isMp4 ? playable.mp4 : playable.other
+  // 有効フラグに従うのは Chromium の MP4 だけで、すべて無効なら Chromium もフラグを無視する。
+  const obeysFlags = rule === 'chromium' && isMp4 && (videoEnabled || audio.some(({ enabled }) => enabled))
+  const index = audio.findIndex(
+    ({ codec, enabled }) => codec !== null && codecs.includes(codec) && (enabled || !obeysFlags),
+  )
+  return index < 0 ? null : index
+}
+
 export function selectTrack(
-  _file: FileSummary,
-  _rule: SelectionRule,
-  _playable: PlayableCodecs,
+  file: FileSummary,
+  rule: SelectionRule,
+  playable: PlayableCodecs,
 ): TrackSelection {
-  throw new Error('未実装')
+  const { audio, extension } = file
+  const first = audio.find(({ enabled }) => enabled) ?? audio[0]
+  if (!first) return { track: null, unplayable: null }
+  const index = playedIndex(file, rule, playable)
+  const played = index === null ? undefined : audio[index]
+  return index === null || !played
+    ? { track: null, unplayable: { codec: first.codec ?? extension } }
+    : { track: { index, codec: played.codec ?? extension }, unplayable: null }
 }

@@ -8,6 +8,7 @@ import { useControlsVisible, useFullscreen } from './hooks'
 import { labels } from './messages'
 import { RateMenu } from './RateMenu'
 import { SeekBar } from './SeekBar'
+import { SettingsPanel } from './SettingsPanel'
 import { TimeDisplay } from './TimeDisplay'
 import { VolumeControl } from './VolumeControl'
 
@@ -33,6 +34,7 @@ export function ControlBar() {
         <FilePicker compact />
         <CaptionsButton />
         <RateMenu />
+        <SettingsPanel />
         <FullscreenButton />
       </div>
     </section>

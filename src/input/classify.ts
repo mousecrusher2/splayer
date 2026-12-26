@@ -14,3 +14,6 @@ export function classify(fileName: string): FileKind {
   const name = fileName.toLowerCase()
   return rules.find(([suffixes]) => suffixes.some((suffix) => name.endsWith(suffix)))?.[1] ?? 'media'
 }
+
+/** 小文字にした拡張子。形式を特定できないときの表示に使う。 */
+export const extensionOf = (fileName: string): string => fileName.toLowerCase().split('.').at(-1) ?? ''

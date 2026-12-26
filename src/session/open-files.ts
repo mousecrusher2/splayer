@@ -6,7 +6,7 @@ import type { SessionContext } from './context'
 import { loadMedia, releaseMedia } from './load-media'
 import { connectMediaEvents } from './media-events'
 import { notify } from './notices'
-import { prepare } from './start'
+import { type PrepareOptions, prepare } from './prepare'
 import type { Store } from './store'
 import type { Session } from './types'
 
@@ -15,10 +15,12 @@ type Current = Readonly<{ context: SessionContext; lifetime: AbortController; sa
 /** ファイルを開く手順。セッションと候補の始まりと終わりは、ここだけで扱う。 */
 export class Opener {
   readonly #store: Store
+  readonly #options: PrepareOptions
   #current: Current | null = null
 
-  constructor(store: Store) {
+  constructor(store: Store, options: PrepareOptions) {
     this.#store = store
+    this.#options = options
   }
 
   readonly current = (): SessionContext | null => this.#current?.context ?? null
@@ -90,7 +92,7 @@ export class Opener {
     const savePosition = trackPosition(context)
     connectMediaEvents(context)
     this.#current = { context, lifetime, savePosition }
-    void prepare(context, file)
+    void prepare(context, file, this.#options)
   }
 
   #endCurrent(): void {

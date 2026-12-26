@@ -1,3 +1,4 @@
+import { correctionGain } from '@/playback/gain'
 import { applyVolume } from '@/playback/volume'
 import { nextPhase, type PhaseEvent } from './phase'
 import type { Store } from './store'
@@ -23,9 +24,11 @@ export function transition({ store, id, fail }: SessionContext, event: PhaseEven
   else if (phase !== session.phase) store.updateSession(id, { phase })
 }
 
-/** 速度、音量、ミュートを、今の設定に合わせる。 */
-export function applyOutput({ store, video, hold }: SessionContext): void {
+/** 速度、音量、ミュートを、今の設定と補正に合わせる。 */
+export function applyOutput({ store, id, video, hold }: SessionContext): void {
+  const session = store.session(id)
+  if (!session) return
   const { settings } = store.get()
   if (!hold) video.playbackRate = settings.rate
-  applyVolume(video, settings)
+  applyVolume(video, settings, correctionGain(session.loudness))
 }

@@ -1,5 +1,17 @@
+import {
+  ALL_FORMATS,
+  BlobSource,
+  EncodedPacketSink,
+  Input,
+  type InputAudioTrack,
+  type InputVideoTrack,
+  IsobmffInputFormat,
+} from 'mediabunny'
+import { extensionOf } from '@/input/classify'
 import type { AudioSource } from './analyze'
+import { snapFrameRate } from './frame-rate'
 import type { Failed, Inspected, InspectRequest } from './protocol'
+import { type AudioSummary, selectTrack } from './select-track'
 
 export type Inspection = Readonly<{
   response: Inspected | Failed
@@ -7,6 +19,58 @@ export type Inspection = Readonly<{
   source: AudioSource | null
 }>
 
-export async function inspect(_request: InspectRequest): Promise<Inspection> {
-  throw new Error('未実装')
+/** フレームレートを求めるときに調べるフレームの数(research.md の R10)。 */
+const sampledFrames = 100
+
+const isEnabled = async (track: InputAudioTrack | InputVideoTrack) => (await track.getDisposition()).default
+
+async function measureFrameRate(track: InputVideoTrack | undefined): Promise<number | null> {
+  try {
+    const rate = (await track?.computePacketStats(sampledFrames))?.averagePacketRate ?? 0
+    return rate > 0 && Number.isFinite(rate) ? snapFrameRate(rate) : null
+  } catch {
+    // 映像を調べられなくても、音声の解析は続けられる。
+    return null
+  }
+}
+
+const audioSource = (track: InputAudioTrack, codec: string): AudioSource => ({
+  codec,
+  decoderConfig: () => track.getDecoderConfig(),
+  duration: async () => (await track.getDurationFromMetadata()) ?? (await track.computeDuration()),
+  packets: () => new EncodedPacketSink(track).packets(),
+})
+
+async function inspectFile({ file, rule, playable }: InspectRequest): Promise<Inspection> {
+  const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) })
+  const isMp4 = (await input.getFormat()) instanceof IsobmffInputFormat
+  const audioTracks = await input.getAudioTracks()
+  const videoTracks = await input.getVideoTracks()
+  const audio: AudioSummary[] = []
+  for (const track of audioTracks) {
+    audio.push({ codec: await track.getCodec(), enabled: await isEnabled(track) })
+  }
+  const videoFlags = await Promise.all(videoTracks.map(isEnabled))
+  const selection = selectTrack(
+    { audio, videoEnabled: videoFlags.includes(true), isMp4, extension: extensionOf(file.name) },
+    rule,
+    playable,
+  )
+  const videoFps = await measureFrameRate(videoTracks[Math.max(videoFlags.indexOf(true), 0)])
+  const { track } = selection
+  const selected = track && audioTracks[track.index]
+  return {
+    response: { type: 'inspected', videoFps, ...selection },
+    source: selected ? audioSource(selected, track.codec) : null,
+  }
+}
+
+/** ファイルの構造を調べる。WebCodecs がなくても動く。 */
+export async function inspect(request: InspectRequest): Promise<Inspection> {
+  try {
+    return await inspectFile(request)
+  } catch {
+    const reason = typeof AudioDecoder === 'undefined' ? 'no-webcodecs' : 'unsupported'
+    return { response: { type: 'failed', reason }, source: null }
+  }
 }
