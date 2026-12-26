@@ -232,10 +232,11 @@ const recipes = {
   ],
   'frames-60.webm': [...numbered({ seconds: 20, rate: 60 }), ...tone({ seconds: 20 }), ...vp9, ...opus],
   'frames-offset.mp4': [
-    ...['-itsoffset', '0.012'],
     ...numbered({ seconds: 20, rate: '30000/1001' }),
     ...tone({ seconds: 20 }),
     ...h264,
+    // 入力の側でずらすと、ffmpeg が開始を 0 に揃える。
+    ...['-vf', 'settb=1/30000,setpts=PTS+360'],
     // エンコーダーの時間の単位が粗いと、12 ms のずれが丸められて消える。
     ...['-fps_mode', 'passthrough', '-enc_time_base', '1/30000', '-video_track_timescale', '30000'],
     ...aac,
