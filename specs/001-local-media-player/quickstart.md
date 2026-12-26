@@ -61,9 +61,9 @@ pnpm test:e2e      # 通常の3ブラウザと解析機能を無効にした Fir
 
 | project | ブラウザ | 結果 |
 |---------|----------|------|
-| `chrome` | 通常版 Chrome 159.0.8154.113 | 230 件合格 |
-| `edge` | 通常版 Edge 159.0.4402.78 | 229 件合格、1件スキップ |
-| `firefox` | Playwright 版 Firefox 162.0.1 | 227 件合格、3件スキップ |
+| `chrome` | 通常版 Chrome 159.0.8154.113 | 232 件合格 |
+| `edge` | 通常版 Edge 159.0.4402.78 | 231 件合格、1件スキップ |
+| `firefox` | Playwright 版 Firefox 162.0.1 | 229 件合格、3件スキップ |
 | `firefox-no-webcodecs` | 同上(WebCodecs を無効にしたもの) | 5 件合格 |
 
 - スキップは2種類ある。オプトアウト中に音声が再生されない場合の確認は、素材の音声を Edge と Firefox が再生してしまう
