@@ -1,5 +1,14 @@
-/** `loadeddata` が再生前に発生しない環境(iOS)で、`loadedmetadata` の後に受け入れるまでの時間。 */
+/** `loadeddata` が再生前に発生しない環境で、`loadedmetadata` の後に受け入れるまでの時間。 */
 const metadataOnlyMilliseconds = 3000
+
+/**
+ * 再生前に `loadeddata` が発生しないことのある環境(iPhone と iPad)か。機能の有無では見分けられない。iPad の
+ * Safari は、既定では Mac と名乗る。
+ */
+function mayStopAtMetadata(): boolean {
+  const { platform, maxTouchPoints } = navigator
+  return /^(iPhone|iPad|iPod)/.test(platform) || (platform === 'MacIntel' && maxTouchPoints > 1)
+}
 
 export type MediaLoad = Readonly<{
   video: HTMLVideoElement
@@ -20,6 +29,8 @@ export function loadMedia(file: File): MediaLoad {
     }
     video.addEventListener('loadeddata', () => settle(true), { once: true })
     video.addEventListener('error', () => settle(false), { once: true })
+    // ほかの環境では、読み込みに時間がかかっているだけで、この後に `error` が届くこともある。
+    if (!mayStopAtMetadata()) return
     video.addEventListener(
       'loadedmetadata',
       () => {
