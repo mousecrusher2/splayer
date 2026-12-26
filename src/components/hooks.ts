@@ -35,6 +35,14 @@ export function useDuration(video: HTMLVideoElement | null): number {
   )
 }
 
+/** 映像があるか。音声だけのファイルでは `false` になる。 */
+export function useHasPicture(video: HTMLVideoElement): boolean {
+  return useSyncExternalStore(
+    (listener) => subscribeMedia(video, listener),
+    () => video.videoWidth > 0,
+  )
+}
+
 /** 再生位置が変わるたびに呼ぶ。画面の更新は React を通さず、受け取る側で直接行う(research.md の R13)。 */
 export function followPosition(video: HTMLVideoElement, onChange: (seconds: number) => void): () => void {
   let shown = Number.NaN

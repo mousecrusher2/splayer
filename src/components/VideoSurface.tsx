@@ -5,6 +5,7 @@ import { commands } from '@/session/player'
 import { store } from '@/session/store'
 import { AnalysisProgress } from './AnalysisProgress'
 import { CaptionsOverlay } from './CaptionsOverlay'
+import { Thumbnail } from './Thumbnail'
 
 /** 映像の表示領域。操作部は上に重ねるだけなので、映像の位置と大きさは変わらない。 */
 export function VideoSurface({ video }: { video: HTMLVideoElement }) {
@@ -31,6 +32,7 @@ export function VideoSurface({ video }: { video: HTMLVideoElement }) {
       className="absolute inset-0 touch-none select-none [-webkit-touch-callout:none]"
     >
       <div ref={container} className="absolute inset-0 [&>video]:size-full [&>video]:object-contain" />
+      <Thumbnail video={video} />
       <CaptionsOverlay />
       <AnalysisProgress />
     </div>

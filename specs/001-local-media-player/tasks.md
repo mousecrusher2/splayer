@@ -282,12 +282,12 @@
 
 ### Tests for User Story 7
 
-- [ ] T128 [P] [US7] サムネイルの E2E テストを `tests/e2e/us7-thumbnail.spec.ts` に書き、見本の画像(`jpg`、`webp`、`png`、大きさの異なるもの)を `tests/fixtures/ytdlp/thumbnails/` に置く。対象は US7-1、US7-2、解像度の高いほうを使うこと、壊れた画像の通知とする
+- [X] T128 [P] [US7] サムネイルの E2E テストを `tests/e2e/us7-thumbnail.spec.ts` に書き、見本の画像(`jpg`、`webp`、`png`、大きさの異なるもの)を `tests/fixtures/ytdlp/thumbnails/` に置く。対象は US7-1、US7-2、解像度の高いほうを使うこと、壊れた画像の通知とする
 
 ### Implementation for User Story 7
 
-- [ ] T129 [P] [US7] サムネイルの読み取りを `src/metadata/thumbnail.ts` に実装し、`src/metadata/readers.ts` に加える。規則は `contracts/input-files.md` の「6. サムネイル」と `data-model.md` の `VideoData.thumbnail` に従う(FR-023)
-- [ ] T130 [US7] サムネイルの表示を `src/components/Thumbnail.tsx` に実装し、解析を待つ間と音声ファイルの再生中に `src/components/VideoSurface.tsx` に表示する(FR-024)。テスト T128 が3ブラウザで通ることを確かめる(依存: T128、T129)
+- [X] T129 [P] [US7] サムネイルの読み取りを `src/metadata/thumbnail.ts` に実装し、`src/metadata/readers.ts` に加える。規則は `contracts/input-files.md` の「6. サムネイル」と `data-model.md` の `VideoData.thumbnail` に従う(FR-023)
+- [X] T130 [US7] サムネイルの表示を `src/components/Thumbnail.tsx` に実装し、解析を待つ間と音声ファイルの再生中に `src/components/VideoSurface.tsx` に表示する(FR-024)。テスト T128 が3ブラウザで通ることを確かめる(依存: T128、T129)
 
 **Checkpoint**: すべてのユーザーストーリーが動く
 
