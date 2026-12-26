@@ -16,6 +16,8 @@ export function watchPointer(
 ): void {
   const press = new LongPress(commands)
   let touching = false
+  /** 最後に押した操作が、クリックやタップか。長押しと、取り消された操作は含まない。 */
+  let clicked = false
   let waitingClick: ReturnType<typeof setTimeout> | undefined
   /** 直前のタップ。待っている間に始めたものは、ダブルタップに数えない(FR-044)。 */
   let lastTap: { time: number; side: 1 | -1; session: number } | null = null
@@ -75,7 +77,8 @@ export function watchPointer(
     (event) => {
       if (!event.isPrimary || event.button !== 0) return
       const kind = press.release()
-      if (kind === null || kind === 'long') return
+      clicked = kind !== null && kind !== 'long'
+      if (!clicked) return
       if (touching) tap(event.clientX, kind === 'short' ? commands.operable() : null)
       else if (kind === 'short') click()
     },
@@ -91,7 +94,8 @@ export function watchPointer(
   surface.addEventListener(
     'dblclick',
     () => {
-      if (touching) return
+      // 2回目を長押しにしても、ブラウザは `dblclick` を送る(FR-022)。
+      if (touching || !clicked) return
       cancelClick()
       commands.toggleFullscreen()
     },
