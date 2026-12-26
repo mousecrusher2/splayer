@@ -301,7 +301,7 @@
 - [X] T132 [P] 配信物のライセンス表記を確かめる。Vite が出力する一覧に Mediabunny(MPL-2.0)、React、Base UI などが含まれることを見て、一覧に載らない Rust のクレートの分を `public/licenses-wasm.txt` に書く
 - [X] T133 `pnpm build` の React Compiler の診断を見て、`src/components/`(`ui/` を除く)に最適化の見送りがあれば直す
 - [X] T134 `pnpm check`、`pnpm test`、`pnpm test:e2e` を全 project で実行し、`specs/001-local-media-player/quickstart.md` の「自動テスト」の表の全行が確かめられていることを照らし合わせる。足りない行があればテストを加える(SC-007、SC-009、FR-033)(依存: T131、T133)
-- [ ] T135 [P] EBU Tech 3341 のケース 7 と 8 を、配布されている音声で手動で確かめる。音声はリポジトリに入れず、結果を `specs/001-local-media-player/contracts/loudness-worker.md` の「検証の基準」に書く
+- [X] T135 [P] EBU Tech 3341 のケース 7 と 8 を、配布されている音声で手動で確かめる。音声はリポジトリに入れず、結果を `specs/001-local-media-player/contracts/loudness-worker.md` の「検証の基準」に書く
 - [X] T136 yt-dlp で取得した実際のデータを使い、`specs/001-local-media-player/quickstart.md` の「実際のデータ」の5項目を Chrome、Edge、通常版の Firefox で確かめる(依存: T134)
 - [X] T137 利用者に、30分の Opus のファイルの4通りの待ち時間を評価してもらい、`specs/001-local-media-player/quickstart.md` の「待ち時間」の表を埋める(SC-002、SC-010)(依存: T134)
 - [X] T138 利用者に、`specs/001-local-media-player/quickstart.md` の「自動化できない操作」(メディアキー、タッチ、全画面での実際の `Esc`、開いた直後のドロップ)を試してもらう(SC-003、SC-004、US3-13)。使えない操作は `specs/001-local-media-player/contracts/ui-operations.md` の「6. ブラウザの制約による例外」に理由を書く(依存: T134)

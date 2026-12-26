@@ -122,8 +122,9 @@ yt-dlp -f sb0 $videoUrl
 ### EBU Tech 3341 のケース 7 と 8
 
 [EBU の Loudness test set](https://tech.ebu.ch/publications/ebu_loudness_test_set) をブラウザで取得して、リポジトリの外に
-展開する(自動の取得は拒否される)。ケース 7 だけなら、[FFmpeg のテスト素材](https://fate-suite.ffmpeg.org/filter/)に
-同じ音声の FLAC があり、`ffmpeg -c:a pcm_s24le` で WAV に直して使える。`seq-3341-7…wav` と `seq-3341-…8…wav` のあるフォルダーを指定して実行する。
+展開する(自動の取得は拒否される)。同じ v05 の zip は
+[インターネットアーカイブ](https://web.archive.org/web/20170331172519id_/https://tech.ebu.ch/docs/testmaterial/ebu-loudness-test-setv05.zip)
+にもある。音声は再配布できないため、リポジトリに入れない。`seq-3341-7…wav` と `seq-3341-…8…wav` のあるフォルダーを指定して実行する。
 
 ```powershell
 $env:EBU_LOUDNESS_DIR = "C:\path\to\ebu-loudness-test-set"
