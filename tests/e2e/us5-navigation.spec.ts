@@ -422,6 +422,9 @@ test.describe('再生開始を待つ間', () => {
       ytdlp('sample.mhtml'),
       subtitle('動画.en.vtt'),
     ])
+    // 動画を開く前に指しても、何も出ない。
+    await showControls(page)
+    await expect(heatmap(page)).toBeVisible()
     await pointToTime(page, 5)
     await expect(preview(page)).toContainText('0:05')
     await expect(preview(page)).toContainText('準備')
