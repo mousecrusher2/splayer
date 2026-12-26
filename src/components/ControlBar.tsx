@@ -1,7 +1,9 @@
-import { CaptionsIcon, CaptionsOffIcon, MaximizeIcon, MinimizeIcon, PauseIcon, PlayIcon } from 'lucide-react'
+import { MaximizeIcon, MinimizeIcon, PauseIcon, PlayIcon } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { commands } from '@/session/player'
 import { usePlayer } from '@/session/store'
+import { CaptionsMenu } from './CaptionsMenu'
 import { ChapterMenu } from './ChapterMenu'
 import { ControlButton } from './ControlButton'
 import { FilePicker } from './FilePicker'
@@ -16,9 +18,22 @@ import { VolumeControl } from './VolumeControl'
 /** 映像の下端に重ねる操作部。ファイルを開いていない画面でも、同じものを同じ規則で表示する。 */
 export function ControlBar() {
   const visible = useControlsVisible()
+  const bar = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!bar.current) return
+    // 幅によって段数が変わるため、字幕を上に動かす量は、実際の高さから決める。
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.borderBoxSize[0]?.blockSize ?? 0
+      document.documentElement.style.setProperty('--controls-height', `${height}px`)
+    })
+    observer.observe(bar.current)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <section
+      ref={bar}
       data-testid="controls"
       aria-label={labels.controls}
       className={cn(
@@ -37,7 +52,7 @@ export function ControlBar() {
         </div>
         <div className="ml-auto flex items-center gap-1">
           <FilePicker compact />
-          <CaptionsButton />
+          <CaptionsMenu />
           <RateMenu />
           <ChapterMenu />
           <SettingsPanel />
@@ -68,15 +83,6 @@ function PlayButton() {
       onClick={() => commands.togglePlay()}
     >
       {playing ? <PauseIcon /> : <PlayIcon />}
-    </ControlButton>
-  )
-}
-
-function CaptionsButton() {
-  const on = usePlayer((state) => state.settings.captionsOn)
-  return (
-    <ControlButton label={labels.captions} aria-pressed={on} onClick={() => commands.toggleCaptions()}>
-      {on ? <CaptionsIcon /> : <CaptionsOffIcon />}
     </ControlButton>
   )
 }

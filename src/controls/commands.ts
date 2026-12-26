@@ -143,6 +143,21 @@ export function createCommands(store: Store, current: () => SessionContext | nul
       store.updateSettings({ captionsOn: !store.get().settings.captionsOn })
     },
 
+    /** 字幕を選んで表示する。`null` は「オフ」を表し、選んだ字幕と希望言語は変えない。 */
+    selectCaptions(fileName: string | null) {
+      if (fileName === null) {
+        store.updateSettings({ captionsOn: false })
+        return
+      }
+      const context = current()
+      const track =
+        context && store.session(context.id)?.data.subtitles.find((item) => item.fileName === fileName)
+      if (!track) return
+      store.updateSession(context.id, { selectedSubtitle: fileName })
+      // 言語が分からない字幕を選んでも、希望言語は変えない(FR-035)。
+      store.updateSettings({ captionsOn: true, ...(track.lang !== null && { captionLang: track.lang }) })
+    },
+
     toggleFullscreen() {
       if (isFullscreen()) {
         exitFullscreen()

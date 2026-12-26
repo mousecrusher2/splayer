@@ -5,22 +5,24 @@ export type StoredLoudness = { key: [fileId: string, trackKey: string, algorithm
 
 /** 保存されたラウドネスの記録をすべて読む。 */
 export const readRecords = (page: Page): Promise<StoredLoudness[]> =>
-  page.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const request = indexedDB.open('splayer')
-        request.onerror = () => reject(request.error)
-        request.onsuccess = () => {
-          const database = request.result
-          const all = database.transaction('loudness').objectStore('loudness').getAll()
-          all.onsuccess = () => {
-            database.close()
-            resolve(all.result)
-          }
-          all.onerror = () => reject(all.error)
+  page.evaluate(async () => {
+    // アプリより先に開くと、中身のないデータベースを作ってしまう。
+    const databases = await indexedDB.databases()
+    if (!databases.some(({ name }) => name === 'splayer')) return []
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('splayer')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const database = request.result
+        const all = database.transaction('loudness').objectStore('loudness').getAll()
+        all.onsuccess = () => {
+          database.close()
+          resolve(all.result)
         }
-      }),
-  )
+        all.onerror = () => reject(all.error)
+      }
+    })
+  })
 
 /** 記録をすべて `records` に置き換える。 */
 export const replaceRecords = (page: Page, records: StoredLoudness[]): Promise<void> =>

@@ -6,6 +6,9 @@ import { prepare } from '@/session/prepare'
 import type { Settings } from '@/storage/settings'
 import { addCandidate, createStore, settle } from './fakes'
 
+// 実際の計算は別のスレッドで行われ、終わる時機がテストから決められない。
+vi.mock('@/input/file-id', () => ({ createFileId: async ({ name }: File) => name }))
+
 const withTrack: Inspected = {
   type: 'inspected',
   track: { index: 0, codec: 'opus' },

@@ -25,6 +25,9 @@ export function parseLanguageTag(text: string): string | null {
   return tag.join('-')
 }
 
+/** 主言語の日本語名。 */
+export const languageName = (lang: string): string | undefined => languageNames.of(primaryLanguage(lang))
+
 export function primaryLanguage(lang: string): string {
   return lang.split('-', 1)[0] ?? lang
 }

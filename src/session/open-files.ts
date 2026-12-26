@@ -1,6 +1,7 @@
 import { validateSelection } from '@/input/validate-selection'
 import { type DataFile, loadData } from '@/metadata/load-data'
 import { emptyVideoData } from '@/metadata/video-data'
+import { connectCaptions } from '@/playback/captions'
 import { trackFrames } from '@/playback/frame-step'
 import { trackPosition } from '@/playback/position-tracker'
 import type { SessionContext } from './context'
@@ -94,6 +95,7 @@ export class Opener {
     const savePosition = trackPosition(context)
     connectMediaEvents(context)
     trackFrames(context)
+    connectCaptions(context)
     this.#current = { context, lifetime, savePosition }
     void prepare(context, file, this.#options)
   }

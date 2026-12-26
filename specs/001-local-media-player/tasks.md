@@ -252,9 +252,9 @@
 - [X] T111 [P] [US6] 字幕の見本を `tests/fixtures/ytdlp/subtitles/` に手で書く。同じ内容を7形式で用意し、二重の実体参照、追記、改行だけの追記、色と位置の指定、重なる表示時刻を含める。言語の判定のため、`-orig` と、`contracts/input-files.md` の「言語」の表にある名前のものも作る。同名の字幕の確認のため、同じ時刻で文だけが違う版と、読み取れない版も用意する
 - [X] T112 [US6] 字幕の読み取りの単体テストを `tests/unit/metadata/subtitles/parse.test.ts` に書く(`jsdom` 環境)。`contracts/input-files.md` の「4. 字幕」の「検証の基準」、「読み取れない条件」の全形式、キューが0件のファイルを読み取れたものとして扱うこと、言語の決め方(表の全行と、`vtt` の `Language:` と `ttml` の `xml:lang` による補完)を対象にする(依存: T111)
 - [X] T113 [P] [US6] 表示する字幕の決定の単体テストを `tests/unit/metadata/subtitles/select.test.ts` に書く。`data-model.md` の「表示する字幕の決め方」の4段階、一時表示で希望言語が変わらないこと、同名の置き換えで選択と一時表示の対象が変わらないことを確かめる
-- [ ] T114 [US6] 字幕の E2E テストを `tests/e2e/us6-captions.spec.ts` に書く。対象は US6-1〜US6-6、字幕のメニューを開いている間は操作部が消えないこと(FR-009)、全画面のままの字幕の変更(FR-040)、全画面で字幕のメニューを開いたときの `Esc`(US3-13)、閉じて開き直した後も選んだ言語が引き継がれること(US1-9)、時刻のずれが一時表示も含めて 0.5 秒以内であること(SC-008)、一覧の「オフ」、同じ言語の字幕の見分け、「言語不明」を選んでも希望言語が変わらないこととする(依存: T111)
-- [ ] T115 [US6] 同名の字幕の E2E テストを `tests/e2e/us6-same-name.spec.ts` に書く。対象は US6-7、US6-8、修正版が読み取れない場合に通知が出て元の字幕と選択が残ること(FR-027)、字幕がオフのときに追加してもオフのままになること、一時停止中でも読み込めた時点で現在位置の文に変わることとする。読み込みの順は T019 の仕組みで入れ替える(依存: T111)
-- [ ] T116 [US6] ほかのストーリーと組み合わせた E2E テストを `tests/e2e/us6-combined.spec.ts` に書く。対象は US1-13、US2-10、読み取れない字幕を解析中に加えた場合、US2-13 のうち解析が終わって字幕の読み込みだけを待っている間とする。`quickstart.md` の「待機中の競合」のとおり、解析と読み込みのどちらが先でも1回だけ再生が始まること、読み込み待ちの間のオプトアウトで補正されて直ちに始まること、切り替えた後に古い字幕の読み込みが終わっても新しい動画が変わらないことも確かめる(FR-014、FR-038、FR-044)(依存: T111)
+- [X] T114 [US6] 字幕の E2E テストを `tests/e2e/us6-captions.spec.ts` に書く。対象は US6-1〜US6-6、字幕のメニューを開いている間は操作部が消えないこと(FR-009)、全画面のままの字幕の変更(FR-040)、全画面で字幕のメニューを開いたときの `Esc`(US3-13)、閉じて開き直した後も選んだ言語が引き継がれること(US1-9)、時刻のずれが一時表示も含めて 0.5 秒以内であること(SC-008)、一覧の「オフ」、同じ言語の字幕の見分け、「言語不明」を選んでも希望言語が変わらないこととする(依存: T111)
+- [X] T115 [US6] 同名の字幕の E2E テストを `tests/e2e/us6-same-name.spec.ts` に書く。対象は US6-7、US6-8、修正版が読み取れない場合に通知が出て元の字幕と選択が残ること(FR-027)、字幕がオフのときに追加してもオフのままになること、一時停止中でも読み込めた時点で現在位置の文に変わることとする。読み込みの順は T019 の仕組みで入れ替える(依存: T111)
+- [X] T116 [US6] ほかのストーリーと組み合わせた E2E テストを `tests/e2e/us6-combined.spec.ts` に書く。対象は US1-13、US2-10、読み取れない字幕を解析中に加えた場合、US2-13 のうち解析が終わって字幕の読み込みだけを待っている間とする。`quickstart.md` の「待機中の競合」のとおり、解析と読み込みのどちらが先でも1回だけ再生が始まること、読み込み待ちの間のオプトアウトで補正されて直ちに始まること、切り替えた後に古い字幕の読み込みが終わっても新しい動画が変わらないことも確かめる(FR-014、FR-038、FR-044)(依存: T111)
 
 ### Implementation for User Story 6
 
@@ -262,13 +262,13 @@
 - [X] T118 [P] [US6] `ttml` の読み取りを `src/metadata/subtitles/ttml.ts` に実装する
 - [X] T119 [P] [US6] `srv1` `srv2` `srv3` `json3` の読み取りを `src/metadata/subtitles/timedtext.ts` に実装する。追記の扱いは1か所にまとめる
 - [X] T120 [P] [US6] ファイル名とファイルの中身から言語を求める処理を `src/metadata/subtitles/language.ts` に実装する。規則は `contracts/input-files.md` の「言語」に従う
-- [ ] T121 [US6] 形式ごとの読み取りを `src/metadata/subtitles/index.ts` でまとめ、`src/metadata/readers.ts` に加える。返す項目は `data-model.md` の定義に従う: `SubtitleTrack.fileName`、`SubtitleTrack.lang`、`SubtitleTrack.cues`(`inputOrder` は T018 で添え、`order` は T016 の統合で割り当てて維持する)(FR-023)(依存: T117、T118、T119、T120)
+- [X] T121 [US6] 形式ごとの読み取りを `src/metadata/subtitles/index.ts` でまとめ、`src/metadata/readers.ts` に加える。返す項目は `data-model.md` の定義に従う: `SubtitleTrack.fileName`、`SubtitleTrack.lang`、`SubtitleTrack.cues`(`inputOrder` は T018 で添え、`order` は T016 の統合で割り当てて維持する)(FR-023)(依存: T117、T118、T119、T120)
 - [X] T122 [P] [US6] 表示する字幕の決定を `src/metadata/subtitles/select.ts` に実装する。第1段階は `data-model.md` の `Session.selectedSubtitle` を使う。希望言語は `data-model.md` の `Settings.captionLang` に従い、利用者が選んだときだけ変える(FR-035)
-- [ ] T123 [US6] 字幕の時刻の管理を `src/playback/captions.ts` に実装する。R9 のとおり `TextTrack` に登録し、iPhone の全画面でだけブラウザに描かせる。表示中の字幕が同名の版に置き換わったら、古いキューを取り除き、次の `cuechange` を待たずに現在位置の文に更新する(FR-024)(依存: T122)
-- [ ] T124 [US6] `src/controls/commands.ts` に `selectCaptions` を加え、`toggleCaptions` を実際の表示につなげる。`selectCaptions` は、選んだ字幕を `data-model.md` の `Session.selectedSubtitle` に記録する。設定の変え方は `contracts/ui-operations.md` の「字幕の一覧」に従う(依存: T123)
-- [ ] T125 [US6] 字幕の表示を `src/components/CaptionsOverlay.tsx` に実装し、`src/components/VideoSurface.tsx` に重ねる。操作部が出ている間は、その高さのぶん上に動かす(FR-029)(依存: T123)
-- [ ] T126 [US6] 字幕の一覧を `src/components/CaptionsMenu.tsx` に実装し、`src/components/ControlBar.tsx` に組み込む。並びと表示名は `contracts/ui-operations.md` の「字幕の一覧」に従い、言語が分からない字幕は「言語不明」と示す。開いている間は操作部を消さず(FR-009)、閉じたときに開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T124)
-- [ ] T127 [US6] `tests/unit/metadata/subtitles/` の単体テストと、`tests/e2e/us6-captions.spec.ts`、`tests/e2e/us6-same-name.spec.ts`、`tests/e2e/us6-combined.spec.ts` が3ブラウザで通ることを確かめる(依存: T112、T113、T114、T115、T116、T121、T125、T126)
+- [X] T123 [US6] 字幕の時刻の管理を `src/playback/captions.ts` に実装する。R9 のとおり `TextTrack` に登録し、iPhone の全画面でだけブラウザに描かせる。表示中の字幕が同名の版に置き換わったら、古いキューを取り除き、次の `cuechange` を待たずに現在位置の文に更新する(FR-024)(依存: T122)
+- [X] T124 [US6] `src/controls/commands.ts` に `selectCaptions` を加え、`toggleCaptions` を実際の表示につなげる。`selectCaptions` は、選んだ字幕を `data-model.md` の `Session.selectedSubtitle` に記録する。設定の変え方は `contracts/ui-operations.md` の「字幕の一覧」に従う(依存: T123)
+- [X] T125 [US6] 字幕の表示を `src/components/CaptionsOverlay.tsx` に実装し、`src/components/VideoSurface.tsx` に重ねる。操作部が出ている間は、その高さのぶん上に動かす(FR-029)(依存: T123)
+- [X] T126 [US6] 字幕の一覧を `src/components/CaptionsMenu.tsx` に実装し、`src/components/ControlBar.tsx` に組み込む。並びと表示名は `contracts/ui-operations.md` の「字幕の一覧」に従い、言語が分からない字幕は「言語不明」と示す。開いている間は操作部を消さず(FR-009)、閉じたときに開いたボタンへフォーカスを戻さない(`contracts/ui-operations.md` の「2. キー操作」)(依存: T124)
+- [X] T127 [US6] `tests/unit/metadata/subtitles/` の単体テストと、`tests/e2e/us6-captions.spec.ts`、`tests/e2e/us6-same-name.spec.ts`、`tests/e2e/us6-combined.spec.ts` が3ブラウザで通ることを確かめる(依存: T112、T113、T114、T115、T116、T121、T125、T126)
 
 **Checkpoint**: 7形式の字幕を表示でき、言語の選択が次の動画に引き継がれる
 

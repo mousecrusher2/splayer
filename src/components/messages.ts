@@ -88,4 +88,6 @@ export const keyDescriptions = {
 } as const
 
 export const formatRate = (rate: number) => `${rate}倍`
+/** 同じ言語の字幕を、ファイル名で見分ける。 */
+export const formatSameName = (name: string, fileName: string) => `${name}(${fileName})`
 export const formatSeconds = (seconds: number) => `${seconds}秒`
