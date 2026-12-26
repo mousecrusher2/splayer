@@ -35,9 +35,11 @@ export function watchPointer(
     if (waitingClick !== undefined) {
       cancelClick()
     } else if (mustWait()) {
+      const session = commands.operable()
       waitingClick = setTimeout(() => {
         waitingClick = undefined
-        commands.togglePlay()
+        // 待つ間に別の動画に切り替わったら、その動画への操作にはしない。
+        if (commands.operable() === session) commands.togglePlay()
       }, doubleMilliseconds)
     } else {
       commands.togglePlay()
