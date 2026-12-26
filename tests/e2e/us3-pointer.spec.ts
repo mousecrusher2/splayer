@@ -79,6 +79,53 @@ test.describe('マウス', () => {
     await expectPlaying(page)
   })
 
+  test('FR-022: クリックに続けて押したままにしても、離したときに全画面を切り替えない', async ({ page }) => {
+    const clickAndHold = async () => {
+      await page.mouse.click(surface.x, surface.y)
+      await page.mouse.down({ clickCount: 2 })
+      await expect.poll(() => rate(page)).toBe(2)
+      await page.mouse.up({ clickCount: 2 })
+      await expect.poll(() => rate(page)).toBe(1)
+      await page.waitForTimeout(700)
+    }
+    await clickAndHold()
+    expect(await isFullscreen(page)).toBe(false)
+    // 1回目のクリックで一時停止した状態に戻る。
+    await expectPaused(page)
+
+    await page.mouse.dblclick(surface.x, surface.y)
+    await expect.poll(() => isFullscreen(page)).toBe(true)
+    await page.waitForTimeout(700)
+    await clickAndHold()
+    expect(await isFullscreen(page)).toBe(true)
+  })
+
+  test('US3-3: 右ボタンも押していても、左ボタンを離した時点で2倍速が終わる', async ({ page }) => {
+    await page.mouse.move(surface.x, surface.y)
+    await page.mouse.down()
+    await expect.poll(() => rate(page)).toBe(2)
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.up()
+    await expect.poll(() => rate(page)).toBe(1)
+    await page.mouse.up({ button: 'right' })
+    await page.waitForTimeout(700)
+    expect(await rate(page)).toBe(1)
+    await expectPlaying(page)
+  })
+
+  test('FR-021: 右ボタンも押していても、左ボタンを短く押しただけなら、後から2倍速にならない', async ({
+    page,
+  }) => {
+    await page.mouse.move(surface.x, surface.y)
+    await page.mouse.down()
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.up()
+    await page.mouse.up({ button: 'right' })
+    await page.waitForTimeout(700)
+    expect(await rate(page)).toBe(1)
+    await expectPaused(page)
+  })
+
   test('一時停止中に押したままにすると、離したときに一時停止に戻る', async ({ page }) => {
     await page.keyboard.press('k')
     await expectPaused(page)
