@@ -33,7 +33,7 @@ export type Press = 'short' | 'long' | 'ignored'
  */
 export class LongPress {
   readonly #commands: Pick<Commands, 'operable' | 'beginHold' | 'endHold'>
-  #press: { target: object | null; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null
+  #press: { target: number | null; long: boolean; timer: ReturnType<typeof setTimeout> } | null = null
 
   constructor(commands: Pick<Commands, 'operable' | 'beginHold' | 'endHold'>) {
     this.#commands = commands
@@ -71,7 +71,7 @@ export class LongPress {
     if (press.long) this.#commands.endHold()
   }
 
-  #accepts(target: object | null): boolean {
+  #accepts(target: number | null): boolean {
     return target !== null && target === this.#commands.operable()
   }
 }

@@ -54,8 +54,11 @@ export function createCommands(store: Store, current: () => SessionContext | nul
   }
 
   return {
-    /** 再生とシークの操作を受け付けるセッションを表す値。受け付けなければ `null`。 */
-    operable: (): object | null => ready(),
+    /**
+     * 再生とシークの操作を受け付けるセッションの `id`。受け付けなければ `null`。操作の途中で持ち続けても、終わった
+     * セッションの動画やファイルを残さないよう、識別子だけを渡す。
+     */
+    operable: (): number | null => ready()?.id ?? null,
 
     togglePlay() {
       const context = ready()

@@ -29,8 +29,8 @@ export function SeekBar() {
   const disabled = empty || preparing
   const [pointed, setPointed] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
-  /** ドラッグを始めたときに、シークを受け付けていたセッション。 */
-  const dragTarget = useRef<object | null>(null)
+  /** ドラッグを始めたときに、シークを受け付けていたセッションの `id`。 */
+  const dragTarget = useRef<number | null>(null)
   const bar = useRef<HTMLDivElement>(null)
   const played = useRef<HTMLDivElement>(null)
   const thumb = useRef<HTMLDivElement>(null)
