@@ -21,11 +21,12 @@ export function ControlMenu({
   children: (close: () => void) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
-  const shown = open && !disabled
-  useKeepControls(label, shown)
+  // 閉じておかないと、また使えるようになったときに、操作していないのに開く。
+  if (open && disabled) setOpen(false)
+  useKeepControls(label, open)
 
   return (
-    <Popover open={shown} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<ControlButton label={label} disabled={disabled} />}>{icon}</PopoverTrigger>
       <PopoverContent
         aria-label={label}

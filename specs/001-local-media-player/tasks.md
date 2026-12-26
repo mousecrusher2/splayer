@@ -458,5 +458,5 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 
 - [X] T140 再生開始を待つ間(`preparing`)も、シークバーを指した位置の時刻、チャプター名、画像を `src/components/SeekBar.tsx` で表示する。シークは無視したままにし、待っている間に始めたドラッグを再生開始後のシークにしない。ファイルを開いていないときは今のまま無効にする。解析中に指すと表示が出ること、クリックとドラッグでは位置が変わらないことを `tests/e2e/us5-navigation.spec.ts` で3ブラウザについて確かめる per FR-044、FR-021 (partial)
 - [X] T141 動画の末尾にいるとき、終わりの時刻が動画の長さと同じかそれより後のチャプターの名前を、操作部に出し続ける(`src/components/hooks.ts` の `useCurrentChapter`)。今は末尾で止まると名前が消える。チャプターの一覧の印も同じ判定に従う。末尾で止まった後も最後のチャプター名が出ることを `tests/e2e/us5-navigation.spec.ts` で確かめる per FR-024 (partial)
-- [ ] T142 開いていた一覧が無効になったら、閉じた状態に戻す(`src/components/ControlMenu.tsx`)。今は、チャプターの一覧を開いたまま別の動画に切り替え、後から `.info.json` を加えると、操作していないのに一覧が開き、操作部も消えなくなる。この手順で一覧が開かないことを `tests/e2e/us5-navigation.spec.ts` で確かめる per FR-009 (partial)
+- [X] T142 開いていた一覧が無効になったら、閉じた状態に戻す(`src/components/ControlMenu.tsx`)。今は、チャプターの一覧を開いたまま別の動画に切り替え、後から `.info.json` を加えると、操作していないのに一覧が開き、操作部も消えなくなる。この手順で一覧が開かないことを `tests/e2e/us5-navigation.spec.ts` で確かめる per FR-009 (partial)
 - [ ] T143 通知の部品を `contracts/ui-operations.md` の「見た目」と揃える。`src/components/Notices.tsx` は Base UI の Toast を直接使い、`src/components/ui/toast.tsx` はどこからも使われていない。生成した部品を使うか、使わない部品を消して契約の表を実装に合わせる per plan: shadcn/ui の部品 (contradicts)
