@@ -5,6 +5,7 @@ import { clampTime, durationOf, isAtEnd } from '@/playback/position'
 import { applyOutput, type SessionContext, transition } from '@/session/context'
 import { play } from '@/session/start'
 import type { Store } from '@/session/store'
+import type { HoldState } from '@/session/types'
 import { beginHold, endHold } from './hold'
 
 const rateStep = 0.25
@@ -172,12 +173,17 @@ export function createCommands(store: Store, current: () => SessionContext | nul
 
     exitFullscreen,
 
-    beginHold() {
+    /** 始めた長押しを返す。始めなかったら `null` を返す。 */
+    beginHold(): HoldState | null {
       const context = ready()
-      if (context) beginHold(context)
+      return context && beginHold(context)
     },
 
-    endHold: releaseHold,
+    /** `hold` がまだ続いていれば終える。その後に別の操作が始めた長押しには触れない。 */
+    endHold(hold: HoldState) {
+      const context = current()
+      if (context?.hold === hold) endHold(context)
+    },
 
     showKeyHelp() {
       store.setKeyHelp(true)
