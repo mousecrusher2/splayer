@@ -25,6 +25,19 @@ pnpm fixtures
 係数が `coefficients.json` と一致し、`tests/fixtures/generated/` に素材ができることを確認する。
 開発中に画面を確認するには `pnpm dev` を実行する。
 
+### EBU の試験音声
+
+`pnpm test` は、EBU Tech 3341 のケース 7 と 8 の音声を `tests/fixtures/ebu/` から読む。再配布できないため Git に
+含めない。[EBU の Loudness test set](https://tech.ebu.ch/publications/ebu_loudness_test_set) は自動の取得を拒否するので、
+インターネットアーカイブにある同じ v05 の zip から、必要な2つを取り出す。
+
+```powershell
+$zip = "$env:TEMP\ebu-loudness-test-setv05.zip"
+curl.exe --fail -o $zip "https://web.archive.org/web/20170331172519id_/https://tech.ebu.ch/docs/testmaterial/ebu-loudness-test-setv05.zip"
+New-Item -ItemType Directory -Force tests/fixtures/ebu
+tar.exe -xf $zip -C tests/fixtures/ebu "seq-3341-7_seq-3342-5-24bit.wav" "seq-3341-2011-8_seq-3342-6-24bit-v02.wav"
+```
+
 ## 自動テスト
 
 ```sh
@@ -122,21 +135,6 @@ yt-dlp -f sb0 $videoUrl
 
 2つ目のコマンドで `.info.json` を書き直さないこと。書き直すと `fps` が画像の間隔に変わる
 ([research.md の R8](./research.md))。
-
-### EBU Tech 3341 のケース 7 と 8
-
-[EBU の Loudness test set](https://tech.ebu.ch/publications/ebu_loudness_test_set) をブラウザで取得して、リポジトリの外に
-展開する(自動の取得は拒否される)。同じ v05 の zip は
-[インターネットアーカイブ](https://web.archive.org/web/20170331172519id_/https://tech.ebu.ch/docs/testmaterial/ebu-loudness-test-setv05.zip)
-にもある。音声は再配布できないため、リポジトリに入れない。`seq-3341-7…wav` と `seq-3341-…8…wav` のあるフォルダーを指定して実行する。
-
-```powershell
-$env:EBU_LOUDNESS_DIR = "C:\path\to\ebu-loudness-test-set"
-pnpm exec vitest run tests/unit/loudness/ebu-files.test.ts --reporter=default
-```
-
-どちらも -23.0 LUFS ±0.1 LU になること。測った値を
-[検証の基準](./contracts/loudness-worker.md#検証の基準)に書く。
 
 ### 待ち時間(SC-002、SC-010)
 

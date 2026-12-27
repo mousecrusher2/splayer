@@ -8,6 +8,7 @@ crates/loudness/pkg/
 
 # テスト
 tests/fixtures/generated/
+tests/fixtures/ebu/
 test-results/
 playwright-report/
 blob-report/

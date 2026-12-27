@@ -1,16 +1,12 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { measure } from './rate-suite'
 
-/**
- * EBU Tech 3341 のケース 7 と 8。EBU が配布する音声が要るため、置いたフォルダーを環境変数
- * `EBU_LOUDNESS_DIR` で渡したときだけ実行する。音声はリポジトリに入れない。
- */
-const directory = process.env.EBU_LOUDNESS_DIR
+/** EBU が配布する音声の置き場所。再配布できないため Git に含めない。取得の手順は quickstart.md の「準備」にある。 */
+const directory = new URL('../../fixtures/ebu/', import.meta.url)
 
 /** 16、24、32 ビットの整数の PCM を持つ WAV を読む。 */
-function readWave(path: string): { sampleRate: number; channels: Float32Array[] } {
+function readWave(path: URL): { sampleRate: number; channels: Float32Array[] } {
   const bytes = readFileSync(path)
   const chunks = new Map<string, Buffer>()
   for (let offset = 12; offset + 8 <= bytes.length; ) {
@@ -33,16 +29,13 @@ function readWave(path: string): { sampleRate: number; channels: Float32Array[] 
   return { sampleRate: format.readUInt32LE(4), channels }
 }
 
-describe.runIf(directory)('EBU Tech 3341 のケース 7 と 8', () => {
-  it.each(['7', '8'])('ケース %s は -23.0 LUFS になる', (number) => {
-    const folder = directory ?? ''
-    const name = readdirSync(folder).find((file) =>
-      new RegExp(`^seq-3341-(2011-)?${number}\\D.*wav$`).test(file),
-    )
-    if (!name) throw new Error(`${folder} に、ケース ${number} の音声(seq-3341-…)がありません`)
-    const { sampleRate, channels } = readWave(join(folder, name))
+describe('EBU Tech 3341 のケース 7 と 8', () => {
+  it.each([
+    ['7', 'seq-3341-7_seq-3342-5-24bit.wav'],
+    ['8', 'seq-3341-2011-8_seq-3342-6-24bit-v02.wav'],
+  ])('ケース %s は -23.0 LUFS になる', (_number, name) => {
+    const { sampleRate, channels } = readWave(new URL(name, directory))
     const lufs = measure(channels, sampleRate, [1, 1], [4096])
-    console.info(`ケース ${number}(${name}): ${lufs?.toFixed(3)} LUFS`)
     expect(Math.abs((lufs ?? Number.NaN) + 23)).toBeLessThanOrEqual(0.1)
   })
 })
