@@ -1,6 +1,6 @@
 # Contract: ラウドネス解析 Worker
 
-画面側と解析 Worker のやり取り。対象は FR-010、FR-014〜FR-018、FR-038、FR-039、FR-043〜FR-045、SC-001、SC-011。
+画面側と解析 Worker のやり取り。対象は FR-010、FR-014〜FR-018、FR-038、FR-039、FR-043、FR-044、SC-001、SC-011。
 
 Worker はファイルを1つ扱うごとに起動し、中止するときは `terminate()` する。中止の要求は送らない。
 
@@ -8,7 +8,7 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 
 | メッセージ | 内容 |
 |------------|------|
-| `inspect` | `file`、`rule`(`chromium` / `first-supported` / `{ nativeIndex: number \| null }`)、`playable`(コンテナとコーデックごとの再生可否) |
+| `inspect` | `file`、`rule`(`chromium` / `first-supported` / `{ nativeIndex: number \| null }`)、`unplayable`(ブラウザが再生できないと答えたコーデック。MP4/MOV とそれ以外に分ける) |
 | `measure-duration` | `inspected` を受け取った後、`<video>` の `duration` が有限の値でない場合にだけ送る([R15](../research.md)) |
 | `analyze` | 直前の `inspected.track` がある場合に、その音声だけを解析する |
 
@@ -16,7 +16,7 @@ Worker はファイルを1つ扱うごとに起動し、中止するときは `t
 
 | メッセージ | 内容 |
 |------------|------|
-| `inspected` | `track`(`AudioTrackInfo` または `null`)、`unplayable`(`{ codec }` または `null`)、`videoFps`(number または `null`) |
+| `inspected` | `track`(`AudioTrackInfo` または `null`)、`videoFps`(number または `null`) |
 | `duration` | `seconds`(ファイル全体の長さ。分からなければ `null`)。`measure-duration` への返事で、解析の結果とは別に受け取る |
 | `progress` | `ratio`(0〜1、減らない)。1秒に10回程度まで |
 | `done` | `lufs`(number または `null`) |
@@ -34,19 +34,16 @@ Worker の起動に失敗したとき、または `inspect` か `analyze` の結
 オプトアウトで解析をやめた後も、`duration` を受け取るまでは Worker を終了しない。セッションが終わったら、待たずに終了する。
 解析は、ファイル全体を2回読まないよう、`duration` が決まってから復号を始める。
 
-`inspect` への返事は以下の4通りに限る。初めの3つは `inspected` である。
+`inspect` への返事は以下の3通りに限る。初めの2つは `inspected` である。
 
-| ファイルとブラウザの状態 | `track` | `unplayable` | 画面側の動作 |
-|---|---|---|---|
-| 映像だけで、音声が入っていない | `null` | `null` | `none`。通知なし |
-| 音声はあるが、ブラウザは映像しか再生しない | `null` | `{ codec }` | `unplayable`。オプトアウト中も形式と音声が再生されないことを通知する(FR-045) |
-| ブラウザが再生する音声がある | `AudioTrackInfo` | `null` | その音声の記録を照合する |
-| 構造を読めないか、映像も音声も見つからない(Ogg の FLAC など) | — | — | `failed`。開けたなら音声が鳴っているので、補正されないことを通知する(FR-015) |
+| ファイルとブラウザの状態 | `track` | 画面側の動作 |
+|---|---|---|
+| 再生される音声がない(音声が入っていないか、どの音声も有効になっていない) | `null` | `none`。通知なし |
+| ブラウザが再生する音声がある | `AudioTrackInfo` | その音声の記録を照合する |
+| 構造を読めないか、映像も音声も見つからない(Ogg の FLAC など) | — | `failed`。開けたなら音声が鳴っているので、補正されないことを通知する(FR-015) |
 
-`unplayable.codec` には最初の有効な音声の形式、有効なものがなければ先頭の音声の形式を入れる。
-形式を特定できなければ拡張子を表示に使う。`failed`(`unsupported`)に `codec` がないときも同じとし、画面側が
-拡張子を `LoudnessState.unsupported.codec` に入れる。音声が選択されていて無音の場合や、ミュート中は
-`unplayable` にしない。
+形式を特定できない音声を選んだときは、`track.codec` に拡張子を入れる。`failed`(`unsupported`)に `codec` がないときは、
+画面側が拡張子を `LoudnessState.unsupported.codec` に入れる。
 
 ## 手順
 
@@ -56,7 +53,7 @@ Worker の起動に失敗したとき、または `inspect` か `analyze` の結
 | 条件 | Worker とキャッシュ | 補正と通知 |
 |---|---|---|
 | `inspect` 失敗 | 解析結果の読み書きなし | 0 dB。オプトアウト中は `none` とし、通知なし。それ以外は `reason` に応じて `unavailable`、`unsupported`、`failed` とし、補正されないこと(`unsupported` なら形式も)を通知 |
-| `track` が `null` | 解析結果の読み書きも `analyze` も行わない | 上表に従う。補正されないことの通知は出さない |
+| `track` が `null` | 解析結果の読み書きも `analyze` も行わない | 0 dB。通知なし |
 | 有効な記録あり | `analyze` を送らない。WebCodecs の有無と解析設定は問わない | 最初から保存値で補正。`lufs: null` は 0 dB。どちらも通知なし |
 | 記録なし・オプトアウト中 | 読み出し失敗も含め、新規解析なし | 0 dB。通知なし |
 | 記録なし・解析が有効 | `analyze` を1回送る | 以下の結果に従う |
@@ -76,14 +73,10 @@ Worker の起動に失敗したとき、または `inspect` か `analyze` の結
 
 [research.md の R5](../research.md) に従う。画面側でブラウザの選択を確認できたときは、`nativeIndex` に
 ファイル内での音声の順番(0始まり)を入れ、どの音声も選択されていないと確認できたときだけ `null` を渡す。
-取得できなければ `chromium` または `first-supported` と `playable` から推定する。`playable` は `canPlayType` の答えに、
-実測した形式を加えたものとする。Mediabunny が形式を答えない音声のうち、鳴るブラウザがあるものは、ファイルから形式を求める。
-映像の入っていないファイルでは、`playable` に当てはまる音声がなくても、最初の有効な音声(なければ先頭の音声)を選ぶ。
-ブラウザが開けた時点で、音声が再生されると分かっているためである。
+取得できなければ `chromium` または `first-supported` と `unplayable` から推定する。`unplayable` は `canPlayType` の答えだけで
+決め、ブラウザの版ごとの対応表は持たない。`unplayable` に当たる音声しかなくても、有効な音声があればその最初のものを選ぶ。
+Mediabunny が形式を答えない音声のうち、鳴るブラウザがあるものは、ファイルから形式を求める。
 `AudioDecoder` の対応だけで再生対象を追加しない。選択結果を変えたり、別の音声の記録で代用したりしない。
-
-有効な AC-3 と無効な AAC の MP4 で映像だけが再生される環境では、AAC の記録があっても `unplayable` とする。
-実際にいずれかが再生される環境では、その音声だけを照合・解析する。
 
 ## 計算
 

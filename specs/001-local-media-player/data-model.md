@@ -70,7 +70,7 @@
 | `file` | File | メディアファイル |
 | `video` | HTMLVideoElement | このセッション専用の要素 |
 | `fileId` | FileId \| null | 計算できるまで `null` |
-| `track` | AudioTrackInfo \| null | ブラウザが最初に再生する音声。確定前、音声のないファイル、どの音声も再生されない動画では `null` |
+| `track` | AudioTrackInfo \| null | ブラウザが最初に再生する音声。確定前と、再生される音声のないファイルでは `null` |
 | `videoFps` | number \| null | 動画本体から求め、標準の値に揃えたフレームレート(`inspected.videoFps`、[R10](./research.md))。求められなければ `null` |
 | `measuredDuration` | number \| null | ファイルを調べて求めた全体の長さ(`duration.seconds`、[R15](./research.md))。`video.duration` が有限の値でない間だけ使う。調べ終えるまでと、調べないファイルでは `null` |
 | `loudness` | LoudnessState | 下記 |
@@ -108,8 +108,7 @@
 | `analyzing { progress }` | なし | 進み具合(0〜1) |
 | `measured { lufs }` | `min(0, -24 - lufs)` dB | なし |
 | `unmeasurable` | 0 dB | なし(無音など) |
-| `none` | 0 dB | なし(音声がない、またはオプトアウト中で結果がない) |
-| `unplayable { codec }` | 0 dB | 音声があるのにどれも再生されない。形式とその旨をオプトアウト中も示す(FR-045) |
+| `none` | 0 dB | なし(再生される音声がない、またはオプトアウト中で結果がない) |
 | `unavailable` | 0 dB | 解析が有効で有効な記録がなく、WebCodecs が使えないため補正されないこと |
 | `unsupported { codec, sampleRate?, channels? }` | 0 dB | 音声形式(周波数かチャンネル数が原因ならその値も)と、補正されないこと |
 | `failed` | 0 dB | 補正されないこと |
@@ -149,7 +148,7 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
     なった場合も含む。
     解析結果を得ても読み込み中なら `preparing` を保つ。待機中は [操作の制限](./contracts/ui-operations.md#1-コマンド)
     を継続し、開始時に最新の音量、ミュート、速度、字幕設定を使う(FR-044)。
-  - 解析しない場合(記録あり、オプトアウト、解析機能なし、音声なし、FR-045)は動画データを待たない。
+  - 解析しない場合(記録あり、オプトアウト、解析機能なし、音声なし)は動画データを待たない。
     読み込みは継続し、完了しても再生をやり直さない。
 - **読み込みの完了**: 指定を受け付けた時点で対象ファイル数を加算する。結果の反映、古い指定の破棄、
   または読み取り失敗の通知の後、各ファイルにつき1回だけ減算する。破棄したセッションからの完了通知は
@@ -232,6 +231,6 @@ empty 以外のすべて ──(メディアのエラー)──▶ empty
 
 | 項目 | 型 | 説明 |
 |------|----|------|
-| `kind` | `'unsupported-codec' \| 'unsupported-sample-rate' \| 'unsupported-channels' \| 'unavailable-webcodecs' \| 'analysis-failed' \| 'unplayable-audio' \| 'unplayable-media' \| 'playback-failed' \| 'unreadable-data' \| 'multiple-media' \| 'no-media'` | 通知の種類([画面と操作](./contracts/ui-operations.md#5-表示する文)に対応) |
+| `kind` | `'unsupported-codec' \| 'unsupported-sample-rate' \| 'unsupported-channels' \| 'unavailable-webcodecs' \| 'analysis-failed' \| 'unplayable-media' \| 'playback-failed' \| 'unreadable-data' \| 'multiple-media' \| 'no-media'` | 通知の種類([画面と操作](./contracts/ui-operations.md#5-表示する文)に対応) |
 | `message` | string | 利用者に表示する日本語の文(`src/components/messages.ts` で生成) |
 | `detail` | string \| null | ファイル名や音声形式などの補助情報。詳細を持たない通知(`unavailable-webcodecs`、`analysis-failed`、`multiple-media`、`no-media`)では `null` |
