@@ -65,7 +65,7 @@ const audioSource = (
   packets: () => new EncodedPacketSink(track).packets(),
 })
 
-async function inspectFile({ file, rule, playable }: InspectRequest): Promise<Inspection> {
+async function inspectFile({ file, rule, unplayable }: InspectRequest): Promise<Inspection> {
   const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) })
   const isMp4 = (await input.getFormat()) instanceof IsobmffInputFormat
   const audioTracks = await input.getAudioTracks()
@@ -78,16 +78,15 @@ async function inspectFile({ file, rule, playable }: InspectRequest): Promise<In
     audio.push({ codec, enabled: await isEnabled(track) })
   }
   const videoFlags = await Promise.all(videoTracks.map(isEnabled))
-  const selection = selectTrack(
+  const track = selectTrack(
     {
       audio,
-      hasVideo: videoTracks.length > 0,
       videoEnabled: videoFlags.includes(true),
       isMp4,
       extension: extensionOf(file.name),
     },
     rule,
-    playable,
+    unplayable,
   )
   const videoFps = await measureFrameRate(videoTracks[Math.max(videoFlags.indexOf(true), 0)])
   let measuring: Promise<number | null> | null = null
@@ -95,10 +94,9 @@ async function inspectFile({ file, rule, playable }: InspectRequest): Promise<In
     measuring ??= input.computeDuration().catch(() => null)
     return measuring
   }
-  const { track } = selection
   const selected = track && audioTracks[track.index]
   return {
-    response: { type: 'inspected', videoFps, ...selection },
+    response: { type: 'inspected', track, videoFps },
     source: selected ? audioSource(selected, track.codec, measureDuration) : null,
     measureDuration,
   }

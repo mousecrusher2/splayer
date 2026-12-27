@@ -97,17 +97,9 @@ export async function prepare(
   const determineLoudness = async (): Promise<Outcome> => {
     const inspected = await client.inspect(file, video)
     if (inspected.type === 'failed') return optedOut ? uncorrected : describeFailure(inspected, file)
-    const { track, unplayable, videoFps } = inspected
+    const { track, videoFps } = inspected
     store.updateSession(id, { track, videoFps })
     measuring = measureDuration()
-    if (unplayable) {
-      const { codec } = unplayable
-      return {
-        loudness: { kind: 'unplayable', codec },
-        notice: { kind: 'unplayable-audio', codec },
-        waitsForData: false,
-      }
-    }
     if (!track) return uncorrected
     // 記録があれば、解析の機能と設定によらず使う(FR-017)。
     const fileId = await identifying

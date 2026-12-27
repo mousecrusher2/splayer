@@ -1,4 +1,4 @@
-import { playableCodecs, selectionRule } from './playable'
+import { selectionRule, unplayableCodecs } from './playable'
 import type { Done, Duration, Failed, Inspected, WorkerRequest, WorkerResponse } from './protocol'
 
 /** ファイル1つを扱う解析 Worker。 */
@@ -69,7 +69,7 @@ export function createLoudnessClient(startWorker: () => Worker): LoudnessClient 
         type: 'inspect',
         file,
         rule: selectionRule(video),
-        playable: playableCodecs(video),
+        unplayable: unplayableCodecs(video),
       }),
     measureDuration: () =>
       new Promise((resolve) => {

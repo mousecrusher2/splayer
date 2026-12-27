@@ -32,7 +32,6 @@ export const messages = {
     unsupported(`${codecName(codec)}、${channels}チャンネル`),
   unavailableWebCodecs: 'このブラウザは音量の解析に対応していないため、補正せずに再生します',
   analysisFailed: '音量を解析できなかったため、補正せずに再生します',
-  unplayableAudio: (codec: string) => `この動画の音声(${codecName(codec)})は、このブラウザでは再生されません`,
   unplayableMedia: (fileName: string) => `「${fileName}」は、このブラウザでは再生できません`,
   playbackFailed: (fileName: string) =>
     `「${fileName}」を再生できなくなりました。もう一度ファイルを指定してください`,

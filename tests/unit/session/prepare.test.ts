@@ -12,11 +12,9 @@ vi.mock('@/input/file-id', () => ({ createFileId: async ({ name }: File) => name
 const withTrack: Inspected = {
   type: 'inspected',
   track: { index: 0, codec: 'opus' },
-  unplayable: null,
   videoFps: 30,
 }
-const withoutAudio: Inspected = { type: 'inspected', track: null, unplayable: null, videoFps: 30 }
-const unplayableAudio: Inspected = { ...withoutAudio, unplayable: { codec: 'ac3' } }
+const withoutAudio: Inspected = { type: 'inspected', track: null, videoFps: 30 }
 /** 補正の倍率が 0.5 倍(-6.02 dB)になる値。 */
 const loud: Done = { type: 'done', lufs: -24 + 20 * Math.log10(2) }
 
@@ -165,15 +163,6 @@ describe('待たずに再生する場合', () => {
     expect(t.client.analyze).not.toHaveBeenCalled()
     expect(t.loudness()).toEqual({ kind: 'none' })
     expect(t.notices()).toEqual([])
-  })
-
-  it.each([true, false])('音声が再生されなければ、そのことを伝える(解析の設定: %s)', async (enabled) => {
-    const t = setup({ analyzeLoudness: enabled }, 1)
-    await t.inspected(unplayableAudio)
-    expect(t.play).toHaveBeenCalledTimes(1)
-    expect(t.client.analyze).not.toHaveBeenCalled()
-    expect(t.loudness()).toEqual({ kind: 'unplayable', codec: 'ac3' })
-    expect(t.notices()).toEqual([['unplayable-audio', 'ac3']])
   })
 
   it('オプトアウト中は、解析も通知もしない', async () => {
@@ -380,7 +369,7 @@ describe('切り替え', () => {
     const t = setup()
     await settle()
     t.lifetime.abort()
-    await t.inspected(unplayableAudio)
+    await t.inspected({ type: 'failed', reason: 'unsupported' })
     expect(t.client.terminate).toHaveBeenCalled()
     expect(t.play).not.toHaveBeenCalled()
     expect(t.notices()).toEqual([])

@@ -1,13 +1,6 @@
 import type { Page } from '@playwright/test'
 import { analyzeOnce } from './cache-support'
-import {
-  amplitudeAt,
-  gainFor,
-  observePlayback,
-  recordedChannels,
-  setAnalysis,
-  workerRequests,
-} from './loudness-support'
+import { amplitudeAt, gainFor, observePlayback, recordedChannels, workerRequests } from './loudness-support'
 import {
   chooseFiles,
   expect,
@@ -33,10 +26,8 @@ const expected: Record<string, Record<Browser, number | null>> = {
   'two-video-only.mp4': { chrome: null, edge: null, firefox: 0 },
   'two-none.mp4': { chrome: 0, edge: 0, firefox: 0 },
   'two.webm': { chrome: 0, edge: 0, firefox: 0 },
-  'ac3-on-aac-off.mp4': { chrome: null, edge: 0, firefox: 1 },
   'aac-on-ac3-off.mp4': { chrome: 0, edge: 0, firefox: 0 },
 }
-const firstCodec: Record<string, string> = { 'two-video-only.mp4': 'aac', 'ac3-on-aac-off.mp4': 'ac3' }
 
 test.beforeEach(async ({ page }) => {
   await observePlayback(page)
@@ -100,72 +91,43 @@ for (const [name, byBrowser] of Object.entries(expected)) {
     const index = byBrowser[testInfo.project.name as Browser]
     expect(await playRaw(page, media(name))).toBe(index)
     expect(await openInApp(page, name)).toBe(index)
-    const codec = firstCodec[name]
-    if (index === null && codec) await expect(notice(page, messages.unplayableAudio(codec))).toBeVisible()
-    else await expect(page.getByTestId('notice')).toHaveCount(0)
+    await expect(page.getByTestId('notice')).toHaveCount(0)
   })
 }
 
-for (const name of ['ac3-aac.mkv', 'ac3-only.mp4']) {
-  test(`US2-8: ${name} でも、素の再生と同じ音声を選ぶ`, async ({ page }, testInfo) => {
-    const raw = await playRaw(page, media(name))
-    if (testInfo.project.name !== 'edge') expect(raw).toBe(name === 'ac3-aac.mkv' ? 1 : null)
-    await page.reload()
-    await chooseFiles(page, media(name))
-    await expectPlaying(page)
-    const played = raw !== null
-    expect((await workerRequests(page)).includes('analyze')).toBe(played)
-    await expect(notice(page, messages.unplayableAudio('ac3'))).toHaveCount(played ? 0 : 1)
-    if (name === 'ac3-aac.mkv' && raw !== null) {
-      expect((await playback(page))?.volume).toBeCloseTo(gainFor(tracks[raw]?.lufs ?? 0), 2)
-    }
-  })
+test('US2-8: 再生できない形式の音声が先に入っていても、実際に鳴る音声を解析する', async ({ page }) => {
+  const index = await playRaw(page, media('ac3-aac.mkv'))
+  expect(index).not.toBeNull()
+  expect(await openInApp(page, 'ac3-aac.mkv')).toBe(index)
+})
+
+/** `canPlayType` では鳴るかどうかを確かめられない形式と、補正できるか。できなければ、通知に示す形式。 */
+const formats: Record<string, 'corrected' | Readonly<{ unsupported: string }>> = {
+  'alaw.mov': 'corrected',
+  'ulaw.mov': 'corrected',
+  'pcm-u8.mov': 'corrected',
+  'vorbis.mov': { unsupported: 'vorbis' },
+  'vorbis.mp4': 'corrected',
+  'alaw.mkv': 'corrected',
+  'ulaw.mkv': 'corrected',
+  'pcm-u8.mkv': 'corrected',
+  'pcm-s16.mkv': 'corrected',
+  'pcm-s24.mkv': 'corrected',
+  'pcm-s32.mkv': 'corrected',
+  'pcm-f32.mkv': 'corrected',
+  'loud-s32.wav': 'corrected',
+  'loud-f32.wav': 'corrected',
 }
 
-/** 鳴って補正する、鳴るが解析できない、鳴らない、のどれになるか。 */
-type Result = 'corrected' | 'unsupported' | 'unplayable'
-/**
- * 形式とコンテナごとの結果(research.md の R5)。Firefox の `null` は、開けないか、雑音として鳴らすため確かめない。
- * `codec` は、通知に示す形式。
- */
-const formats: Record<string, { codec: string; chromium: Result; firefox: Result | null }> = {
-  'alaw.mov': { codec: 'alaw', chromium: 'corrected', firefox: 'unplayable' },
-  'ulaw.mov': { codec: 'ulaw', chromium: 'corrected', firefox: 'unplayable' },
-  'pcm-u8.mov': { codec: 'pcm-u8', chromium: 'corrected', firefox: 'unplayable' },
-  'pcm-s32be.mov': { codec: 'pcm-s32be', chromium: 'unplayable', firefox: null },
-  'vorbis.mov': { codec: 'vorbis', chromium: 'unsupported', firefox: 'unplayable' },
-  'pcm-s32be.mp4': { codec: 'pcm-s32be', chromium: 'unplayable', firefox: 'unplayable' },
-  'vorbis.mp4': { codec: 'vorbis', chromium: 'corrected', firefox: 'unplayable' },
-  'alaw.mkv': { codec: 'alaw', chromium: 'corrected', firefox: 'unplayable' },
-  'ulaw.mkv': { codec: 'ulaw', chromium: 'corrected', firefox: 'unplayable' },
-  // 形式を特定できないため、拡張子を示す。
-  'mp2.mkv': { codec: 'mkv', chromium: 'unplayable', firefox: 'unplayable' },
-  'pcm-u8.mkv': { codec: 'pcm-u8', chromium: 'corrected', firefox: 'corrected' },
-  'pcm-s16.mkv': { codec: 'pcm-s16', chromium: 'corrected', firefox: 'corrected' },
-  'pcm-s16be.mkv': { codec: 'pcm-s16be', chromium: 'unsupported', firefox: null },
-  'pcm-s24.mkv': { codec: 'pcm-s24', chromium: 'corrected', firefox: 'corrected' },
-  'pcm-s24be.mkv': { codec: 'pcm-s24be', chromium: 'unsupported', firefox: null },
-  'pcm-s32.mkv': { codec: 'pcm-s32', chromium: 'corrected', firefox: 'unplayable' },
-  'pcm-f32.mkv': { codec: 'pcm-f32', chromium: 'corrected', firefox: 'unplayable' },
-  'pcm-f64.mkv': { codec: 'pcm-f64', chromium: 'unplayable', firefox: 'unplayable' },
-  'loud-s32.wav': { codec: 'pcm-s32', chromium: 'corrected', firefox: 'corrected' },
-  'loud-f32.wav': { codec: 'pcm-f32', chromium: 'corrected', firefox: 'corrected' },
-}
-
-for (const [name, { codec, ...results }] of Object.entries(formats)) {
-  test(`FR-010、FR-045: ${name} の音声が鳴るかどうかに合わせて、補正か通知をする`, async ({
-    page,
-    browserName,
-  }) => {
-    const result = results[browserName === 'firefox' ? 'firefox' : 'chromium']
-    test.skip(result === null, 'このブラウザでは確かめない')
-    expect((await playRaw(page, media(name))) !== null).toBe(result !== 'unplayable')
+for (const [name, result] of Object.entries(formats)) {
+  test(`FR-010、FR-015: ${name} の音声が鳴るなら、補正するか、補正されないことを伝える`, async ({ page }) => {
+    const isPlayed = (await playRaw(page, media(name))) !== null
+    test.skip(!isPlayed, 'このブラウザが再生に対応しない形式の扱いは、規定しない')
 
     await page.reload()
     await chooseFiles(page, media(name))
     await expectPlaying(page)
-    const played = result !== 'unplayable'
-    expect(await workerRequests(page)).toEqual(played ? ['inspect', 'analyze'] : ['inspect'])
+    expect(await workerRequests(page)).toEqual(['inspect', 'analyze'])
     const volume = (await playback(page))?.volume
     if (result === 'corrected') {
       expect(volume).toBeCloseTo(gainFor(20 * Math.log10(0.3)), 2)
@@ -173,8 +135,7 @@ for (const [name, { codec, ...results }] of Object.entries(formats)) {
       return
     }
     expect(volume).toBe(1)
-    const message = played ? messages.unsupportedCodec(codec) : messages.unplayableAudio(codec)
-    await expect(notice(page, message)).toBeVisible()
+    await expect(notice(page, messages.unsupportedCodec(result.unsupported))).toBeVisible()
     await expect(page.getByTestId('notice')).toHaveCount(1)
   })
 }
@@ -207,19 +168,7 @@ for (const codec of ['mp3', 'flac']) {
   })
 }
 
-test('FR-045: オプトアウト中も、音声が再生されないことを伝える', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'chrome', 'Edge は AC-3 を、Firefox は無効な AAC を再生する')
-  await setAnalysis(page, false)
-  await chooseFiles(page, media('ac3-on-aac-off.mp4'))
-  await expect(notice(page, messages.unplayableAudio('ac3'))).toBeVisible()
-  await expectPlaying(page)
-  await expect(page.getByTestId('notice')).toHaveCount(1)
-})
-
-test('音声なし、無音、ミュートでは、音声が再生されないことの通知を出さない', async ({
-  page,
-  browserName,
-}) => {
+test('音声なし、無音、ミュートでは、通知を出さない', async ({ page, browserName }) => {
   const decodedBytes = () =>
     page.evaluate(() => {
       const video = document.querySelector<HTMLVideoElement & { webkitAudioDecodedByteCount?: number }>(

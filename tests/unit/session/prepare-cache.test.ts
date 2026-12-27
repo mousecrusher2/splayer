@@ -12,7 +12,7 @@ vi.mock('@/storage/db', () => import('../storage/memory-db'))
 beforeEach(resetRecords)
 
 const track = { index: 1, codec: 'opus' }
-const withTrack: Inspected = { type: 'inspected', track, unplayable: null, videoFps: 30 }
+const withTrack: Inspected = { type: 'inspected', track, videoFps: 30 }
 const loudLufs = -24 + 20 * Math.log10(2)
 const file = new File(['media'], 'video.mp4', { lastModified: 1 })
 const fileId = (await createFileId(file)) ?? ''
@@ -128,14 +128,12 @@ describe('使える記録がないとき', () => {
 
 it('再生される音声がなければ、記録があっても使わない', async () => {
   cache(loudLufs)
-  cache(loudLufs, loudnessKey(fileId, { index: 0, codec: 'ac3' }))
-  const inspected: Inspected = { ...withTrack, track: null, unplayable: { codec: 'ac3' } }
-  expect(await run({ inspected, pendingData: 1 })).toMatchObject({
+  expect(await run({ inspected: { ...withTrack, track: null }, pendingData: 1 })).toMatchObject({
     analyses: 0,
     plays: 1,
     volume: 1,
-    loudness: { kind: 'unplayable', codec: 'ac3' },
-    notices: ['unplayable-audio'],
+    loudness: { kind: 'none' },
+    notices: [],
   })
 })
 

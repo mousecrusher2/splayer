@@ -15,7 +15,6 @@ export type LoudnessState =
   | Readonly<{ kind: 'measured'; lufs: number }>
   | Readonly<{ kind: 'unmeasurable' }>
   | Readonly<{ kind: 'none' }>
-  | Readonly<{ kind: 'unplayable'; codec: string }>
   | Readonly<{ kind: 'unavailable' }>
   | Readonly<{ kind: 'unsupported'; codec: string; sampleRate?: number; channels?: number }>
   | Readonly<{ kind: 'failed' }>
@@ -110,7 +109,6 @@ export type NoticeKind =
   | 'unsupported-channels'
   | 'unavailable-webcodecs'
   | 'analysis-failed'
-  | 'unplayable-audio'
   | 'unplayable-media'
   | 'playback-failed'
   | 'unreadable-data'

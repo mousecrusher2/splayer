@@ -7,7 +7,6 @@ export type NoticeInput =
   | Readonly<{ kind: 'unsupported-codec'; codec: string }>
   | Readonly<{ kind: 'unsupported-sample-rate'; codec: string; sampleRate: number }>
   | Readonly<{ kind: 'unsupported-channels'; codec: string; channels: number }>
-  | Readonly<{ kind: 'unplayable-audio'; codec: string }>
   | Readonly<{ kind: 'unplayable-media' | 'playback-failed' | 'unreadable-data'; fileName: string }>
   | Readonly<{ kind: 'unavailable-webcodecs' | 'analysis-failed' | 'multiple-media' | 'no-media' }>
 
@@ -19,8 +18,6 @@ function describe(input: NoticeInput): { message: string; detail: string | null 
       return { message: messages.unsupportedSampleRate(input.codec, input.sampleRate), detail: input.codec }
     case 'unsupported-channels':
       return { message: messages.unsupportedChannels(input.codec, input.channels), detail: input.codec }
-    case 'unplayable-audio':
-      return { message: messages.unplayableAudio(input.codec), detail: input.codec }
     case 'unplayable-media':
       return { message: messages.unplayableMedia(input.fileName), detail: input.fileName }
     case 'playback-failed':

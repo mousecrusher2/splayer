@@ -43,7 +43,6 @@ const h264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '
 const vp9 = ['-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '200k', '-g', '15']
 const aac = ['-c:a', 'aac', '-b:a', '96k']
 const opus = ['-c:a', 'libopus', '-b:a', '64k']
-const ac3 = ['-c:a', 'ac3', '-b:a', '192k']
 const roundTo16 = ['-af', 'aformat=sample_fmts=s16']
 const faststart = ['-movflags', '+faststart']
 
@@ -294,35 +293,21 @@ const recipes = {
   'two-video-only.mp4': twoAudioMp4(aac, [true, false, false]),
   'two-none.mp4': twoAudioMp4(aac, [false, false, false]),
   'two.webm': [...twoAudioInputs(8), ...vp9, ...opus],
-  'ac3-on-aac-off.mp4': twoAudioMp4(ac3First, [true, true, false]),
   'aac-on-ac3-off.mp4': twoAudioMp4(aacFirst, [true, true, false]),
   'ac3-aac.mkv': [...twoAudioInputs(8), ...h264, ...ac3First],
-  'ac3-only.mp4': [
-    ...video({ seconds: 8 }),
-    ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
-    ...h264,
-    ...ac3,
-    ...faststart,
-  ],
-  // `canPlayType` の答えだけでは、鳴るかどうかが分からない形式(T164、T166)。
+  // `canPlayType` では、鳴るかどうかを確かめられない形式(T164)。
   'alaw.mov': loudVideo('pcm_alaw'),
   'ulaw.mov': loudVideo('pcm_mulaw'),
   'pcm-u8.mov': loudVideo('pcm_u8'),
-  'pcm-s32be.mov': loudVideo('pcm_s32be'),
   'vorbis.mov': loudVideo('libvorbis'),
-  'pcm-s32be.mp4': loudVideo('pcm_s32be'),
   'vorbis.mp4': loudVideo('libvorbis'),
   'alaw.mkv': loudVideo('pcm_alaw'),
   'ulaw.mkv': loudVideo('pcm_mulaw'),
-  'mp2.mkv': loudVideo('mp2'),
   'pcm-u8.mkv': loudVideo('pcm_u8'),
   'pcm-s16.mkv': loudVideo('pcm_s16le'),
-  'pcm-s16be.mkv': loudVideo('pcm_s16be'),
   'pcm-s24.mkv': loudVideo('pcm_s24le'),
-  'pcm-s24be.mkv': loudVideo('pcm_s24be'),
   'pcm-s32.mkv': loudVideo('pcm_s32le'),
   'pcm-f32.mkv': loudVideo('pcm_f32le'),
-  'pcm-f64.mkv': loudVideo('pcm_f64le'),
   'broken.mp4': (path) => writeFile(path, Buffer.from('これは動画ではありません。'.repeat(100))),
 }
 

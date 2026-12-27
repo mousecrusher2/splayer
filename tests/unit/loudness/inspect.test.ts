@@ -2,15 +2,15 @@ import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { snapFrameRate } from '@/loudness/frame-rate'
 import { inspect } from '@/loudness/inspect'
-import type { PlayableCodecs, SelectionRule } from '@/loudness/protocol'
+import type { SelectionRule, UnplayableCodecs } from '@/loudness/protocol'
 
 const directory = new URL('../../fixtures/generated/', import.meta.url)
-const playable: PlayableCodecs = { mp4: ['aac'], other: ['aac', 'opus', 'flac'] }
+const withoutAc3: UnplayableCodecs = { mp4: ['ac3'], other: ['ac3'] }
 
 /** `pnpm fixtures` で作った素材を調べる。 */
-async function inspectFixture(name: string, rule: SelectionRule = 'chromium', codecs = playable) {
+async function inspectFixture(name: string, rule: SelectionRule = 'chromium', unplayable = withoutAc3) {
   const file = new File([await readFile(new URL(name, directory))], name)
-  const { response, source } = await inspect({ type: 'inspect', file, rule, playable: codecs })
+  const { response, source } = await inspect({ type: 'inspect', file, rule, unplayable })
   expect(source !== null).toBe(response.type === 'inspected' && response.track !== null)
   return response
 }
@@ -20,39 +20,33 @@ const inspected = (rest: object) => ({ type: 'inspected', ...rest })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ファイルの調査', () => {
-  it('音声が入っていなければ、どちらも null にする', async () => {
-    expect(await inspectFixture('no-audio.mp4')).toEqual(
-      inspected({ track: null, unplayable: null, videoFps: 30 }),
-    )
+  it('音声が入っていなければ、null にする', async () => {
+    expect(await inspectFixture('no-audio.mp4')).toEqual(inspected({ track: null, videoFps: 30 }))
   })
 
   it.each([
-    ['two-first.mp4', { track: { index: 0, codec: 'aac' }, unplayable: null }],
-    ['two-second.mp4', { track: { index: 1, codec: 'aac' }, unplayable: null }],
-    ['two-video-only.mp4', { track: null, unplayable: { codec: 'aac' } }],
-    ['two-none.mp4', { track: { index: 0, codec: 'aac' }, unplayable: null }],
-    ['two.webm', { track: { index: 0, codec: 'opus' }, unplayable: null }],
-    ['ac3-on-aac-off.mp4', { track: null, unplayable: { codec: 'ac3' } }],
-    ['aac-on-ac3-off.mp4', { track: { index: 0, codec: 'aac' }, unplayable: null }],
-    ['ac3-aac.mkv', { track: { index: 1, codec: 'aac' }, unplayable: null }],
-    ['ac3-only.mp4', { track: null, unplayable: { codec: 'ac3' } }],
-  ])('Chromium の規則で %s を調べる', async (name, selection) => {
-    expect(await inspectFixture(name)).toMatchObject(inspected(selection))
+    ['two-first.mp4', { index: 0, codec: 'aac' }],
+    ['two-second.mp4', { index: 1, codec: 'aac' }],
+    ['two-video-only.mp4', null],
+    ['two-none.mp4', { index: 0, codec: 'aac' }],
+    ['two.webm', { index: 0, codec: 'opus' }],
+    ['aac-on-ac3-off.mp4', { index: 0, codec: 'aac' }],
+    ['ac3-aac.mkv', { index: 1, codec: 'aac' }],
+  ])('Chromium の規則で %s を調べる', async (name, track) => {
+    expect(await inspectFixture(name)).toMatchObject(inspected({ track }))
   })
 
   it.each([
-    ['two-second.mp4', { track: { index: 0, codec: 'aac' }, unplayable: null }],
-    ['two-video-only.mp4', { track: { index: 0, codec: 'aac' }, unplayable: null }],
-    ['ac3-on-aac-off.mp4', { track: { index: 1, codec: 'aac' }, unplayable: null }],
-    ['ac3-only.mp4', { track: null, unplayable: { codec: 'ac3' } }],
-  ])('Firefox の規則で %s を調べる', async (name, selection) => {
-    expect(await inspectFixture(name, 'first-supported')).toMatchObject(inspected(selection))
+    ['two-second.mp4', { index: 0, codec: 'aac' }],
+    ['two-video-only.mp4', { index: 0, codec: 'aac' }],
+  ])('Firefox の規則で %s を調べる', async (name, track) => {
+    expect(await inspectFixture(name, 'first-supported')).toMatchObject(inspected({ track }))
   })
 
   it.each(['mp3', 'flac'])('ほかのコンテナに入った %s を再生できなくても、単体なら選ぶ', async (codec) => {
-    const standaloneOnly: PlayableCodecs = { mp4: ['aac'], other: [] }
+    const standaloneOnly: UnplayableCodecs = { mp4: [], other: ['mp3', 'flac'] }
     expect(await inspectFixture(`loud.${codec}`, 'chromium', standaloneOnly)).toEqual(
-      inspected({ track: { index: 0, codec }, unplayable: null, videoFps: null }),
+      inspected({ track: { index: 0, codec }, videoFps: null }),
     )
   })
 
@@ -61,28 +55,25 @@ describe('ファイルの調査', () => {
     ['ulaw.mkv', 'ulaw'],
   ])('%s の、Mediabunny が答えない形式と復号の設定を求める', async (name, codec) => {
     const file = new File([await readFile(new URL(name, directory))], name)
-    const codecs: PlayableCodecs = { mp4: [], other: ['alaw', 'ulaw'] }
-    const { response, source } = await inspect({ type: 'inspect', file, rule: 'chromium', playable: codecs })
-    expect(response).toMatchObject(inspected({ track: { index: 0, codec }, unplayable: null }))
+    const { response, source } = await inspect({
+      type: 'inspect',
+      file,
+      rule: 'chromium',
+      unplayable: withoutAc3,
+    })
+    expect(response).toMatchObject(inspected({ track: { index: 0, codec } }))
     expect(await source?.decoderConfig()).toEqual({ codec, sampleRate: 48000, numberOfChannels: 2 })
   })
 
   it('MOV に入った Vorbis の形式を求める', async () => {
-    const vorbis: PlayableCodecs = { mp4: ['vorbis'], other: [] }
-    expect(await inspectFixture('vorbis.mov', 'chromium', vorbis)).toMatchObject(
-      inspected({ track: { index: 0, codec: 'vorbis' }, unplayable: null }),
-    )
-  })
-
-  it('形式が分からなければ、拡張子を示す', async () => {
-    expect(await inspectFixture('mp2.mkv')).toMatchObject(
-      inspected({ track: null, unplayable: { codec: 'mkv' } }),
+    expect(await inspectFixture('vorbis.mov')).toMatchObject(
+      inspected({ track: { index: 0, codec: 'vorbis' } }),
     )
   })
 
   it('音声だけのファイルでは、フレームレートを null にする', async () => {
     expect(await inspectFixture('surround-7.1.flac')).toEqual(
-      inspected({ track: { index: 0, codec: 'flac' }, unplayable: null, videoFps: null }),
+      inspected({ track: { index: 0, codec: 'flac' }, videoFps: null }),
     )
   })
 
@@ -99,7 +90,12 @@ describe('ファイルの調査', () => {
     ['short.mp4', 3],
   ])('%s の全体の長さを求める', async (name, seconds) => {
     const file = new File([await readFile(new URL(name, directory))], name)
-    const { source, measureDuration } = await inspect({ type: 'inspect', file, rule: 'chromium', playable })
+    const { source, measureDuration } = await inspect({
+      type: 'inspect',
+      file,
+      rule: 'chromium',
+      unplayable: withoutAc3,
+    })
     expect(await measureDuration()).toBeCloseTo(seconds, 1)
     expect(await source?.duration()).toBeCloseTo(seconds, 1)
   })

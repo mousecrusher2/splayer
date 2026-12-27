@@ -60,10 +60,3 @@ test('オプトアウト中と、音声のないファイルでは通知しな�
   await expectPlaying(page)
   await expect(page.getByTestId('notice')).toHaveCount(0)
 })
-
-test('AC-3 だけの MP4 では、音声が再生されないことだけを伝える', async ({ page }) => {
-  await chooseFiles(page, media('ac3-only.mp4'))
-  await expect(notice(page, messages.unplayableAudio('ac3'))).toBeVisible()
-  await expectPlaying(page)
-  await expect(page.getByTestId('notice')).toHaveCount(1)
-})
