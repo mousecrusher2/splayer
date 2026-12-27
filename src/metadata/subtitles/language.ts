@@ -8,7 +8,7 @@ export function languageFromFileName(fileName: string): string | null {
 
 /**
  * 言語の部分から、採用できるところまでの BCP 47 タグを作る。翻訳元の言語、名前付きの字幕の識別子、`orig` の
- * どれも文字や地域の形にならないため、そこで打ち切られる(contracts/input-files.md の「言語」)。
+ * どれも文字や地域の形にならないため、そこで打ち切られる。
  */
 export function parseLanguageTag(text: string): string | null {
   const [first = '', ...rest] = text.split('-')

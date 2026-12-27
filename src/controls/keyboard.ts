@@ -141,7 +141,7 @@ function findBinding(event: KeyboardEvent, mac: boolean): Binding | undefined {
 
 export type KeyboardOptions = Readonly<{ commands: Commands; signal: AbortSignal; mac?: boolean }>
 
-/** キー操作を、フォーカスの位置によらず受け取る(contracts/ui-operations.md の「2. キー操作」)。 */
+/** キー操作を、フォーカスの位置によらず受け取る(FR-020)。 */
 export function watchKeyboard({ commands, signal, mac = isMac() }: KeyboardOptions): void {
   const space = new LongPress(commands)
   const options = { capture: true, signal }

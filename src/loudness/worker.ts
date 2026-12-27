@@ -2,7 +2,7 @@ import { analyze } from './analyze'
 import { type Inspection, inspect } from './inspect'
 import type { Failed, WorkerRequest, WorkerResponse } from './protocol'
 
-/** 解析 Worker の入口。ファイルを1つ扱うごとに起動される(contracts/loudness-worker.md)。 */
+/** 解析 Worker の入口。ファイルを1つ扱うごとに起動される。 */
 
 const failed: Failed = { type: 'failed', reason: 'error' }
 let inspection: Inspection | null = null

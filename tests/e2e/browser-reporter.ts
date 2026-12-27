@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Reporter, TestCase } from '@playwright/test/reporter'
 
-/** 実行したブラウザの種類と版を、結果の末尾と `test-results/browsers.json` に残す(quickstart.md)。 */
+/** 実行したブラウザの種類と版を、結果の末尾と `test-results/browsers.json` に残す。 */
 export default class BrowserReporter implements Reporter {
   readonly #versions = new Map<string, Set<string>>()
 

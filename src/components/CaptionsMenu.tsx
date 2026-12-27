@@ -13,7 +13,7 @@ const noSubtitles: readonly SubtitleTrack[] = []
 const displayName = ({ lang }: SubtitleTrack) =>
   (lang !== null && languageName(lang)) || labels.unknownLanguage
 
-/** 字幕の一覧(contracts/ui-operations.md の「字幕の一覧」)。 */
+/** 字幕の一覧。 */
 export function CaptionsMenu() {
   const on = usePlayer((state) => state.settings.captionsOn)
   const subtitles = usePlayer((state) => state.session?.data.subtitles ?? noSubtitles)

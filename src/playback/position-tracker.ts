@@ -5,8 +5,8 @@ import { isAtEnd } from './position'
 const saveIntervalMilliseconds = 5000
 
 /**
- * 再生位置を記録し、今の位置を保存する関数を返す。準備中と、位置が末尾にあるときは、どの場合も保存しない
- * (data-model.md の「PositionRecord」)。
+ * 再生位置を記録し、今の位置を保存する関数を返す。準備中と、位置が末尾にあるときは、どの場合も保存しない。
+ * 準備中の 0 秒で保存済みの位置を上書きすることと、次に開いたときに末尾から始まることを防ぐためである。
  */
 export function trackPosition({ store, id, video, signal }: SessionContext): () => void {
   let savedAt = performance.now()

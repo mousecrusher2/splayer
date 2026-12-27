@@ -9,7 +9,7 @@ const doubleMilliseconds = 300
 
 type PointerOptions = Readonly<{ commands: Commands; store: Store; autoHide: AutoHide; signal: AbortSignal }>
 
-/** 映像の表示領域の操作(contracts/ui-operations.md の「3. 映像の表示領域の操作」)。 */
+/** 映像の表示領域の操作(FR-021)。 */
 export function watchPointer(
   surface: HTMLElement,
   { commands, store, autoHide, signal }: PointerOptions,

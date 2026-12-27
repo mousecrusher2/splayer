@@ -33,7 +33,7 @@ export const emptyVideoData: VideoData = {
   storyboard: null,
 }
 
-/** 読み取れた結果を、後から指定したものを優先する規則で1つにまとめる(data-model.md の「VideoData」)。 */
+/** 読み取れた結果を、後から指定したものを優先する規則で1つにまとめる(FR-024)。 */
 export function mergeReading(
   data: VideoData,
   reading: Reading,

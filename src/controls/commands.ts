@@ -13,7 +13,7 @@ const minRate = 0.25
 const maxRate = 2
 
 /**
- * キー、ポインター、ボタン、メディアキーが呼ぶ操作(contracts/ui-operations.md の「1. コマンド」)。
+ * キー、ポインター、ボタン、メディアキーが呼ぶ操作(FR-019、FR-021)。
  * `current` は、開いているセッションを返す。
  */
 export function createCommands(store: Store, current: () => SessionContext | null) {

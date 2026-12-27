@@ -1,4 +1,4 @@
-/** 実行中のデータの型。項目の意味と規則は specs/001-local-media-player/data-model.md に従う。 */
+/** 実行中のデータの型。時刻と長さの単位は秒とする。 */
 
 /** ファイルの4条件を配列にした JSON 文字列。 */
 export type FileId = string
@@ -9,12 +9,16 @@ export type AudioTrackInfo = Readonly<{
   codec: string
 }>
 
+/** `measured` のほかは補正しない。再生を始めた後は変えない。 */
 export type LoudnessState =
   | Readonly<{ kind: 'pending' }>
   | Readonly<{ kind: 'analyzing'; progress: number }>
   | Readonly<{ kind: 'measured'; lufs: number }>
+  /** 解析は終わったが、無音などで値が定まらない。 */
   | Readonly<{ kind: 'unmeasurable' }>
+  /** 再生される音声がないか、オプトアウト中で記録もない。 */
   | Readonly<{ kind: 'none' }>
+  /** WebCodecs がなく、解析できない。 */
   | Readonly<{ kind: 'unavailable' }>
   | Readonly<{ kind: 'unsupported'; codec: string; sampleRate?: number; channels?: number }>
   | Readonly<{ kind: 'failed' }>
@@ -22,6 +26,7 @@ export type LoudnessState =
 /** `empty` はセッションがない状態を指し、値としては持たない。 */
 export type Phase = 'preparing' | 'blocked' | 'playing' | 'paused' | 'ended'
 
+/** 長押しを始める前の速度と、一時停止中だったか。離したときに戻す。 */
 export type HoldState = Readonly<{ rate: number; wasPaused: boolean }>
 
 export type HeatmapSegment = Readonly<{ start: number; end: number; value: number }>
@@ -37,10 +42,14 @@ export type StoryboardLayout = Readonly<{
 export type Cue = Readonly<{ start: number; end: number; text: string }>
 
 export type SubtitleTrack = Readonly<{
+  /** 拡張子を含むファイル名。セッションの中で字幕を見分けるのに使う。 */
   fileName: string
+  /** BCP 47 の言語タグ。分からなければ `null`。 */
   lang: string | null
   cues: readonly Cue[]
+  /** この名前の字幕を最初に読み込めた順番。同名の字幕で置き換えても変えない。 */
   order: number
+  /** 指定された順番。同名の字幕は、これが大きいものを残す。 */
   inputOrder: number
 }>
 
@@ -73,6 +82,7 @@ export type VideoData = Readonly<{
   chapters: readonly Chapter[]
   fps: number | null
   storyboardLayouts: readonly StoryboardLayout[]
+  /** 使っている `.info.json` が指定された順番。なければ `null`。 */
   infoOrder: number | null
   subtitles: readonly SubtitleTrack[]
   thumbnail: Thumbnail | null
@@ -85,7 +95,9 @@ type Target = Readonly<{
   file: File
   video: HTMLVideoElement
   data: VideoData
+  /** 読み込み中の動画データのファイル数。 */
   pendingData: number
+  /** 次に指定された動画データに割り当てる番号。読み込みの完了順によらず、後の指定を優先するために使う。 */
   nextInputOrder: number
 }>
 
@@ -93,12 +105,16 @@ export type Candidate = Target
 
 export type Session = Target &
   Readonly<{
+    /** 計算できるまでと、計算できなかったときは `null`。 */
     fileId: FileId | null
+    /** ブラウザが最初に再生する音声。確定するまでと、再生される音声がないときは `null`。 */
     track: AudioTrackInfo | null
+    /** 動画本体から求めたフレームレート。求められなければ `null` とし、`VideoData.fps` を使う。 */
     videoFps: number | null
     /** ファイルを調べて求めた長さ。`video.duration` が有限の値でない間だけ使う(research.md の R15)。 */
     measuredDuration: number | null
     loudness: LoudnessState
+    /** この動画で利用者が選んだ字幕の `fileName`。選ぶまで `null`。 */
     selectedSubtitle: string | null
     phase: Phase
   }>

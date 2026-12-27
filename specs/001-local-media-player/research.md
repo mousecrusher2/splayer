@@ -1,6 +1,9 @@
 # Research: ローカルメディアプレーヤー
 
-**Date**: 2026-12-26 | **Plan**: [plan.md](./plan.md) | **Spec**: [spec.md](./spec.md)
+**Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
+
+最初の実装での調査と実測の記録。技術を選んだ理由と、コードの書き方の理由を残すためのもので、今後は更新しない。今の動作は
+[spec.md](./spec.md) とコードを正とする。
 
 「実測」と書いた項目は、2026-12-25 に Windows 11(24 論理コア)で、Chrome 159、Edge 159、
 Playwright 版 Firefox 162 を使って確かめた。コーデックの対応は、通常版 Firefox でも同じ結果だった。
@@ -36,7 +39,7 @@ Edge 159.0.4402.78、Playwright 版 Firefox 162.0.1 で追加で確かめた。
 - **Rationale**: 保存済みの値から補正量を求めるのに復号は要らない。解析が有効で結果を読み出せないときだけ
   [復号の可否](https://developer.mozilla.org/en-US/docs/Web/API/AudioDecoder/isConfigSupported_static)を調べる。
   `AudioDecoder` がなければ PCM を含めて解析せず、形式に非対応なら形式を添え、いずれも補正されないことを
-  伝えて元の音量で再生する。オプトアウト中の扱いは [Worker 契約](./contracts/loudness-worker.md) に従う。
+  伝えて元の音量で再生する。オプトアウト中の扱いは FR-038 に従う。
 - **順序**: 先頭から末尾まで、1つの復号器で順に処理する。区間に分けて並列に復号しない(理由は R3)。
 - **メモリ**: 圧縮ファイルと復号音声は逐次処理する。全体の長さに応じて残すのは R3 のブロック集計値である。
 - **実測(30分、48 kHz、ステレオ、WASM でのラウドネスの計算を含む)**:
@@ -121,7 +124,7 @@ Ogg の FLAC がある。HE-AAC(2ch)は、3ブラウザとも復号できた。x
 ### サンプリング周波数
 
 - **Decision**: 復号した音声を、そのサンプリング周波数のまま計算する。リサンプリングしない。係数は周波数ごとに
-  事前に求めた表([coefficients.json](./contracts/k-weighting/coefficients.json))から選ぶ。
+  事前に求めた表([coefficients.json](../../crates/loudness/k-weighting/coefficients.json))から選ぶ。
 - **使う周波数の値**: ファイルのメタデータではなく、復号した音声(`AudioData`)の `sampleRate` を使う。
   HE-AAC には、メタデータが 22.05 kHz でも復号後は 44.1 kHz になるファイルがある(3ブラウザで実測)。
   メタデータに従うと、フィルターもブロックの長さも誤る。Opus は、元の周波数によらず 48 kHz で復号される。
@@ -157,7 +160,7 @@ Ogg の FLAC がある。HE-AAC(2ch)は、3ブラウザとも復号できた。x
 - **表にない周波数**: 37.8 kHz や 50 kHz の FLAC は、3ブラウザとも復号できる。しかし、係数を用意しないため
   補正しない(利用者の判断)。「解析できない形式」とし、周波数も示して、元の音量で再生する。AAC、MP3、Opus が
   使う周波数はすべて表にあるので、対象は特殊な FLAC、WAV、Vorbis に限られる。必要になれば、表に加えるだけで対応できる。
-- **係数の再現性**: `contracts/k-weighting/design.py` は、Python の標準ライブラリの `decimal` だけで計算し、最後に
+- **係数の再現性**: `crates/loudness/k-weighting/design.py` は、Python の標準ライブラリの `decimal` だけで計算し、最後に
   倍精度へ丸める。numpy や scipy は、版や環境によって結果が変わりうるため使わない。`python design.py --check` は、
   求め直した結果が `coefficients.json` と完全に一致するかを調べる。Windows の Python 3.11〜3.15 と Linux の
   Python 3.14 で一致した。係数は、`decimal` の別の実装でも、計算の桁数を 40〜120 桁に変えても、ビット単位で
@@ -232,7 +235,7 @@ Ogg の FLAC がある。HE-AAC(2ch)は、3ブラウザとも復号できた。x
 ## R7. ファイルの同一性と保存先
 
 - **Decision**: 名前、大きさ、更新日時、[Blob.slice](https://developer.mozilla.org/en-US/docs/Web/API/Blob/slice)
-  で切り出した部分の SHA-256 を [FileId](./data-model.md#fileid) にまとめる。位置にはこの識別子を、
+  で切り出した部分の SHA-256 を 識別子(`FileId`)にまとめる。位置にはこの識別子を、
   解析結果にはさらに音声と計算方法の版を使う。設定は `localStorage`、記録は IndexedDB に保存する。
 - **Rationale**: 読む量は最大 192 KiB。照合しない部分だけの変更は同一視する(FR-018)。位置と解析結果を
   分けることで、同じファイルの別音声や旧版の解析結果を使わずに位置を引き継げる。
@@ -245,7 +248,7 @@ Ogg の FLAC がある。HE-AAC(2ch)は、3ブラウザとも復号できた。x
 ## R8. yt-dlp のファイル
 
 yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確認した。読み取りの規則は
-[contracts/input-files.md](./contracts/input-files.md) に定める。
+`src/metadata/` にある。
 
 - **`fps` は検証が必要**: ストーリーボードを選んで取得した `.info.json` では、最上位の `fps` が
   `0.2015…`(画像の間隔)になる。`vcodec` が `none` のときや 1 未満のときは使わない。
@@ -366,8 +369,7 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
     書かず、コンパイラーに任せる。`logDiagnostics` を有効にし、自作の部品で最適化の見送りがないか確かめる。
 - **shadcn/ui を使う範囲**: ボタン、ポップオーバー(速度、字幕、設定、チャプターの一覧)、ダイアログ
   (キー操作の一覧)、スライダー(音量)、進み具合に使う。シークバーは、heatmap、チャプターの区切り、
-  画像を重ねるため、Tailwind で自作する。通知は、複数を並べて示すため、Base UI の Toast を直接使う
-  ([画面と操作](./contracts/ui-operations.md) の「見た目」)。
+  画像を重ねるため、Tailwind で自作する。通知は、複数を並べて示すため、Base UI の Toast を直接使う。
 - **キー操作との両立(実測)**: shadcn/ui のスライダーなどは、矢印キーを自分で処理する。ウィンドウの
   キャプチャ段階で先に受け取って伝播を止めると、値は変わらず、splayer のコマンドだけが動いた。設定画面の中だけは
   先に受け取らず、部品とブラウザに任せる(利用者の判断)。
@@ -383,7 +385,7 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
 
 - **Decision**: セッションごとに再生開始を1か所で判断する。実際に解析する経路では、解析の完了と
   動画データの読み込み完了の両方を待つ。この間は解析が先に終わっても FR-044 を適用する。オプトアウトで
-  待機を抜けるときは、すでに得た結果を保つ。詳細は [状態遷移](./data-model.md) に定める。
+  待機を抜けるときは、すでに得た結果を保つ。判断は `src/session/prepare.ts` にある。
 - **Rationale**: 終了順が逆でも、通知、音量、開始位置、再生開始の回数が変わらない。以前のセッションの
   完了通知を破棄すれば、切り替え後に前の字幕や補正が反映されることもない。
 - **Alternatives considered**: 解析の終了だけでキー操作を有効にすると、追加データを待つ間にシークが通る。
@@ -393,7 +395,7 @@ yt-dlp 2026.12.12 で取得した実ファイルと、yt-dlp のソースで確�
   [IndexedDB を含む保存状態](https://playwright.dev/docs/api/class-browsercontext#browser-context-storage-state)
   を、同じオリジンのまま機能を無効にした Firefox に渡す。配列のキー、`lufs` の小数と `null`、ファイルの更新日時が
   変わらずに引き継がれ、無効にした側の Worker に `AudioDecoder` がないことを確かめた(実測)。[Playwright の Firefox](https://playwright.dev/docs/browsers#firefox)
-  と通常版は検証記録で区別する。自動化できない操作は [手動の確認](./quickstart.md#手動の確認) に分ける。
+  と通常版は検証記録で区別する。自動化できない操作は [手動の確認](../../README.md#手動の確認) に分ける。
 
 ## R15. 長さが記録されていない動画
 

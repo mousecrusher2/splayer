@@ -1,7 +1,7 @@
 import type { DataFile } from '@/metadata/load-data'
 import { classify } from './classify'
 
-/** 指定されたファイルの扱い(contracts/input-files.md の「2. 指定の扱い」)。 */
+/** 指定されたファイルの扱い。 */
 export type Selection =
   | Readonly<{ kind: 'switch'; media: File; data: readonly DataFile[] }>
   | Readonly<{ kind: 'add'; target: 'candidate' | 'session'; data: readonly DataFile[] }>

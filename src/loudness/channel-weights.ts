@@ -1,6 +1,7 @@
 /**
- * BS.1770 のチャンネルの重み。`AudioData` からはチャンネル数しか分からないため、並びは
- * contracts/loudness-worker.md の「チャンネルの重み」のとおりとみなす。
+ * BS.1770 のチャンネルの重み。`AudioData` からはチャンネル数しか分からないため、5チャンネルは
+ * L、R、C、Ls、Rs、6チャンネルは L、R、C、LFE、Ls、Rs の並びとみなす。ほかのチャンネル数は
+ * 解析しない(FR-010)。
  */
 const weights: Readonly<Record<number, readonly number[]>> = {
   1: [1],

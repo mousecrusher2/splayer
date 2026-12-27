@@ -2,9 +2,7 @@
  * ITU-R BS.1770 の統合ラウドネスを、規格の式のとおりに計算する検証用の実装。
  * 計算を減らす工夫はせず、二乗和もブロックごとに求め直す。
  */
-import table from '../../../specs/001-local-media-player/contracts/k-weighting/coefficients.json' with {
-  type: 'json',
-}
+import table from '../../../crates/loudness/k-weighting/coefficients.json' with { type: 'json' }
 
 const rates: Record<string, { sections: number[][] }> = table.rates
 

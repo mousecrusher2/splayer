@@ -19,7 +19,7 @@ const parsers = new Map<string, (text: string) => Parsed>([
   ['json3', (text) => ({ cues: parseJson3(text) })],
 ])
 
-/** 字幕を読み取る(contracts/input-files.md の「4. 字幕」)。 */
+/** 字幕を読み取る。 */
 export const readSubtitle: Reader = async (file) => {
   const parse = parsers.get(file.name.split('.').at(-1)?.toLowerCase() ?? '')
   if (!parse) throw new Error('字幕の形式ではありません')

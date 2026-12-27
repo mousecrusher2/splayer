@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { measure } from './rate-suite'
 
-/** EBU が配布する音声の置き場所。再配布できないため Git に含めない。取得の手順は quickstart.md の「準備」にある。 */
+/** EBU が配布する音声の置き場所。再配布できないため Git に含めない。取得の手順は README.md にある。 */
 const directory = new URL('../../fixtures/ebu/', import.meta.url)
 
 /** 16、24、32 ビットの整数の PCM を持つ WAV を読む。 */

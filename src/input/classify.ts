@@ -1,7 +1,7 @@
 export type DataKind = 'info' | 'subtitle' | 'storyboard' | 'thumbnail'
 export type FileKind = 'ignored' | 'media' | DataKind
 
-/** 上から順に調べる(contracts/input-files.md の「1. 種類の判別」)。 */
+/** 上から順に調べる。 */
 const rules: readonly (readonly [readonly string[], FileKind])[] = [
   [['.live_chat.json', '.description'], 'ignored'],
   [['.info.json'], 'info'],

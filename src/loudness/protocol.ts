@@ -1,6 +1,6 @@
 import type { AudioTrackInfo } from '@/session/types'
 
-/** 画面側と解析 Worker のやり取り(contracts/loudness-worker.md)。 */
+/** 画面側と解析 Worker のやり取り。中止の要求はなく、中止するときは Worker を終了する。 */
 
 /** ブラウザが最初に再生する音声の求め方(research.md の R5)。`nativeIndex` は、ブラウザに直接確かめた結果。 */
 export type SelectionRule = 'chromium' | 'first-supported' | Readonly<{ nativeIndex: number | null }>

@@ -163,7 +163,7 @@ async function decodeAll(
   }
 }
 
-/** 音声の全体を1つの復号器で順に復号し、統合ラウドネスを求める(contracts/loudness-worker.md)。 */
+/** 音声の全体を1つの復号器で順に復号し、統合ラウドネスを求める。 */
 export async function analyze(
   source: AudioSource,
   onProgress: (ratio: number) => void,

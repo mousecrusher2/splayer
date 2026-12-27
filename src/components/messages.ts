@@ -1,4 +1,4 @@
-/** 画面に出す文と部品の名前(contracts/ui-operations.md の「5. 表示する文」)。E2E テストもここから読む。 */
+/** 画面に出す文と部品の名前。E2E テストもここから読む。 */
 
 const codecNames: Record<string, string> = {
   aac: 'AAC',

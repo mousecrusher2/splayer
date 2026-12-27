@@ -65,7 +65,7 @@ async function readSheet(part: Part, start: number, duration: number): Promise<S
   }
 }
 
-/** ストーリーボードを読み取る(contracts/input-files.md の5)。 */
+/** ストーリーボードを読み取る。 */
 export const readStoryboard: Reader = async (file) => {
   const parts = splitParts(new Uint8Array(await file.arrayBuffer()))
   const images = parts.filter(isImage).sort((a, b) => partNumber(a) - partNumber(b))

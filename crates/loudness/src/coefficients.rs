@@ -1,6 +1,6 @@
 //! K 特性フィルターの係数。
 //!
-//! 値は specs/001-local-media-player/contracts/k-weighting/coefficients.json の写しで、
+//! 値は crates/loudness/k-weighting/coefficients.json の写しで、
 //! 一致することを tests/bs1770.rs で確かめる。値を変えたら、キャッシュの `algorithm` の版番号も増やす。
 
 /// 2次のフィルター1段。並びは `b0, b1, b2, a1, a2` で、`a0` は 1 とする。

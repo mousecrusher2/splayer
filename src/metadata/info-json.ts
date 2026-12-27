@@ -50,7 +50,7 @@ function readFps({ fps: value, vcodec }: JsonObject): number | null {
   return fps !== null && fps >= 1 && vcodec !== 'none' ? fps : null
 }
 
-/** `.info.json` から、使う項目だけを取り出す(contracts/input-files.md の3)。 */
+/** `.info.json` から、使う項目だけを取り出す(FR-025)。 */
 export const readInfoJson: Reader = async (file) => {
   const info: unknown = JSON.parse(await file.text())
   if (!isObject(info)) throw new Error('最上位がオブジェクトではありません')

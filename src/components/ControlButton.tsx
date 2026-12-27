@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 
 /**
  * 操作部のボタンと、一覧や通知を閉じるボタン。マウスやタップで押してもフォーカスを移さない。押した直後の `Space` が、同じボタンを
- * もう一度押すことを防ぐためである(contracts/ui-operations.md の「2. キー操作」)。
+ * もう一度押すことを防ぐためである。
  */
 export function ControlButton({
   label,

@@ -2,7 +2,7 @@ import type { FileId } from '@/session/types'
 
 const blockSize = 65536
 
-/** 照合する部分。3区間に分けられない大きさなら、全体を1回だけ読む(data-model.md の「FileId」)。 */
+/** 照合する部分。3区間に分けられない大きさなら、全体を1回だけ読む(FR-018)。 */
 function matchedParts(file: File): Blob {
   const { size } = file
   if (size <= 3 * blockSize) return file

@@ -15,7 +15,7 @@ export type PrepareOptions = Readonly<{ createClient: () => LoudnessClient }>
 type Outcome = Readonly<{
   loudness: LoudnessState
   notice?: NoticeInput
-  /** 動画データの読み込みを待ってから始めるか(data-model.md の「再生開始の判断」)。 */
+  /** 動画データの読み込みを待ってから始めるか。記録、オプトアウト、WebCodecs か音声がないことで解析しないなら待たない(FR-014)。 */
   waitsForData: boolean
 }>
 
@@ -66,8 +66,7 @@ async function identify({ store, id }: SessionContext, file: File): Promise<File
 }
 
 /**
- * 補正量と位置を決めて、再生を始める。始める判断は、ここだけで行う(research.md の R14)。手順は
- * contracts/loudness-worker.md の「手順」に従う。
+ * 補正量と位置を決めて、再生を始める。始める判断は、ここだけで行う(research.md の R14)。
  */
 export async function prepare(
   context: SessionContext,

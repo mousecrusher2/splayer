@@ -1,11 +1,10 @@
-//! 計算が ITU-R BS.1770 と contracts/loudness-worker.md のとおりか確かめる。
+//! 計算が ITU-R BS.1770 のとおりか確かめる。
 //! 検証用の実装との比較と EBU Tech 3341 の信号は、WASM を通して TypeScript 側で確かめる。
 
 use loudness::coefficients::{Section, TABLE, find};
 use loudness::meter::{Meter, gated_loudness};
 
-const JSON: &str =
-    include_str!("../../../specs/001-local-media-player/contracts/k-weighting/coefficients.json");
+const JSON: &str = include_str!("../k-weighting/coefficients.json");
 
 /// `design.py` が出力する、1行に値が1つだけの JSON を読む。
 fn read_json() -> Vec<(u32, Vec<f64>)> {

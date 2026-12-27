@@ -26,7 +26,7 @@ function readHeaders(): [string, string][] {
   return headers
 }
 
-/** 配信時と同じ応答ヘッダーを `vite preview` にも付ける(contracts/deployment.md)。 */
+/** 配信時と同じ応答ヘッダーを `vite preview` にも付ける。 */
 function previewHeaders(): Plugin {
   return {
     name: 'splayer:preview-headers',

@@ -9,7 +9,7 @@ if (!root) throw new Error('#root がありません')
 
 createRoot(root).render(
   <StrictMode>
-    {/* `style-src 'self'` のまま動かすため、部品に `<style>` を挿入させない(contracts/deployment.md)。 */}
+    {/* `style-src 'self'` のまま動かすため、部品に `<style>` を挿入させない。 */}
     <CSPProvider disableStyleElements>
       <App />
     </CSPProvider>

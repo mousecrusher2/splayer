@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LoudnessMeter, supportsSampleRate } from '@/loudness/wasm'
-import table from '../../../specs/001-local-media-player/contracts/k-weighting/coefficients.json'
+import table from '../../../crates/loudness/k-weighting/coefficients.json'
 import { describeSampleRates, measure, sampleRates } from './rate-suite'
 import { integratedLoudness } from './reference'
 

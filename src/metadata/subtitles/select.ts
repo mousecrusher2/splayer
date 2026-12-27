@@ -1,7 +1,7 @@
 import type { SubtitleTrack } from '@/session/types'
 import { primaryLanguage } from './language'
 
-/** 表示する字幕を決める(data-model.md の「表示する字幕の決め方」)。 */
+/** 表示する字幕を決める(FR-035)。 */
 export function selectSubtitle(
   tracks: readonly SubtitleTrack[],
   {
