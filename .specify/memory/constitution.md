@@ -34,7 +34,7 @@
   - MAJOR: 後方互換性のない、原則またはガバナンスの削除・再定義
   - MINOR: 原則またはセクションの追加、もしくは内容の実質的な拡張
   - PATCH: 意味を変えない明確化、表現の修正、誤字の修正
-- **準拠の確認**: 実装計画の Constitution Check で、計画が Core Principles に適合することを
+- **準拠の確認**: 配信物の構成か配信方式を変えるときに、Core Principles に適合することを
   確認しなければならない(MUST)。
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
+**Version**: 1.1.1 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-27
