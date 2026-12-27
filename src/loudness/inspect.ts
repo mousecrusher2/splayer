@@ -108,6 +108,10 @@ export async function inspect(request: InspectRequest): Promise<Inspection> {
     return await inspectFile(request)
   } catch {
     const reason = typeof AudioDecoder === 'undefined' ? 'no-webcodecs' : 'unsupported'
-    return { response: { type: 'failed', reason }, source: null, measureDuration: async () => null }
+    return {
+      response: { type: 'failed', reason },
+      source: null,
+      measureDuration: () => Promise.resolve(null),
+    }
   }
 }

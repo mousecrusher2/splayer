@@ -46,7 +46,7 @@ const progress = (page: Page) => page.getByTestId('analysis-progress')
 function progressText(): RegExp {
   const sample = messages.analyzing(0.42)
   expect(sample).toContain('42%')
-  return new RegExp(`^${sample.replace(/[()]/g, '\\$&').replace('42', '\\d+')}`)
+  return new RegExp(`^${sample.replaceAll(/[()]/g, '\\$&').replace('42', '\\d+')}`)
 }
 const volume = async (page: Page) => (await playback(page))?.volume
 const record = (page: Page, channels = 2) => page.evaluate((count) => window.recordNext(count), channels)

@@ -67,7 +67,7 @@ export function connectCaptions({ store, id, video, signal }: SessionContext): v
         'cuechange',
         () => {
           const active = [...(track?.activeCues ?? [])].flatMap((cue) => cues.get(cue) ?? [])
-          captionLines.set(active.sort((a, b) => a.start - b.start).map(({ text }) => text))
+          captionLines.set(active.toSorted((a, b) => a.start - b.start).map(({ text }) => text))
         },
         { signal },
       )

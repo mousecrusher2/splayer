@@ -126,7 +126,8 @@ export async function dropFiles(page: Page, files: Files): Promise<void> {
     element.type = 'file'
     element.multiple = true
     element.hidden = true
-    return document.body.appendChild(element)
+    document.body.append(element)
+    return element
   })
   await input.setInputFiles(files)
   await input.evaluate((element) => {
@@ -265,7 +266,7 @@ export async function holdMedia(page: Page): Promise<void> {
         },
       }
       return element
-    } as typeof document.createElement
+    }
   })
 }
 
@@ -308,11 +309,11 @@ export async function holdReads(page: Page, names: string[]): Promise<void> {
 /** 止めている読み取りのうち、`name` のファイルの `index` 番目(指定した順)を進める。 */
 export async function releaseRead(page: Page, name: string, index = 0): Promise<void> {
   await page.waitForFunction(
-    ([target, position]) => window.heldReads.filter((read) => read.name === target).length > position,
+    ([target, position]) => window.heldReads.filter((held) => held.name === target).length > position,
     [name, index] as const,
   )
   await page.evaluate(
-    ([target, position]) => window.heldReads.filter((read) => read.name === target)[position]?.release(),
+    ([target, position]) => window.heldReads.filter((held) => held.name === target)[position]?.release(),
     [name, index] as const,
   )
 }

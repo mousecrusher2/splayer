@@ -4,14 +4,17 @@ import * as untypedBindings from '../../crates/loudness/pkg/loudness_bg.js'
 import type * as Exports from '../../crates/loudness/pkg/loudness_bg.wasm'
 import dataUrl from '../../crates/loudness/pkg/loudness_bg.wasm?url&inline'
 
+// oxlint-disable-next-line typescript/no-unsafe-assignment -- 型は loudness.d.ts と同じである。
 const bindings: typeof Bindings & { __wbg_set_wasm: (exports: typeof Exports) => void } = untypedBindings
 
 /** 埋め込んだ WASM を組み立てる。CSP で通信を禁止しているため、`fetch` は使えない(R12)。 */
 function instantiate(): typeof Exports {
   const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0))
   const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes), {
+    // oxlint-disable-next-line typescript/no-unsafe-assignment -- WASM が呼び出すだけで、型は使わない。
     './loudness_bg.js': untypedBindings,
   })
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 埋め込んだ WASM の型は決まっている。
   return exports as typeof Exports
 }
 

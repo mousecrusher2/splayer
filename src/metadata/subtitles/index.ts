@@ -24,7 +24,7 @@ export const readSubtitle: Reader = async (file) => {
   const parse = parsers.get(file.name.split('.').at(-1)?.toLowerCase() ?? '')
   if (!parse) throw new Error('字幕の形式ではありません')
   // `text()` は BOM を取り除く。
-  const { cues, lang } = parse((await file.text()).replace(/\r\n?/g, '\n'))
+  const { cues, lang } = parse((await file.text()).replaceAll(/\r\n?/g, '\n'))
   return {
     kind: 'subtitle',
     fileName: file.name,
@@ -38,7 +38,7 @@ function tidy(cues: readonly Cue[]): readonly Cue[] {
   return cues
     .map(({ start, end, text }) => ({ start: roundToMs(start), end: roundToMs(end), text: tidyText(text) }))
     .filter(({ start, end, text }) => start >= 0 && end > start && text !== '')
-    .sort((a, b) => a.start - b.start)
+    .toSorted((a, b) => a.start - b.start)
 }
 
 /** 計算の誤差で、形式ごとに時刻がわずかに変わるのを防ぐ。 */

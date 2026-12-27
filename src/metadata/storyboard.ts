@@ -7,7 +7,7 @@ import type { Arrange } from './video-data'
 type Headers = ReadonlyMap<string, string>
 
 function parseHeaders(text: string): Headers {
-  const lines = text.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)
+  const lines = text.replaceAll(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)
   return new Map(
     lines.flatMap((line): [string, string][] => {
       const colon = line.indexOf(':')
@@ -68,7 +68,7 @@ async function readSheet(part: Part, start: number, duration: number): Promise<S
 /** ストーリーボードを読み取る。 */
 export const readStoryboard: Reader = async (file) => {
   const parts = splitParts(new Uint8Array(await file.arrayBuffer()))
-  const images = parts.filter(isImage).sort((a, b) => partNumber(a) - partNumber(b))
+  const images = parts.filter(isImage).toSorted((a, b) => partNumber(a) - partNumber(b))
   const sheets: StoryboardSheet[] = []
   let start = 0
   // 長い動画では画像が数百枚になる。復号した画像でメモリを使い切らないよう、1枚ずつ調べる。

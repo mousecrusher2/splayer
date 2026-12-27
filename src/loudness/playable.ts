@@ -34,6 +34,7 @@ export function unplayableCodecs(video: HTMLVideoElement): UnplayableCodecs {
 
 /** ブラウザに直接確かめられればその結果を、できなければエンジンごとの規則を返す。 */
 export function selectionRule(video: HTMLVideoElement): SelectionRule {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 一部のブラウザにだけあり、標準の型定義にない。
   const { audioTracks } = video as { audioTracks?: AudioTrackList }
   if (audioTracks && audioTracks.length > 0) {
     const index = Array.from(audioTracks).findIndex(({ enabled }) => enabled)

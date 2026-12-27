@@ -31,7 +31,7 @@ export function App() {
     <>
       <main
         data-testid="player"
-        className={cn('relative h-full w-full overflow-hidden bg-black', !controlsVisible && 'cursor-none')}
+        className={cn('relative size-full overflow-hidden bg-black', !controlsVisible && 'cursor-none')}
       >
         {video ? <VideoSurface video={video} /> : <EmptyState />}
         <StartButton />

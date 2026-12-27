@@ -7,7 +7,7 @@ type Element = Readonly<{ id: number; start: number; end: number }>
 
 /** `from` から `to` までに並ぶ EBML の要素。中身は読まずに飛ばす。 */
 async function* elements(file: Blob, from: number, to: number): AsyncGenerator<Element> {
-  for (let position = from; position < to; ) {
+  for (let position = from; position < to;) {
     // 識別子は4バイトまで、大きさは8バイトまでで表す。
     const header = new Uint8Array(await file.slice(position, Math.min(position + 12, to)).arrayBuffer())
     // 先頭のバイトの上位に並ぶ0の数で、全体の長さが決まる。

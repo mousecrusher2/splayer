@@ -18,7 +18,7 @@ export function CaptionsOverlay() {
     >
       {lines.map((line, index) => (
         <p
-          // biome-ignore lint/suspicious/noArrayIndexKey: 同じ文が並ぶことがあり、並びのほかに見分けるものがない。
+          // oxlint-disable-next-line react/no-array-index-key -- 同じ文が並ぶことがあり、並びのほかに見分けるものがない。
           key={index}
           className="max-w-full rounded-sm bg-black/75 px-2 wrap-anywhere whitespace-pre-line"
         >

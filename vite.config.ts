@@ -62,7 +62,7 @@ function workerLicenses(): { collect: Plugin; emit: Plugin } {
       apply: 'build',
       generateBundle() {
         if (packages.size === 0) this.error('Worker に入ったパッケージを調べられません')
-        const sections = [...packages].sort().map((directory) => {
+        const sections = [...packages].toSorted().map((directory) => {
           const { name, version, license, repository } = JSON.parse(
             readFileSync(`${directory}/package.json`, 'utf8'),
           )
@@ -79,7 +79,7 @@ function workerLicenses(): { collect: Plugin; emit: Plugin } {
 const { collect, emit } = workerLicenses()
 
 export default defineConfig({
-  plugins: [react({ compiler: { logDiagnostics: true } }), tailwindcss(), previewHeaders(), emit],
+  plugins: [react({ compiler: { reportDiagnostics: true } }), tailwindcss(), previewHeaders(), emit],
   resolve: {
     alias: { '@': fromRoot('./src') },
   },

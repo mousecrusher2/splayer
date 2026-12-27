@@ -58,6 +58,7 @@ export function createLoudnessClient(startWorker: () => Worker): LoudnessClient 
       }
       receive = (response) => {
         if (response.type === 'progress') onProgress(response.ratio)
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 返事の種類は、要求の種類で決まる。
         else resolve(response as T | Failed)
       }
       worker.postMessage(message)

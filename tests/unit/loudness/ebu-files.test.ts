@@ -9,7 +9,7 @@ const directory = new URL('../../fixtures/ebu/', import.meta.url)
 function readWave(path: URL): { sampleRate: number; channels: Float32Array[] } {
   const bytes = readFileSync(path)
   const chunks = new Map<string, Buffer>()
-  for (let offset = 12; offset + 8 <= bytes.length; ) {
+  for (let offset = 12; offset + 8 <= bytes.length;) {
     const size = bytes.readUInt32LE(offset + 4)
     chunks.set(bytes.toString('latin1', offset, offset + 4), bytes.subarray(offset + 8, offset + 8 + size))
     offset += 8 + size + (size % 2)
@@ -23,7 +23,7 @@ function readWave(path: URL): { sampleRate: number; channels: Float32Array[] } {
   const channels = Array.from({ length: count }, (_, channel) =>
     Float32Array.from(
       { length: frames },
-      (_, frame) => data.readIntLE((frame * count + channel) * width, width) / 2 ** (width * 8 - 1),
+      (_sample, frame) => data.readIntLE((frame * count + channel) * width, width) / 2 ** (width * 8 - 1),
     ),
   )
   return { sampleRate: format.readUInt32LE(4), channels }

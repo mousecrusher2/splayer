@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 110,
+  "semi": false,
+  "singleQuote": true,
+  "sortImports": {
+    "newlinesBetween": false,
+    "groups": ["builtin", "external", "internal", ["parent", "sibling", "index"], "unknown"]
+  },
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    ".claude",
+    ".specify",
+    "specs",
+    "crates",
+    "public",
+    "src/components/ui",
+    "components.json",
+    "pnpm-lock.yaml",
+    "tests/fixtures/ytdlp",
+    "*.md"
+  ]
+}

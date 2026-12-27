@@ -296,6 +296,7 @@ async function holdAnalysis(page: Page): Promise<void> {
     window.releaseAnalysis = resolve
     const NativeWorker = window.Worker
     window.Worker = class extends NativeWorker {
+      // oxlint-disable-next-line accessor-pairs -- 画面側は代入するだけで、読まない。
       override set onmessage(receive: (event: MessageEvent) => void) {
         super.onmessage = (event) => {
           if (event.data.type === 'done') void promise.then(() => receive(event))

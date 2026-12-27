@@ -7,7 +7,11 @@ function element(id: number[], content: number[], size: number | null = content.
   return [...id, ...encoded, ...content]
 }
 const header = element([0x1a, 0x45, 0xdf, 0xa3], [])
-const padding = (length: number) => element([0xec], Array(length).fill(0))
+const padding = (length: number) =>
+  element(
+    [0xec],
+    Array.from({ length }, () => 0),
+  )
 const trackEntry = (number: number, tag: number) =>
   element(
     [0xae],

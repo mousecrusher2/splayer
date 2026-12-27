@@ -75,9 +75,9 @@ function widenPcm(chunk: EncodedAudioChunk): EncodedAudioChunk {
   const wide = new Uint8Array(samples * 4)
   // リトルエンディアンなので、先頭の1バイトが最も下の桁になる。
   for (let index = 0; index < samples; index += 1) {
-    wide[index * 4 + 1] = narrow[index * 3] as number
-    wide[index * 4 + 2] = narrow[index * 3 + 1] as number
-    wide[index * 4 + 3] = narrow[index * 3 + 2] as number
+    wide[index * 4 + 1] = narrow[index * 3] ?? 0
+    wide[index * 4 + 2] = narrow[index * 3 + 1] ?? 0
+    wide[index * 4 + 3] = narrow[index * 3 + 2] ?? 0
   }
   const { type, timestamp, duration } = chunk
   return new EncodedAudioChunk({ type, timestamp, duration: duration ?? undefined, data: wide })
@@ -120,7 +120,8 @@ async function decodeAll(
   measurement: Measurement,
   report: (seconds: number) => void,
 ): Promise<void> {
-  let failure: { error: unknown } | null = null
+  // 型を注釈で書くと、下の `while` で `null` のままとみなされる。
+  let failure = null as { error: unknown } | null
   let wake = () => {}
   const fail = (error: unknown) => {
     failure ??= { error }

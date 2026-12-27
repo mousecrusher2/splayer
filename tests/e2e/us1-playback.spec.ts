@@ -121,7 +121,7 @@ test('再生中に再生できないファイルを指定しても、元の再�
   await expectPlaying(page)
   await page.evaluate(() => {
     const video = document.querySelector('video')
-    video?.addEventListener('pause', () => document.body.setAttribute('data-paused', ''))
+    video?.addEventListener('pause', () => (document.body.dataset.paused = ''))
   })
   await dropFiles(page, media('broken.mp4'))
   await expect(notice(page, messages.unplayableMedia('broken.mp4'))).toBeVisible()

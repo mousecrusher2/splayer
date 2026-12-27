@@ -33,7 +33,7 @@ export function Notices() {
   return (
     <Toast.Provider toastManager={manager} limit={visibleCount}>
       <Toast.Portal>
-        <Toast.Viewport className="pointer-events-none fixed top-4 right-4 left-4 z-60 flex flex-col items-end gap-2 outline-none">
+        <Toast.Viewport className="pointer-events-none fixed inset-x-4 top-4 z-60 flex flex-col items-end gap-2 outline-none">
           <NoticeList />
         </Toast.Viewport>
       </Toast.Portal>

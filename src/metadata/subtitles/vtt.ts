@@ -34,7 +34,7 @@ export function parseVtt(text: string): Readonly<{ cues: readonly Cue[]; lang: s
     const interval = parseInterval(lines[timing] ?? '')
     if (!interval) return []
     const body = lines.slice(timing + 1).join('\n')
-    return [{ ...interval, text: decodeEntities(body.replace(/<[^>]*>/g, '')) }]
+    return [{ ...interval, text: decodeEntities(body.replaceAll(/<[^>]*>/g, '')) }]
   })
   return { cues, lang: /^Language:(.*)$/m.exec(blocks[0] ?? '')?.[1]?.trim() ?? null }
 }

@@ -24,7 +24,7 @@ async function handle(request: WorkerRequest): Promise<WorkerResponse> {
 }
 
 self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
-  handle(data)
+  void handle(data)
     .catch(() => failed)
     .then(respond)
 }

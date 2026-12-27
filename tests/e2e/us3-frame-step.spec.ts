@@ -44,7 +44,7 @@ async function settled(page: Page): Promise<number> {
 /** キーを1回ずつ押し、毎回ちょうど1フレーム動くことを確かめる。 */
 async function expectSteps(page: Page, keys: string): Promise<void> {
   let shown = await settled(page)
-  for (const [index, key] of [...keys].entries()) {
+  for (const [index, key] of keys.split('').entries()) {
     await page.keyboard.press(key)
     const expected = shown + (key === '.' ? 1 : -1)
     await expect

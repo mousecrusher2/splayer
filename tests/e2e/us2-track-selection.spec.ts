@@ -40,7 +40,8 @@ async function playRaw(page: Page, path: string): Promise<number | null> {
     const element = document.createElement('input')
     element.type = 'file'
     element.hidden = true
-    return document.body.appendChild(element)
+    document.body.append(element)
+    return element
   })
   await input.setInputFiles(path)
   await input.evaluate(async (element) => {

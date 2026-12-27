@@ -63,6 +63,7 @@ export function SeekBar() {
   return (
     <div
       ref={bar}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- 中に heatmap とチャプターの印を重ねる。
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-label={labels.seekBar}

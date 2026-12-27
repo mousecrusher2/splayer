@@ -11,7 +11,7 @@ import { formatSameName, labels } from './messages'
 const noSubtitles: readonly SubtitleTrack[] = []
 
 const displayName = ({ lang }: SubtitleTrack) =>
-  (lang !== null && languageName(lang)) || labels.unknownLanguage
+  (lang === null ? null : languageName(lang)) ?? labels.unknownLanguage
 
 /** 字幕の一覧。 */
 export function CaptionsMenu() {

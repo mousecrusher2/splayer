@@ -88,6 +88,7 @@ export function useObjectUrl(blob: Blob): string | null {
   const [created, setCreated] = useState<Readonly<{ blob: Blob; url: string }> | null>(null)
   useEffect(() => {
     const url = URL.createObjectURL(blob)
+    // oxlint-disable-next-line react/set-state-in-effect -- URL の破棄と対にするため、描画の中では作れない。
     setCreated({ blob, url })
     return () => URL.revokeObjectURL(url)
   }, [blob])

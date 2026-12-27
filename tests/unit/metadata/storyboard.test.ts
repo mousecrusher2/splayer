@@ -104,7 +104,7 @@ describe('.mhtml の読み取り', () => {
   })
 
   it('base64 の画像を復元する', async () => {
-    const lines = Buffer.from(image(30, 20)).toString('base64').replace(/.{76}/g, '$&\r\n')
+    const lines = Buffer.from(image(30, 20)).toString('base64').replaceAll(/.{76}/g, '$&\r\n')
     const file = mhtml([html, part(0, '10', lines, 'Content-Transfer-Encoding: Base64')])
     const { sheets } = await read(file)
     expect(await bytesOf(sheets[0])).toEqual(image(30, 20))

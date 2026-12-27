@@ -33,7 +33,7 @@ export function SeekPreview({ fraction, duration }: { fraction: number; duration
       // 左右の端でも、画面の外にはみ出さない。
       style={{ left: `clamp(${half}, ${fraction * 100}%, calc(100% - ${half}))` }}
     >
-      {frame && first && storyboard.columns && storyboard.rows && (
+      {frame && first && storyboard.columns !== null && storyboard.rows !== null && (
         <StoryboardFrame
           {...frame}
           width={first.width / storyboard.columns}

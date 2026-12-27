@@ -76,7 +76,7 @@ export function parseJson3(text: string): readonly Cue[] {
       return {
         start: typeof event.tStartMs === 'number' ? event.tStartMs : Number.NaN,
         duration: typeof event.dDurationMs === 'number' ? event.dDurationMs : Number.NaN,
-        window: String(event.wWinId ?? ''),
+        window: typeof event.wWinId === 'number' ? String(event.wWinId) : '',
         append: event.aAppend === 1,
         text: segs.map((seg) => (isObject(seg) && typeof seg.utf8 === 'string' ? seg.utf8 : '')).join(''),
       }

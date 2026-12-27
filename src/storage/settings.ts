@@ -41,7 +41,7 @@ const isValid: { [K in keyof Settings]: (value: unknown) => boolean } = {
   captionsOn: isBoolean,
   captionLang: (value) => value === null || isLanguageTag(value),
   analyzeLoudness: isBoolean,
-  doubleTapSeconds: (value) => Number.isSafeInteger(value) && (value as number) >= 1,
+  doubleTapSeconds: (value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1,
 }
 
 /** 不正な項目だけを初期値に戻す。版が違うときは、すべて初期値にする。 */
@@ -54,9 +54,11 @@ export function parseSettings(json: string | null): Settings {
     return defaultSettings
   }
   if (typeof stored !== 'object' || stored === null) return defaultSettings
-  const values = stored as Record<string, unknown>
+  const values: Partial<Record<keyof Settings, unknown>> = stored
   if (!isValid.version(values.version)) return defaultSettings
-  const valid = Object.keys(defaultSettings).filter((key) => isValid[key as keyof Settings](values[key]))
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `Object.keys` は、キーを `string` として返す。
+  const keys = Object.keys(defaultSettings) as (keyof Settings)[]
+  const valid = keys.filter((key) => isValid[key](values[key]))
   return { ...defaultSettings, ...Object.fromEntries(valid.map((key) => [key, values[key]])) }
 }
 

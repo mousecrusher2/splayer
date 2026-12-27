@@ -13,6 +13,7 @@ export const loudnessKey = (fileId: FileId, { index, codec }: AudioTrackInfo): L
 
 /** 使える記録。記録がない、読み出せない、または値が正しくなければ `null`。 */
 export async function readLoudness(key: LoudnessKey): Promise<LoudnessRecord | null> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 使う項目の型は、下で確かめる。
   const record = (await readRecord('loudness', key)) as Partial<LoudnessRecord> | null | undefined
   const lufs = record?.lufs
   return lufs === null || (typeof lufs === 'number' && Number.isFinite(lufs)) ? { key, lufs } : null

@@ -176,7 +176,7 @@ describe('音声の解析', () => {
         codec: 'pcm-s24',
         decoderConfig: async () => ({ codec: 'pcm-s24', sampleRate: 48000, numberOfChannels: 2 }),
         async *packets() {
-          yield { timestamp: 0, toEncodedAudioChunk: () => chunk as unknown as EncodedAudioChunk }
+          yield { timestamp: 0, toEncodedAudioChunk: () => chunk }
         },
       }),
     )
@@ -193,7 +193,7 @@ describe('音声の解析', () => {
     const ratios: number[] = []
     await analyze(source(), (ratio) => ratios.push(ratio))
     expect(ratios.length).toBeGreaterThan(0)
-    expect(ratios).toEqual([...ratios].sort((a, b) => a - b))
+    expect(ratios).toEqual(ratios.toSorted((a, b) => a - b))
     expect(ratios.every((ratio) => ratio >= 0 && ratio <= 1)).toBe(true)
   })
 
@@ -239,7 +239,7 @@ describe('音声の解析', () => {
   it('読み取りに失敗したら、error で失敗する', async () => {
     stubDecoder({ formats: [{ sampleRate: 48000, channels: 2 }] })
     const broken = source({
-      // biome-ignore lint/correctness/useYield: 最初の読み取りで失敗する場合を表す。
+      // oxlint-disable-next-line require-yield -- 最初の読み取りで失敗する場合を表す。
       async *packets() {
         throw new Error('読み取れない')
       },
