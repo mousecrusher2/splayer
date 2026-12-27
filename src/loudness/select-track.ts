@@ -1,5 +1,4 @@
-import type { AudioTrackInfo } from '@/session/types'
-import type { SelectionRule, UnplayableCodecs } from './protocol'
+import type { AudioTrackInfo, SelectionRule, UnplayableCodecs } from './protocol'
 
 export type AudioSummary = Readonly<{
   /** 形式を特定できなければ `null`。 */

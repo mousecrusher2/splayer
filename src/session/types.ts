@@ -1,13 +1,9 @@
+import type { AudioTrackInfo } from '@/loudness/protocol'
+
 /** 実行中のデータの型。時刻と長さの単位は秒とする。 */
 
 /** ファイルの4条件を配列にした JSON 文字列。 */
 export type FileId = string
-
-export type AudioTrackInfo = Readonly<{
-  /** 対応形式だけに絞る前の、ファイル内での音声の順番(0始まり)。 */
-  index: number
-  codec: string
-}>
 
 /** `measured` のほかは補正しない。再生を始めた後は変えない。 */
 export type LoudnessState =

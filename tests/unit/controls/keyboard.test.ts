@@ -18,7 +18,7 @@ function setup({ mac = false, operable = true } = {}) {
       (...args: unknown[]) => {
         if (name === 'operable') return operable ? 1 : null
         calls.push([name, ...args])
-        if (name === 'beginHold') return hold
+        return name === 'beginHold' ? hold : undefined
       },
   })
   const lifetime = new AbortController()

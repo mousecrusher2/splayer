@@ -1,0 +1,10 @@
+{
+  // テスト。Node で動き、E2E ではページの中で動かす関数も同じファイルに書く。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "ESNext.Promise", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"],
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tests.tsbuildinfo"
+  },
+  "include": ["tests"]
+}

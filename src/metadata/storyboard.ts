@@ -57,7 +57,7 @@ function decodeBody({ headers, body }: Part): Uint8Array<ArrayBuffer> {
 
 async function readSheet(part: Part, start: number, duration: number): Promise<StoryboardSheet | null> {
   try {
-    const blob = new Blob([decodeBody(part)], { type: part.headers.get('content-type') })
+    const blob = new Blob([decodeBody(part)], { type: part.headers.get('content-type') ?? '' })
     const url = part.headers.get('content-location') ?? ''
     return { blob, start, duration, url, ...(await imageSize(blob)) }
   } catch {

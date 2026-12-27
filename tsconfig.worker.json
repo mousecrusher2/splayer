@@ -1,0 +1,10 @@
+{
+  // 解析 Worker と、そこから読み込むファイル。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "ESNext.Promise", "WebWorker"],
+    "types": ["vite/client"],
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker.tsbuildinfo"
+  },
+  "include": ["src/loudness/worker.ts"]
+}

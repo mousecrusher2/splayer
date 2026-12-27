@@ -47,13 +47,18 @@ function describeFailure({ reason, codec, sampleRate, channels }: Failed, file: 
     return { loudness: { kind: 'failed' }, notice: { kind: 'analysis-failed' }, waitsForData: true }
   }
   const format = codec ?? extensionOf(file.name)
-  const loudness: LoudnessState = { kind: 'unsupported', codec: format, sampleRate, channels }
-  const describe = (): NoticeInput => {
-    if (sampleRate !== undefined) return { kind: 'unsupported-sample-rate', codec: format, sampleRate }
-    if (channels !== undefined) return { kind: 'unsupported-channels', codec: format, channels }
-    return { kind: 'unsupported-codec', codec: format }
+  const unsupported = (detail: Pick<Failed, 'sampleRate' | 'channels'>, notice: NoticeInput): Outcome => ({
+    loudness: { kind: 'unsupported', codec: format, ...detail },
+    notice,
+    waitsForData: true,
+  })
+  if (sampleRate !== undefined) {
+    return unsupported({ sampleRate }, { kind: 'unsupported-sample-rate', codec: format, sampleRate })
   }
-  return { loudness, notice: describe(), waitsForData: true }
+  if (channels !== undefined) {
+    return unsupported({ channels }, { kind: 'unsupported-channels', codec: format, channels })
+  }
+  return unsupported({}, { kind: 'unsupported-codec', codec: format })
 }
 
 const describeLoudness = (lufs: number | null): LoudnessState =>

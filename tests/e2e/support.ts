@@ -53,7 +53,7 @@ export const test = base.extend<Fixtures>({
   newPage: async ({ watch, browser, baseURL }, use) => {
     const contexts = new Set<BrowserContext>()
     await use(async (options, owner = browser) => {
-      const context = await owner.newContext({ baseURL, ...options })
+      const context = await owner.newContext({ ...(baseURL === undefined ? {} : { baseURL }), ...options })
       contexts.add(context)
       context.on('close', () => contexts.delete(context))
       const page = await context.newPage()

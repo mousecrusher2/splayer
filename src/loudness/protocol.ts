@@ -1,6 +1,10 @@
-import type { AudioTrackInfo } from '@/session/types'
-
 /** 画面側と解析 Worker のやり取り。中止の要求はなく、中止するときは Worker を終了する。 */
+
+export type AudioTrackInfo = Readonly<{
+  /** 対応形式だけに絞る前の、ファイル内での音声の順番(0始まり)。 */
+  index: number
+  codec: string
+}>
 
 /** ブラウザが最初に再生する音声の求め方(research.md の R5)。`nativeIndex` は、ブラウザに直接確かめた結果。 */
 export type SelectionRule = 'chromium' | 'first-supported' | Readonly<{ nativeIndex: number | null }>

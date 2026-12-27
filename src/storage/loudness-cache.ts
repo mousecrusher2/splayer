@@ -1,5 +1,6 @@
 import { algorithmVersion } from '@/loudness/algorithm'
-import type { AudioTrackInfo, FileId } from '@/session/types'
+import type { AudioTrackInfo } from '@/loudness/protocol'
+import type { FileId } from '@/session/types'
 import { readRecord, writeRecord } from './db'
 
 export type LoudnessKey = [fileId: FileId, trackKey: string, algorithm: number]

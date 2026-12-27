@@ -56,6 +56,8 @@ export default defineConfig({
     'import/no-mutable-exports': 'error',
     'typescript/consistent-type-exports': 'error',
     'typescript/consistent-type-imports': 'error',
+    // メソッドの形で書くと、引数の型が厳密に検査されない。
+    'typescript/method-signature-style': 'error',
     'typescript/no-explicit-any': 'error',
     'typescript/no-import-type-side-effects': 'error',
     'typescript/no-non-null-assertion': 'error',

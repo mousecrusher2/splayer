@@ -80,7 +80,9 @@ function widenPcm(chunk: EncodedAudioChunk): EncodedAudioChunk {
     wide[index * 4 + 3] = narrow[index * 3 + 2] ?? 0
   }
   const { type, timestamp, duration } = chunk
-  return new EncodedAudioChunk({ type, timestamp, duration: duration ?? undefined, data: wide })
+  const init: EncodedAudioChunkInit = { type, timestamp, data: wide }
+  if (duration !== null) init.duration = duration
+  return new EncodedAudioChunk(init)
 }
 
 /** 復号器の設定と、復号器に渡す前の塊の変換。 */
