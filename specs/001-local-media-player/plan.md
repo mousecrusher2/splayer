@@ -29,7 +29,9 @@ Rust 製の WASM で ITU-R BS.1770 に従って計算する。補正の倍率を
 セッションの終了時に破棄する
 
 **Testing**: Vitest 5 と `cargo test`(単体)、Playwright 1.66(Chrome、Edge、Firefox の E2E)。ラウドネスは
-EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確かめる。ffmpeg はテスト用メディアの作成にだけ使う
+EBU Tech 3341 の試験信号と、規格を直訳した検証用の実装で確かめる。ffmpeg はテスト用メディアの作成にだけ使う。
+E2E テストは、画面の文と部品の名前を `src/components/messages.ts` から読む。ほかのテストの実行順に依存させず、
+保存状態が要るテストは、そのテストの中で作る
 
 **Target Platform**: 最新版のブラウザ。Windows の Chrome と Edge がファーストクラス、Windows の Firefox が
 テスト対象。Android、Mac、iPhone、iPad は対応、WebKit2GTK は努力目標
@@ -132,7 +134,7 @@ specs/001-local-media-player/
 │   ├── ui-operations.md      # 操作と表示
 │   └── deployment.md         # 配信物と手順
 ├── checklists/
-└── tasks.md                  # /speckit-tasks が作成、更新する
+└── tasks.md                  # 進行中の変更のタスク。終えたら空にする
 ```
 
 ### Source Code (repository root)
