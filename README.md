@@ -53,7 +53,7 @@ tar.exe -xf $zip -C tests/fixtures/ebu "seq-3341-7_seq-3342-5-24bit.wav" "seq-33
 
 ```sh
 pnpm dev           # 開発中の画面
-pnpm check         # 型検査、oxlint、oxfmt
+pnpm check         # 型検査、oxlint、oxfmt、clippy、rustfmt
 pnpm test          # Vitest と cargo test
 pnpm build         # 配信物を dist/ に作る
 pnpm test:e2e      # dist/ を、Chrome、Edge、Firefox と、WebCodecs を無効にした Firefox で確かめる

@@ -7,6 +7,10 @@
 pub type Section = [f64; 5];
 
 /// 周波数(Hz)と、その2段の係数。
+#[expect(
+    clippy::unreadable_literal,
+    reason = "coefficients.json と同じ表記にして、見比べられるようにする"
+)]
 pub static TABLE: [(u32, [Section; 2]); 17] = [
     (
         7350,
@@ -328,6 +332,8 @@ pub static TABLE: [(u32, [Section; 2]); 17] = [
 ];
 
 /// 表にある周波数と、その係数を返す。近い周波数の係数では代用しない。
+#[must_use]
+#[expect(clippy::float_cmp, reason = "ちょうど一致する周波数だけを通す")]
 pub fn find(sample_rate: f64) -> Option<(u32, [Section; 2])> {
     TABLE
         .iter()

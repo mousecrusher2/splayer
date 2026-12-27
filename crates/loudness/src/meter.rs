@@ -40,6 +40,7 @@ impl ChannelPair {
     }
 }
 
+/// 全チャンネルのサンプルを順に受け取り、統合ラウドネスを求める。
 pub struct Meter {
     sample_rate: u32,
     sections: [Section; 2],
@@ -54,6 +55,7 @@ pub struct Meter {
 
 impl Meter {
     /// `weights` の長さがチャンネル数。係数の表にない周波数では `None` を返す。
+    #[must_use]
     pub fn new(sample_rate: f64, weights: &[f64]) -> Option<Self> {
         let (sample_rate, sections) = coefficients::find(sample_rate)?;
         let mut meter = Self {
@@ -74,6 +76,10 @@ impl Meter {
         (k as u64 * u64::from(self.sample_rate) + 5) / 10
     }
 
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "差は 100 ms 分のサンプル数なので、32ビットに収まる"
+    )]
     fn hop_frames(&self, k: usize) -> usize {
         (self.block_start(k + 1) - self.block_start(k)) as usize
     }
@@ -127,6 +133,7 @@ impl Meter {
     ///
     /// ブロックの長さは表のどの周波数でも整数なので、ブロックは連続する4つの 100 ms とちょうど重なる。
     /// 部分和を足すだけで引かないため、長い音声でも誤差は積もらない。
+    #[must_use]
     pub fn blocks(&self) -> Vec<f64> {
         let frames = f64::from(self.sample_rate * 4 / 10);
         let hops = self.hops.windows(HOPS_PER_BLOCK);
@@ -134,6 +141,7 @@ impl Meter {
     }
 
     /// 統合ラウドネス(LUFS)。定まらなければ `None` を返す。
+    #[must_use]
     pub fn integrated(&self) -> Option<f64> {
         gated_loudness(&self.blocks())
     }
@@ -142,6 +150,7 @@ impl Meter {
 /// ブロックの値に2つのゲートを適用し、統合ラウドネス(LUFS)を求める。
 ///
 /// 境界の値を正しく除くため、対数にせず、平均二乗のまま比べる。
+#[must_use]
 pub fn gated_loudness(blocks: &[f64]) -> Option<f64> {
     let absolute = 10_f64.powf((-70.0 + 0.691) / 10.0);
     let relative = mean_above(blocks, absolute)? / 10.0;

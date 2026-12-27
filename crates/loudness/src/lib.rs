@@ -8,11 +8,14 @@ use wasm_bindgen::prelude::wasm_bindgen;
 
 // 周波数は、小数が整数に切り捨てられて別の周波数として通らないように f64 で受け取る
 
+/// 係数の表にある周波数か。
 #[wasm_bindgen(js_name = supportsSampleRate)]
+#[must_use]
 pub fn supports_sample_rate(sample_rate: f64) -> bool {
     coefficients::find(sample_rate).is_some()
 }
 
+/// 統合ラウドネスの計算。
 #[wasm_bindgen]
 pub struct LoudnessMeter(Meter);
 
@@ -28,10 +31,13 @@ impl LoudnessMeter {
         self.0.channel(index, frames).as_mut_ptr()
     }
 
+    /// `channel` に書き込んだサンプルを計算に加える。
     pub fn process(&mut self, frames: usize) {
         self.0.process(frames);
     }
 
+    /// 統合ラウドネス(LUFS)。定まらなければ `None` を返す。
+    #[must_use]
     pub fn integrated(&self) -> Option<f64> {
         self.0.integrated()
     }

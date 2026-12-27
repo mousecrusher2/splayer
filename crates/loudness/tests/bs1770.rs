@@ -22,6 +22,7 @@ fn read_json() -> Vec<(u32, Vec<f64>)> {
 }
 
 /// 再現できる雑音。1サンプルでもブロックの位置がずれれば値が変わる。
+#[expect(clippy::cast_precision_loss, reason = "雑音なので、丸められてもよい")]
 fn noise(length: usize) -> Vec<f32> {
     let mut state = 1_u32;
     let next = || {
@@ -68,7 +69,7 @@ fn 係数の表は契約の値とビット単位で一致する() {
 
 #[test]
 fn 表にない周波数には値を返さない() {
-    for rate in [0.0, 37800.0, 44100.5, 50000.0, 768000.0, f64::NAN] {
+    for rate in [0.0, 37800.0, 44100.5, 50000.0, 768_000.0, f64::NAN] {
         assert_eq!(find(rate), None);
         assert!(Meter::new(rate, &[1.0]).is_none());
     }
@@ -155,7 +156,7 @@ fn 相対ゲートは平均より10_lu低い値以下を除く() {
     // 19 と 1 の平均は 10 なので、1 はちょうど 10 LU 低い
     assert_close(&[19.0, 1.0], 19.0);
     assert_close(&[19.0, 1.0 - 1e-6], 19.0);
-    assert_close(&[19.0, 1.0 + 1e-6], (20.0 + 1e-6) / 2.0);
+    assert_close(&[19.0, 1.0 + 1e-6], f64::midpoint(19.0, 1.0 + 1e-6));
 }
 
 #[test]
