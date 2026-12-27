@@ -507,4 +507,4 @@ US1 だけでは音量は補正されない。splayer の中心の価値が揃�
 - [X] T167 音声の選択を、ブラウザの版ごとの対応表なしで行う(`src/loudness/playable.ts`、`src/loudness/select-track.ts`、`src/loudness/inspect.ts`、`src/loudness/protocol.ts`、`src/loudness/client.ts`)。`canPlayType` が再生できないと答えたものを除いて選び、残らなければ除く前の最初の音声を選ぶ。先に `tests/unit/loudness/select-track.test.ts` と `tests/unit/loudness/inspect.test.ts` を書き直す per FR-010、research.md の R5
 - [X] T168 音声が再生されないことの状態と通知をなくす(`src/session/types.ts`、`src/session/notices.ts`、`src/session/prepare.ts`、`src/components/messages.ts`)。`tests/unit/session/prepare.test.ts` と `tests/unit/session/prepare-cache.test.ts` も直す(依存: T167) per spec.md の Assumptions
 - [X] T169 E2E テストから、ブラウザが鳴らさない音声の確認を除く(`tests/e2e/us2-track-selection.spec.ts`、`tests/e2e/us2-unavailable.no-webcodecs.spec.ts`)。形式ごとの確認は、素の `<video>` で鳴るブラウザでだけ行い、ブラウザごとの期待値を持たない。使わなくなった素材を `tests/fixtures/generate.mjs` から消す(依存: T168) per FR-010、FR-015
-- [ ] T170 すべてのテストを実行し、結果を `quickstart.md` の「実行の記録」に書く(依存: T169)
+- [X] T170 すべてのテストを実行し、結果を `quickstart.md` の「実行の記録」に書く(依存: T169)
