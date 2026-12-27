@@ -129,7 +129,7 @@ const recipes = {
   // 再生と操作の確認用。どれも -24 LUFS より小さく、補正されない。
   'video.mp4': [...video({ seconds: 20 }), ...tone({ seconds: 20 }), ...h264, ...aac, ...faststart],
   'other.webm': [...video({ seconds: 12 }), ...tone({ seconds: 12, frequency: 880 }), ...vp9, ...opus],
-  // 長さが記録されていない録画(T162)。
+  // 長さが記録されていない録画。
   'no-duration.webm': [
     ...video({ seconds: 12 }),
     ...tone({ seconds: 12, frequency: 880 }),
@@ -156,7 +156,7 @@ const recipes = {
   'audio.m4a': [...tone({ seconds: 12 }), ...aac, ...faststart],
   // どのブラウザも再生できない。
   'alac.m4a': [...tone({ seconds: 3 }), '-c:a', 'alac'],
-  // ラウドネスの確認用(T045)。
+  // ラウドネスの確認用。
   'loud.mp4': [
     ...video({ seconds: 12 }),
     ...signal({ seconds: 12, channels: stereo(1000, 0.3) }),
@@ -224,23 +224,23 @@ const recipes = {
     ...['-c:a', 'flac'],
   ],
   'he-aac.m4a': heAac,
-  // 単体の音声ファイル(T145)。
+  // 単体の音声ファイル。
   'loud.mp3': [
     ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
     ...['-c:a', 'libmp3lame', '-b:a', '192k'],
   ],
   'loud.flac': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...['-c:a', 'flac']],
-  // 同じ音の、16ビットと24ビットの WAV(T160)。24ビットも、16ビットに丸めた後の値にする。
+  // 同じ音の、16ビットと24ビットの WAV。24ビットも、16ビットに丸めた後の値にする。
   'loud-s16.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...roundTo16, '-c:a', 'pcm_s16le'],
   'loud-s24.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), ...roundTo16, '-c:a', 'pcm_s24le'],
-  // Firefox の復号器は、最初に長さ0の音声を返す(T161)。
+  // Firefox の復号器は、最初に長さ0の音声を返す。
   'loud.ogg': [
     ...signal({ seconds: 8, channels: stereo(1000, 0.3) }),
     ...['-c:a', 'libvorbis', '-b:a', '192k'],
   ],
   'loud-s32.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), '-c:a', 'pcm_s32le'],
   'loud-f32.wav': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), '-c:a', 'pcm_f32le'],
-  // Mediabunny は、この音声を見つけられない(T165)。
+  // Mediabunny は、この音声を見つけられない。
   'loud-flac.ogg': [...signal({ seconds: 8, channels: stereo(1000, 0.3) }), '-c:a', 'flac'],
   'long.webm': [...longAudio, ...['-c:a', 'libopus', '-b:a', '96k', '-application', 'lowdelay']],
   // フレームレートの確認用。最後の 13 fps は、標準の値にない。
@@ -252,7 +252,7 @@ const recipes = {
   ],
   'fps-29.97.mp4': [...video({ seconds: 10, rate: '30000/1001' }), ...tone({ seconds: 10 }), ...h264, ...aac],
   'fps-13.mp4': [...video({ seconds: 10, rate: 13 }), ...tone({ seconds: 10 }), ...h264, ...aac],
-  // フレーム送りの確認用(T075)。
+  // フレーム送りの確認用。
   'frames-23.976.webm': [
     ...numbered({ seconds: 1800, rate: '24000/1001' }),
     ...tone({ seconds: 1800 }),
@@ -287,7 +287,7 @@ const recipes = {
     ...vp9,
     ...opus,
   ],
-  // 音声の選択の確認用(T046)。名前は、有効にした音声を表す。
+  // 音声の選択の確認用。名前は、有効にした音声を表す。
   'two-first.mp4': twoAudioMp4(aac, [true, true, false]),
   'two-second.mp4': twoAudioMp4(aac, [true, false, true]),
   'two-video-only.mp4': twoAudioMp4(aac, [true, false, false]),
@@ -295,7 +295,7 @@ const recipes = {
   'two.webm': [...twoAudioInputs(8), ...vp9, ...opus],
   'aac-on-ac3-off.mp4': twoAudioMp4(aacFirst, [true, true, false]),
   'ac3-aac.mkv': [...twoAudioInputs(8), ...h264, ...ac3First],
-  // `canPlayType` では、鳴るかどうかを確かめられない形式(T164)。
+  // `canPlayType` では、鳴るかどうかを確かめられない形式。
   'alaw.mov': loudVideo('pcm_alaw'),
   'ulaw.mov': loudVideo('pcm_mulaw'),
   'pcm-u8.mov': loudVideo('pcm_u8'),

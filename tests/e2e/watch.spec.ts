@@ -39,7 +39,7 @@ const violations: [string, (page: Page) => Promise<unknown>, RegExp][] = [
 ]
 
 for (const [name, violate, problem] of violations) {
-  test(`T153: 追加で作ったページでも、${name}を見つける`, async ({ newPage, watch }) => {
+  test(`追加で作ったページでも、${name}を見つける`, async ({ newPage, watch }) => {
     const page = await newPage()
     await openApp(page)
     expect(watch.problems).toEqual([])
@@ -51,7 +51,7 @@ for (const [name, violate, problem] of violations) {
   })
 }
 
-test('T153: 追加で作ったページでの違反は、テストの失敗になる', async ({ newPage, watch }) => {
+test('追加で作ったページでの違反は、テストの失敗になる', async ({ newPage, watch }) => {
   // 本体は成功し、終わりの検査だけが失敗する。
   test.fail()
   const page = await newPage()
