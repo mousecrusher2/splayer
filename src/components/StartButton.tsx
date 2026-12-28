@@ -13,7 +13,7 @@ export function StartButton() {
       <ControlButton
         label={labels.play}
         data-testid="start-button"
-        className="pointer-events-auto size-20 rounded-full bg-black/70 hover:bg-black/90 dark:hover:bg-black/90 [&_svg:not([class*='size-'])]:size-10"
+        className="pointer-events-auto size-20 rounded-full bg-black/70 hover:bg-black/90 [&_svg:not([class*='size-'])]:size-10"
         onClick={() => commands.togglePlay()}
       >
         <PlayIcon />
